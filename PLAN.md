@@ -177,3 +177,12 @@ T1 (tools/ab.sh, 2 × 256 tokens, con perfil; un brazo por fila):
 | R=22 | 17,80 | 3,69 / 1,4 | 72,2 % | 4,9 GiB | peor: la página caché ya no da para la cola fría |
 Prefill 4K con R=20: **166 tok/s** (regresión: cada ubatch sube expertos fríos desde mmap/NVMe). Greedy equivalente (divergencias
 solo en empates, igual que A contra A). VRAM pico de la 3080 9775 MiB.
+
+### T2 de la 3080 sola (runq, mediana de 6 × 512, C A C; Chrome y la otra sesión cerrados antes)
+| Config | c1 mediana (rango) | Prefill 4K | MemAvailable mín. | RX | Veredicto |
+|---|---|---|---|---|---|
+| R2-V-C1-pin (reparto A, pin) | 54,67 (52,1-58,3) | 661 | 2840 MiB | 96 °C, 101 W | control |
+| R2-V-T-R21 (3080 sola, R=21 GiB fijados, WILLNEED, share 0,5, caché 5400) | 57,28 (52,2-61,4) | 332 | 5363 MiB (swap +760 MiB) | 67 °C, 18 W | +4 % sobre los dos controles, pero prefill −50 %: **no pasa a ser la mejor**; queda como alternativa |
+| R2-V-C2-pin | 55,28 (53,2-57,6) | 668 | 2998 MiB | 96 °C | control |
+El T1 de un brazo (16,79 ms) sobrestimó: en la tanda completa son 17,5 ms frente a 18,2. La ganancia de quitar la RX se la comen
+las esperas a la CPU y las lecturas frías; el cómputo de la 3080 (~11 ms con las 40 capas) es ahora lo que más pesa.
