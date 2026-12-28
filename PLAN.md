@@ -186,3 +186,17 @@ solo en empates, igual que A contra A). VRAM pico de la 3080 9775 MiB.
 | R2-V-C2-pin | 55,28 (53,2-57,6) | 668 | 2998 MiB | 96 °C | control |
 El T1 de un brazo (16,79 ms) sobrestimó: en la tanda completa son 17,5 ms frente a 18,2. La ganancia de quitar la RX se la comen
 las esperas a la CPU y las lecturas frías; el cómputo de la 3080 (~11 ms con las 40 capas) es ahora lo que más pesa.
+
+### Bibliografía consultada (2026-12-29) y T0 de políticas de caché (tools/polsim.py)
+- ik_llama.cpp (#164, wiki): los i-quants de libro de códigos son los más lentos en CPU; K-quants 2-3× más rápidos a bpw parecido;
+  kernels iqk 1,2-1,6× sobre mainline en generación y 3-4× en lotes (Zen 3 AVX2). Pasado al agente de CPU.
+- AdaOffload (2611.10219): espera activa en las colas de hilos de CPU; fracción de subidas adaptativa (q fijo bajo pierde hasta 49 %).
+  Apex (2610.23006): reparto CPU/PCIe por capa minimizando el máximo de los dos caminos. Pasado al agente de CPU.
+- MoE-CORE (2610.01950): prefetch exacto con el router de la capa siguiente sobre el estado actual (aciertos 89,05 → 92,43 %).
+  SpecPrefetch (2607.24787): adaptador de bajo rango, recall@8 85,6 %; el prefetch ingenuo (expertos del token anterior) no gana.
+- Con pérdida: PSR (2610.34721) y CECAR (2611.20119), enrutado sesgado hacia expertos residentes (1,25-2,3× en montajes limitados por
+  copia; −0,5 puntos de media, hasta −3,3 en código). HOBBIT: réplica de baja precisión en el fallo. No aplicado: decisión del usuario.
+- T0 de políticas (28 capas, 5400 MiB, segunda mitad de la traza; bench / train): LRU 78,1 / 78,2 %; admisión al 2.º fallo 76,8 / 76,0;
+  SLRU 79,2 / 78,7; **Belady (oráculo) 89,5 / 89,3 %** (fallos 133 → 64 MiB/token). Las políticas sin predicción no dan nada;
+  el margen de una política con predicción es como mucho la mitad de los fallos. La caché real va al 72,5 % porque los fallos
+  servidos por CPU no entran en la caché.
