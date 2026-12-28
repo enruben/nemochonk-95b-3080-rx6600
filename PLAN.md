@@ -200,3 +200,12 @@ las esperas a la CPU y las lecturas frías; el cómputo de la 3080 (~11 ms con l
   SLRU 79,2 / 78,7; **Belady (oráculo) 89,5 / 89,3 %** (fallos 133 → 64 MiB/token). Las políticas sin predicción no dan nada;
   el margen de una política con predicción es como mucho la mitad de los fallos. La caché real va al 72,5 % porque los fallos
   servidos por CPU no entran en la caché.
+
+### ROWWARP sobre la 3080 sola (binario de integración nemochonk-int, runq C A C)
+| Config | c1 mediana (por prompt) | Prefill 4K | Veredicto |
+|---|---|---|---|
+| R2-I-T-off1 (3080 sola, R=21) | 54,87 (53,1 53,8 63,0 63,9 52,7 56,0) | 337 | control |
+| R2-I-T-rw (+ GGML_CUDA_MMVQ_ROWWARP=4, _R=2) | 56,09 (54,5 54,4 63,5 67,5 53,8 57,7) | 330 | **ACEPTADO**: +2,5 %, gana a los dos controles en los 6 prompts; bit a bit idéntico |
+| R2-I-T-off2 | 54,50 (51,5 54,0 61,5 62,3 49,1 55,0) | 330 | control |
+En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los controles de la 3080 sola dan aquí 54,5-54,9 frente a
+57,3 de la tanda anterior: hay deriva entre tandas (otros agentes compilando y midiendo entre brazos); comparar solo dentro de la tanda.
