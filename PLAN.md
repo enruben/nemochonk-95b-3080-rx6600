@@ -148,3 +148,32 @@ Palancas siguientes por valor esperado:
 | R2-A-3080-allcache-c5400 | solo 3080, todos los expertos en host (mmap), caché 5400, share 0,8, -t 10 | 22,25 (17,8-27,0) | 119 | RECHAZADA así: 31,2 GiB de host no caben en la página caché (swap-in continuo, NVMe). Hace falta resolver la capacidad en el motor |
 
 Dirección y estrategia de pruebas por niveles (T0-T3): STATE.md.
+
+### Perfil del token (agente de perfil; motor aa978fa: LLAMA_MOE_CACHE_STATS, LLAMA_TOKEN_PROF, GGML_CUDA_HPROF=2; tools/ab.sh)
+Reparto A con pin, 19,0 ms/token: 3080 cómputo 7,9 (≈1660 lanzamientos; suelo por ancho de banda ~3,3) + espera a CPU 2,2 +
+PCIe 0,26; saltos y envío Vulkan ~0,5; RX 7,7 (cabeza 2,0, matvec densos 3,4, expertos 1,0, 217 operaciones diminutas 1,5);
+muestreo y servidor ~0,6. Caché real 127 MiB/token de fallos (simulador 131), aciertos 69 %; capas 8-9 solo 26-33 %.
+Ruido entre brazos idénticos de tools/ab.sh con pin: ~0,9-1,1 ms. mmap inservible para T1 (24-30 fallos de página por token).
+
+### Pista "3080 como único cómputo" (rama nemochonk-tier, a4680c3)
+T0 (tools/tiersim.py, trazas de las 28 capas MoE con tools/trace-all.sh; caché VRAM 5400 MiB):
+| Política | RAM fijada | Fallos de VRAM/token | Lecturas frías (NVMe)/token |
+|---|---|---|---|
+| hogares estáticos por frecuencia (implementada) | 21 000 MiB + 3000 de página caché | 46,9 (100 MiB) | 2,19 |
+| LRU dinámica, VRAM inclusiva | 21 000 | 57-59 | 3,58 |
+| LRU dinámica, VRAM exclusiva | 21 000 | 61 | 0,67 |
+| hogares RAM + almacén estático en la RX de 6,5 GiB | 21 000 | 51 | 22,8 lecturas de la RX: inservible |
+Hardware medido: NVMe 1,75 ms por experto (2,25 MiB, O_DIRECT, QD1); lectura de vuelta RX → host 0,78 ms (3,3 GB/s);
+fijar el mmap en sitio no es posible con el driver 620 (cudaHostRegisterReadOnly no soportado).
+
+T1 (tools/ab.sh, 2 × 256 tokens, con perfil; un brazo por fila):
+| Brazo | ms/token | Espera CPU / subidas | Aciertos VRAM | MemAvailable mín. | Veredicto |
+|---|---|---|---|---|---|
+| C1 / C2: reparto A pin | 20,15 / 19,07 | 3,15 / 0,22 | 64,6 % | 1425 / 3692 MiB | control |
+| R=20 GiB, sin calentar / calentado | 45,9 / 30,4 | — | 70 % | 6,4 GiB | negativo: la cola fría entra por fallos de página de 4 KiB |
+| R=20 + LLAMA_MOE_COLD_WILLNEED, share 0,5 | 18,09 | 4,25 / 1,3 | 70,3 % | 6,4 GiB | mejor que C |
+| igual con share 0,2 | 18,74 | 3,65 / 2,2 | 71,6 % | 6,4 GiB | ruido: se queda 0,5 |
+| **R=21 + WILLNEED, share 0,5** | **16,79** | 3,35 / 1,3 | 72,5 % | 5,4 GiB | mejor |
+| R=22 | 17,80 | 3,69 / 1,4 | 72,2 % | 4,9 GiB | peor: la página caché ya no da para la cola fría |
+Prefill 4K con R=20: **166 tok/s** (regresión: cada ubatch sube expertos fríos desde mmap/NVMe). Greedy equivalente (divergencias
+solo en empates, igual que A contra A). VRAM pico de la 3080 9775 MiB.

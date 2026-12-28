@@ -20,6 +20,12 @@ t0=$(date +%s.%N)
 exec 9>/tmp/inference-hillclimb.lock; flock 9
 tl=$(date +%s.%N)
 log=logs/srv-ab-$lab.log; mlog=logs/mem-ab-$lab.log
+# REUSE guard: several agents share the port and srv.pid, and any start.sh stops the server that another one left with KEEP=1.
+# So the running server must be the BIN of this call (each agent has its own build).
+if [ "$REUSE" = 1 ]; then
+  sp=$(cat srv.pid 2>/dev/null); exe=$(readlink /proc/$sp/exe 2>/dev/null)
+  [ -n "$exe" ] && [ "$exe" = "$(readlink -f ${BIN/#\~\//$HOME/})" ] || { echo "$lab: REUSE refused: the running server is not the BIN of this call (pid ${sp:-none}, exe ${exe:-none}); another agent replaced it or it was rebuilt. Start it again with KEEP=1"; exit 1; }
+fi
 if [ "$REUSE" != 1 ]; then
   rm -f $mlog
   ./start.sh ab-$lab --bin $BIN -- "${ARGS[@]}" 9>&-
