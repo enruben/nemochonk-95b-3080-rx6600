@@ -1,0 +1,54 @@
+{
+ "name": "R1-C-3080",
+ "base_url": "http://127.0.0.1:8089",
+ "model": "nemochonk",
+ "launch": [
+  "./start.sh",
+  "R1-C-3080",
+  "--",
+  "--device",
+  "CUDA0",
+  "-ngl",
+  "99",
+  "-fit",
+  "off",
+  "-t",
+  "8",
+  "-tb",
+  "8",
+  "--cache-ram",
+  "0",
+  "-ot",
+  "blk\\.([89]|[12][0-9]|3[0-9])\\.ffn_(up|down)_exps=CPU",
+  "--moe-cache-mib",
+  "1000"
+ ],
+ "stop": [
+  "./stop.sh"
+ ],
+ "health_timeout_s": 900,
+ "concurrency": 1,
+ "prefill_lengths": [
+  4096
+ ],
+ "temperature": 0.0,
+ "require_ac": false,
+ "args": [
+  "--device",
+  "CUDA0",
+  "-ngl",
+  "99",
+  "-fit",
+  "off",
+  "-t",
+  "8",
+  "-tb",
+  "8",
+  "--cache-ram",
+  "0",
+  "-ot",
+  "blk\\.([89]|[12][0-9]|3[0-9])\\.ffn_(up|down)_exps=CPU",
+  "--moe-cache-mib",
+  "1000"
+ ]
+}

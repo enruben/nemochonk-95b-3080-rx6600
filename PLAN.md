@@ -1,0 +1,127 @@
+# Registro de experimentos — NemoChonk-Nano-95B-A7B GSQ-RCO IQ3_XXS
+
+Máquina: Ryzen 9 5900X, 31 GiB DDR4 (~4,5-5 GiB del escritorio), RTX 3080 10 GB (CUDA0, PCIe 4 x16), RX 6600 8 GB (Vulkan0,
+detrás del chipset, mueve el escritorio, ~0,9 GB ocupados), NVMe WD SN-series 1 TB. Motor: ~/src/llama.cpp-nemo (rama
+nemochonk-opt = be178c4 de qwen4-opt, sin cambios). Método y lecciones previas: ~/llm-bench/qwen4-heretic/PLAN.md.
+
+## Ronda 1 — viabilidad y línea base con las dos GPU (sin parches de motor)
+
+### Modelo (leído del GGUF con tools/gguf_map.py)
+- 40 bloques; atención en 3, 7, 12, 17, 22, 27, 32, 36 (1 cabeza KV); FFN densa en 0, 1, 38, 39; MoE (512 expertos, 10 + 1
+  compartido) en 3-5, 7-10, 12-15, 17-20, 22-25, 27-30, 32-34, 36-37 (28 capas).
+- Expertos enrutados: 31 224 MiB (840-1320 MiB por capa; IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/IQ3_S según tensor). Resto de los
+  bloques: 2108 MiB. token_embd BF16 1536 MiB (CPU). output IQ4_XS 408 MiB.
+- Por token se leen ~610 MiB de expertos enrutados (10/512) + 2108 MiB de resto + 408 de cabeza.
+- La plantilla siempre razona ([THINK]); `reasoning_effort` low/high/max (no hay "off"; `--reasoning off` no lo quita).
+  El arnés mide tokens generados totales (razonamiento incluido).
+
+### Arnés (adaptado de Qwen4)
+- start.sh: modelo nuevo, motor ~/src/llama.cpp-nemo, exporta GGML_VK_AMD_PSTATE=peak y arranca tools/memwatch.sh (para el
+  servidor si MemAvailable < 1200 MiB o el swap crece > 1500 MiB; no saltó en ninguna corrida).
+- **Página caché** (hallazgo de la ronda): el fichero (34,5 GiB) no cabe en la página caché (~26 GiB disponibles). Al cargar,
+  los tensores de GPU pasan por mmap y echan expertos de host; la decodificación los recupera a fallos de página:
+  la primera petición de 512 tokens tras arrancar iba a **5,7 tok/s** (R1-A-rx8, y la mediana del bench 34,2 con repeticiones
+  de 17 → 38). tools/pcache.py (lanzado por tools/warm.py tras /health) suelta de la caché los rangos de tensores de GPU
+  (POSIX_FADV_DONTNEED) y lee secuencialmente los de host (22,6 GiB en ~10 s en frío, ~6 s si ya están): la primera petición
+  pasa a 35-42 tok/s. No es un parche del motor; para uso real conviene lanzarlo tras cada arranque.
+- runq.sh: lanza el servidor desde tools/warm.py (startup, pcache, 2 peticiones de calentamiento de 512 tokens fuera del panel)
+  y después bench.py contra el servidor ya arrancado (startup_s del ledger queda vacío: ver "startup" en logs/run-*.log).
+- pp.py usa un corpus fijo del árbol del motor (docs/build.md, docs/moe-cache.md, tools/server/README.md) en vez de PLAN.md.
+- tools/smoke.sh: 5 preguntas fijas (4 de sentido común + 1 de código), reasoning_effort low, uso y relojes de las dos GPU.
+
+### Reparto
+`-ts` en capas con `--device CUDA0,Vulkan0`: la RX recibe las últimas `ts_rx - 1` capas **completas** más la cabeza de
+salida (-ts 31,9 → capas 32-39; 33,7 → 34-39; 35,5 → 36-39). En la 3080: capas 0-31 densas, expertos de las capas 3-7
+estáticos (4032 MiB) y caché MoE dinámica (`--moe-cache-mib`); expertos del resto de capas de la 3080 en CPU con
+`-ot ...=CPU` (mmap, página caché). `-fit off` para que nada cambie el reparto. Solo 2 saltos de dispositivo por token.
+Máximo en la RX: capas 32-39 (5 capas MoE, 5592 MiB de expertos; búfer de modelo Vulkan0 6521 MiB, RX con 7858 MiB usados de
+8192 incluido el escritorio). La previsión de "~6 capas MoE" no cabe: 5 es el máximo con la cabeza en la RX.
+
+### Arranque y salida
+- Carga en 10-26 s (mmap). Sin swap: el swap no se movió (1,1-1,4 GiB de antes), MemAvailable mínimo 25,6 GiB (la página
+  caché cuenta como disponible).
+- smoke (logs/smoke-A8s5.txt, reparto A): plumas/hierro, manzanas (7), tren (17:15) y Canberra correctos y sin bucles;
+  en la primera versión del smoke (200 tokens) Canberra y Fibonacci se quedaban en el razonamiento.
+- RX calculando: gpu_busy 25-31 % en decodificación, sclk 2,55-2,75 GHz (pstate peak), mclk 875 MHz; unión 91-97 °C.
+
+### Línea base (bench de la skill: c1 mediana de 6 prompts, temp 0, sin borrador; prefill ≈4K = 2785 tokens reales)
+Común a todas: `--jinja --reasoning off -c 16384 -np 1 -ngl 99 -fit off --cache-ram 0`, GGML_VK_AMD_PSTATE=peak. "3080 st 3-7" =
+expertos de las capas 3-7 estáticos en la 3080. Host = expertos en CPU (mmap salvo "pin"). Configs en configs/R1-*.json.
+
+| Config | Reparto | Caché MiB | share | -t | c1 mediana (6 prompts) | Prefill ≈4K bench | Veredicto |
+|---|---|---|---|---|---|---|---|
+| R1-A-rx8 | RX 32-39, 3080 st 3-7, host 8-31 (21,1 GiB) | 2000 | 0 | 8 | 34,16 (17,1 … 38,3) | 273 | **inválida**: sin pcache, página caché fría |
+| R1-A-rx8-pc | igual + pcache (todas las siguientes llevan pcache) | 2000 | 0 | 8 | 42,17 (39,8-45,2) | 516 | línea base A |
+| R1-A-rx8-ctl2 | control de A | 2000 | 0 | 8 | 42,24 (38,7-45,1) | 498 | reproduce |
+| R1-B-rx6 | RX 34-39, host 8-33 (23,2 GiB) | 2000 | 0 | 8 | 42,02 | 501 | = A |
+| R1-B-rx4 | RX 36-39, host 8-35 (24,2 GiB) | 2000 | 0 | 8 | 41,81 | 501 | = A con share 0 |
+| R1-C-3080 | solo 3080: st 3-7, host 8-37 (26,6 GiB + 1,5 emb > página caché) | 1000 | 0 | 8 | 35,88 (29,2 … 38,1) | 514 | −15 % frente a A; lee del NVMe |
+| R1-B-rx8-cs4 | A | 2000 | 0,4 | 8 | 45,92 | 546 | |
+| R1-B-rx8-cs6 | A | 2000 | 0,6 | 8 | 47,45 | 545 | +12 % |
+| R1-B-rx8-cs6-ctl | A | 2000 | 0,6 | 8 | 47,30 | 543 | reproduce |
+| R1-B-rx8-cs8 | A | 2000 | 0,8 | 8 | 48,03 | 544 | |
+| R1-B-rx8-cs8-ctl | A | 2000 | 0,8 | 8 | 48,20 | 544 | reproduce (ruido ±0,2) |
+| R1-B-rx8-cs95 | A | 2000 | 0,95 | 8 | 46,59 | 547 | pasa del óptimo |
+| R1-B-rx4-cs6 | RX 36-39 | 2000 | 0,6 | 8 | 44,30 (35,6 … 46,0) | 280 | −7 % frente a rx8-cs6; repeticiones frías: la página caché ya no da |
+| R1-C-3080-cs6 | solo 3080 | 1000 | 0,6 | 8 | 41,47 (31,8 … 43,9) | 283 | −13 % frente a rx8-cs6 |
+| R1-B-rx8-outcuda | cabeza en la 3080 (-ot output.weight=CUDA0) | 1600 | 0 | 8 | 31,88 | 247 | **inválida**: warm.py no veía los patrones con coma (pcache vació la caché); corregido |
+| R1-B-rx8-outcuda-cs6 | cabeza en la 3080 | 1600 | 0,6 | 8 | 44,39 | 447 | RECHAZADA: −6 % frente a rx8-cs6 (un salto más y 400 MiB menos de caché) |
+| **R1-B-rx8-cs8-t10** | A | 2000 | 0,8 | 10 | **49,66** (47,9-51,6) | 544 | **mejor con mmap** (+3 % sobre t8, cada prompt sube 1,2-1,5) |
+| R1-D-ctl-c900 | A, caché pequeña | 900 | 0,8 | 10 | 42,78 | 488 | la caché vale: −1100 MiB = −14 % |
+| **R1-B-rx8-cs8-t10-pin** | A con `-lm none` (expertos de host en memoria fijada: ruta dentro del grafo) | 2000 | 0,8 | 10 | **55,53** (53,8-57,1) | 669 | **más rápida**, pero deja MemAvailable 2,4 GiB y el swap creció 441 MiB (ver memoria) |
+| R1-D-mtp2 | A + cabeza MTP (-md, draft-mtp, n-max 2, borrador en CUDA0, expertos del borrador en CPU, -ub del borrador 128) | 500 | 0,8 | 10 | 36,79 | 425 | RECHAZADA: aceptación 47,5 %; la VRAM del borrador sale de la caché |
+
+Prefill con tools/pp.sh (corpus fijo, 2 repeticiones, tokens exactos):
+| Config | 1024 | 4096 |
+|---|---|---|
+| R1-B-rx8-cs8-t10 (mmap) | 185 / 354 | 259 / 333 |
+| R1-B-rx8-cs8-t10-pin | 453 / 491 | 495 / 496 |
+Con mmap la primera repetición paga fallos de página (la página caché está al límite); con memoria fijada es estable.
+
+### Negativos y problemas
+- Primer intento de MTP con `-ub` del borrador por defecto: el borrador pide 937 MiB de búfer de cómputo en CUDA0 → OOM al crear
+  el contexto MTP (el servidor sale; warm.py esperaba /health 15 min: ahora detecta el servidor muerto).
+- runq.sh imprimía la última línea del ledger aunque la corrida fallase (salió una línea "R1-D-mtp2 55,53" que era la de pin):
+  corregido, ahora dice FAILED.
+- La cabeza de salida en la RX cuesta ~1,9 ms/token por ancho de banda, pero llevarla a la 3080 pierde (−6 %).
+- Número de capas en la RX con share 0: 4 / 6 / 8 capas dan lo mismo (41,8-42,2): con share 0 los fallos suben por PCIe y la
+  RX no es el cuello. Con share 0,6 sí importa (rx4 −7 %): la CPU lee los expertos de host y estos ya no caben en la caché.
+
+### Salida y RX
+- Comparación greedy (tools/check.sh, 4 prompts × 320 tokens, R1-B-rx8-cs8-t10 frente a solo 3080 con share 0,8):
+  A contra C |Δlogprob| medio 0,0004-0,009 y la divergencia solo en empates (top-2 a <0,1 nats); es el mismo orden que
+  A contra A y C contra C (el share hace la ejecución no determinista). La RX no daña la salida (con pstate peak).
+- RX: gpu_busy 23-38 % en decodificación (espera la mayor parte), unión 91-97 °C (corte térmico a 100 °C nunca saltó).
+
+### Mapa de memoria (reparto A con caché 2000; búferes del log -lv 4 de smoke-A8s5, picos del muestreo de runq)
+| Dispositivo | Contenido | MiB | Libre |
+|---|---|---|---|
+| 3080 | modelo 5620 (resto de capas 0-31 1587 + expertos 3-7 4032) + caché MoE 1990 + cómputo 1280 + KV 140 + RS 46 + contexto CUDA | pico 9405 (mmap) / 9455 (pin) de 10240 | ~785-835 según nvidia-smi |
+| RX 6600 | modelo 6521 (capas 32-39 completas + cabeza) + cómputo 186 + KV 20 + RS 8 + escritorio ~1,1 GiB | pico 7858 de 8192 | ~334 |
+| RAM | expertos 8-31 21 600 + token_embd 1536 = 23 136 MiB | mmap: en página caché, MemAvailable ≥ 25,4 GiB, swap sin cambios | pin: fijados; MemAvailable mín. 2469 MiB, swap +441 MiB, ráfagas de swap-in al terminar |
+
+### Mejor reparto (línea de comando)
+```
+GGML_VK_AMD_PSTATE=peak llama-server -m NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf --jinja -c 16384 -np 1 \
+  --device CUDA0,Vulkan0 -ngl 99 -ts 31,9 -fit off \
+  -ot 'blk\.([89]|[12][0-9]|3[01])\.ffn_(up|down)_exps=CPU' --moe-cache-mib 2000 --moe-cache-cpu-share 0.8 -t 10 -tb 10 [-lm none]
+# después de /health, sin -lm none: python3 -I tools/pcache.py <gguf> 'blk\.([89]|[12][0-9]|3[01])\.ffn_(up|down)_exps'
+```
+
+## STATUS 2026-12-28 (Ronda 1)
+- Carga y genera bien con las dos GPU. Mejor seguro (mmap + pcache): **49,7 tok/s**, prefill 4K ~330-544. Más rápido
+  (`-lm none`): **55,5 tok/s**, prefill ~495, pero con 2,4 GiB de margen de RAM y algo de swap: no recomendable con el
+  escritorio cargado sin liberar antes RAM.
+- La RX aporta: +10-18 % frente a solo 3080 (41,5 → 47,5 con share 0,6; 35,9 → 42,2 con share 0), sobre todo por capacidad:
+  sin ella los expertos de host no caben en la página caché.
+- Techo por ancho de banda 58 tok/s (sin aciertos de caché) a 70 (30 % de aciertos): 86 % / 96 % del primero (THEORY.md).
+
+Palancas siguientes por valor esperado:
+1. Más caché en la 3080 (900→2000 MiB valió +16 %): bajar el búfer de cómputo de 1280 MiB (`-ub 256`/`-ub 128`, cuesta
+   prefill) y pasar lo liberado a `--moe-cache-mib`. Solo configuración.
+2. Hacer viable la memoria fijada (+12 %): liberar ~1,5 GiB de RAM: token_embd BF16 (1536 MiB) mmap'd en vez de fijado, o
+   recuantizado a Q8_0 (768 MiB); o fijar solo los expertos y dejar el resto en mmap. Requiere parche o re-cuantizar.
+3. Con pin: barrer share (0,6-0,95) y -t 10/11; con mmap, -t 11.
+4. Estadísticas de aciertos de la caché MoE (para fijar h del techo) y perfil por ciclo (cuánto cuestan los 2 saltos a la RX).
+5. MTP solo si sobra VRAM: hoy pierde (−26 %); la cabeza del borrador (salida Q8_0 de 816 MiB) se come la caché.
+6. Sin verificar: contexto largo (16K lleno), estabilidad térmica de la RX en sesiones largas, anchos de banda medidos.

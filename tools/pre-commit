@@ -1,0 +1,5 @@
+#!/bin/bash
+# Rechaza commits que introduzcan la ruta absoluta del directorio personal. Instalar: ln -s ../../tools/pre-commit .git/hooks/pre-commit
+if git diff --cached -U0 | grep -n "^+.*$HOME/" | head -5 | grep .; then
+  echo "pre-commit: hay rutas absolutas de \$HOME en lo que se va a versionar (usar ~ o \$HOME)" >&2; exit 1
+fi
