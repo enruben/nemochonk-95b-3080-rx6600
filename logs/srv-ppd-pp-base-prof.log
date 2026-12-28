@@ -1,0 +1,75 @@
+0.00.346.497 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.346.572 I srv  llama_server: initializing ...
+0.00.346.582 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.347.609 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.351.136 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf'
+0.27.872.551 I cmn          init: llama threadpool init, n_threads = 10
+sched_prof: 0x55882df06fb0 nodes 5676 idle_before 202142443313 total 2175165 | CUDA0 splits 1 copy 23 compute 88172 | Vulkan0 splits 1 copy 3134 compute 2082877 | CPU splits 1 copy 0 compute 958
+0.30.109.473 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.30.109.509 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.30.109.549 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.30.116.705 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.30.116.740 I srv  server_run_i: model loaded
+0.30.117.755 I srv  server_on_li: listening on http://localhost:8089
+0.30.918.651 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.30.918.681 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.31.156.562 W prefill_overlap_alloc: prefill overlap disabled: no second stream, events or 1320.0 MiB of staging on CUDA0 (526.1 MiB free)
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 869105 total 1434392 | CUDA0 splits 39 copy 625117 compute 227228 | Vulkan0 splits 1 copy 33370 compute 548270 | CPU splits 1 copy 0 compute 401
+sched_prof: 0x55882df06fb0 nodes 5606 idle_before 81947 total 729055 | CUDA0 splits 6 copy 171 compute 50689 | Vulkan0 splits 1 copy 349 compute 663146 | CPU splits 6 copy 718 compute 13980
+0.33.174.457 I slot print_timing: id  0 | task 0 | prompt eval time =    2255.74 ms /   512 tokens (    4.41 ms per token,   226.98 tokens per second)
+0.33.174.462 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.33.174.462 I slot print_timing: id  0 | task 0 |       total time =    2255.74 ms /   513 tokens
+0.33.174.466 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.33.174.466 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.33.174.523 I slot      release: id  0 | task 0 | stop processing: n_tokens = 512, truncated = 0
+0.33.178.541 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 512, t_last = 202147737319
+0.33.178.567 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 18815 total 945347 | CUDA0 splits 39 copy 665302 compute 11980 | Vulkan0 splits 1 copy 33743 compute 233947 | CPU splits 1 copy 0 compute 370
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 48402 total 687050 | CUDA0 splits 39 copy 650899 compute 6570 | Vulkan0 splits 1 copy 26321 compute 2937 | CPU splits 1 copy 0 compute 323
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 271970 total 701316 | CUDA0 splits 39 copy 607977 compute 81760 | Vulkan0 splits 1 copy 9981 compute 1033 | CPU splits 1 copy 0 compute 561
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 272744 total 699078 | CUDA0 splits 39 copy 669183 compute 5877 | Vulkan0 splits 1 copy 22240 compute 1098 | CPU splits 1 copy 0 compute 679
+0.36.814.998 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   2048, progress = 0.50, t =   3.64 s / 563.20 tokens per second
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 298681 total 767172 | CUDA0 splits 39 copy 654917 compute 20420 | Vulkan0 splits 1 copy 25783 compute 65416 | CPU splits 1 copy 0 compute 634
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 312905 total 729563 | CUDA0 splits 39 copy 697610 compute 6841 | Vulkan0 splits 1 copy 23743 compute 1127 | CPU splits 1 copy 0 compute 240
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 289109 total 735336 | CUDA0 splits 39 copy 703602 compute 6931 | Vulkan0 splits 1 copy 23443 compute 1146 | CPU splits 1 copy 1 compute 211
+0.39.947.765 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   3580, progress = 0.87, t =   6.77 s / 528.87 tokens per second
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 317032 total 782439 | CUDA0 splits 39 copy 746889 compute 7162 | Vulkan0 splits 1 copy 25491 compute 1353 | CPU splits 1 copy 0 compute 1542
+0.41.047.290 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   4092, progress = 1.00, t =   7.87 s / 520.04 tokens per second
+sched_prof: 0x55882df06fb0 nodes 5714 idle_before 334782 total 132864 | CUDA0 splits 6 copy 170 compute 41575 | Vulkan0 splits 1 copy 409 compute 72571 | CPU splits 6 copy 1837 compute 16301
+0.41.524.155 I slot print_timing: id  0 | task 3 | prompt eval time =    8345.57 ms /  4096 tokens (    2.04 ms per token,   490.80 tokens per second)
+0.41.524.157 I slot print_timing: id  0 | task 3 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.41.524.158 I slot print_timing: id  0 | task 3 |       total time =    8345.57 ms /  4097 tokens
+0.41.524.159 I slot print_timing: id  0 | task 3 |    graphs reused =          1
+0.41.524.160 I slot print_timing: id  0 | task 3 |   graph reallocs =          6    /     0        (same size) / (changed size)
+0.41.524.324 I slot      release: id  0 | task 3 | stop processing: n_tokens = 4096, truncated = 0
+0.41.526.226 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 202156087121
+0.41.526.246 I slot launch_slot_: id  0 | task 8 | processing task, is_child = 0
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 22362 total 945355 | CUDA0 splits 39 copy 679592 compute 7597 | Vulkan0 splits 1 copy 25989 compute 231848 | CPU splits 1 copy 0 compute 328
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 48467 total 692847 | CUDA0 splits 39 copy 661801 compute 7315 | Vulkan0 splits 1 copy 21676 compute 1281 | CPU splits 1 copy 0 compute 771
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 263116 total 691666 | CUDA0 splits 39 copy 595386 compute 84355 | Vulkan0 splits 1 copy 9995 compute 1161 | CPU splits 1 copy 0 compute 767
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 277300 total 713809 | CUDA0 splits 39 copy 683652 compute 6631 | Vulkan0 splits 1 copy 22193 compute 1087 | CPU splits 1 copy 1 compute 245
+0.45.169.808 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   2048, progress = 0.50, t =   3.64 s / 562.09 tokens per second
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 280984 total 737751 | CUDA0 splits 39 copy 634330 compute 91567 | Vulkan0 splits 1 copy 10481 compute 1137 | CPU splits 1 copy 0 compute 233
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 292137 total 772536 | CUDA0 splits 39 copy 738900 compute 6639 | Vulkan0 splits 1 copy 24867 compute 1402 | CPU splits 1 copy 0 compute 726
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 301303 total 740661 | CUDA0 splits 39 copy 707260 compute 7342 | Vulkan0 splits 1 copy 24205 compute 1330 | CPU splits 1 copy 0 compute 522
+0.48.295.177 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   3580, progress = 0.87, t =   6.77 s / 528.89 tokens per second
+sched_prof: 0x55882df06fb0 nodes 5484 idle_before 319934 total 757566 | CUDA0 splits 39 copy 724443 compute 7209 | Vulkan0 splits 1 copy 24206 compute 1161 | CPU splits 1 copy 1 compute 544
+0.49.372.660 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   4092, progress = 1.00, t =   7.85 s / 521.51 tokens per second
+0.49.765.689 I slot print_timing: id  0 | task 8 | prompt eval time =    8239.42 ms /  4096 tokens (    2.01 ms per token,   497.12 tokens per second)
+0.49.765.692 I slot print_timing: id  0 | task 8 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.49.765.693 I slot print_timing: id  0 | task 8 |       total time =    8239.42 ms /  4097 tokens
+0.49.765.694 I slot print_timing: id  0 | task 8 |    graphs reused =          1
+0.49.765.694 I slot print_timing: id  0 | task 8 |   graph reallocs =         12    /     0        (same size) / (changed size)
+0.49.765.853 I slot      release: id  0 | task 8 | stop processing: n_tokens = 4096, truncated = 0
+0.49.804.710 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 202164328649
+0.49.804.737 I slot launch_slot_: id  0 | task 13 | processing task, is_child = 0
+sched_prof: 0x55882df06fb0 nodes 5376 idle_before 441957 total 810454 | CUDA0 splits 39 copy 217720 compute 8081 | Vulkan0 splits 1 copy 5541 compute 579074 | CPU splits 1 copy 0 compute 38
+sched_prof: 0x55882df06fb0 nodes 5653 idle_before 103157 total 673221 | CUDA0 splits 1 copy 24 compute 19196 | Vulkan0 splits 1 copy 267 compute 653731 | CPU splits 1 copy 0 compute 3
+0.51.717.416 I slot print_timing: id  0 | task 13 | prompt eval time =     919.01 ms /    37 tokens (   24.84 ms per token,    40.26 tokens per second)
+0.51.717.419 I slot print_timing: id  0 | task 13 |        eval time =     993.65 ms /    16 tokens (   66.24 ms per token,    15.10 tokens per second)
+0.51.717.419 I slot print_timing: id  0 | task 13 |       total time =    1912.66 ms /    53 tokens
+0.51.717.420 I slot print_timing: id  0 | task 13 |    graphs reused =         15
+0.51.717.420 I slot print_timing: id  0 | task 13 |   graph reallocs =         12    /     0        (same size) / (changed size)
+0.51.717.435 I slot      release: id  0 | task 13 | stop processing: n_tokens = 52, truncated = 0
+0.51.725.209 I srv    operator(): operator(): cleaning up before exit...
+0.51.728.928 W ~llama_context:      CUDA0 compute buffer size of 1278.0343 MiB, does not match expectation of 1271.5081 MiB

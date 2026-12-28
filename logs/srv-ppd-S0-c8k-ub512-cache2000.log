@@ -1,0 +1,104 @@
+0.00.238.003 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.238.082 I srv  llama_server: initializing ...
+0.00.238.091 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.239.128 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.242.744 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf'
+0.41.240.070 I cmn          init: llama threadpool init, n_threads = 10
+sched_prof: 0x561d536dce70 nodes 5676 idle_before 201593940869 total 2908687 | CUDA0 splits 1 copy 58 compute 596150 | Vulkan0 splits 1 copy 7541 compute 2304886 | CPU splits 1 copy 0 compute 52
+0.44.260.816 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.44.260.848 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.44.261.091 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.44.281.055 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.44.283.213 I srv  server_run_i: model loaded
+0.44.283.754 I srv  server_on_li: listening on http://localhost:8089
+0.45.629.879 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.45.631.113 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.45.962.819 W prefill_overlap_alloc: prefill overlap disabled: no second stream, events or 1320.0 MiB of staging on CUDA0 (526.1 MiB free)
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 1498855 total 2368121 | CUDA0 splits 39 copy 480339 compute 461684 | Vulkan0 splits 1 copy 922045 compute 503495 | CPU splits 1 copy 0 compute 558
+sched_prof: 0x561d536dce70 nodes 5606 idle_before 31771 total 640986 | CUDA0 splits 6 copy 198 compute 67968 | Vulkan0 splits 1 copy 594 compute 545551 | CPU splits 6 copy 102 compute 26571
+0.48.700.216 I slot print_timing: id  0 | task 0 | prompt eval time =    3069.06 ms /   512 tokens (    5.99 ms per token,   166.83 tokens per second)
+0.48.700.219 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.48.700.219 I slot print_timing: id  0 | task 0 |       total time =    3069.06 ms /   513 tokens
+0.48.700.222 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.48.700.230 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.48.701.432 I slot      release: id  0 | task 0 | stop processing: n_tokens = 512, truncated = 0
+0.48.702.742 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 512, t_last = 201601391517
+0.48.702.763 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 11254 total 992766 | CUDA0 splits 39 copy 481162 compute 220462 | Vulkan0 splits 1 copy 16517 compute 274112 | CPU splits 1 copy 0 compute 511
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 29871 total 982083 | CUDA0 splits 39 copy 468821 compute 203271 | Vulkan0 splits 1 copy 22528 compute 287000 | CPU splits 1 copy 0 compute 462
+0.50.833.473 I slot print_timing: id  0 | task 3 | prompt eval time =    2130.67 ms /  1024 tokens (    2.08 ms per token,   480.60 tokens per second)
+0.50.833.489 I slot print_timing: id  0 | task 3 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.50.833.491 I slot print_timing: id  0 | task 3 |       total time =    2130.67 ms /  1025 tokens
+0.50.833.492 I slot print_timing: id  0 | task 3 |    graphs reused =          1
+0.50.833.492 I slot print_timing: id  0 | task 3 |   graph reallocs =          1    /     0        (same size) / (changed size)
+0.50.834.268 I slot      release: id  0 | task 3 | stop processing: n_tokens = 1024, truncated = 0
+0.50.837.045 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1024, t_last = 201603524353
+0.50.837.067 I slot launch_slot_: id  0 | task 7 | processing task, is_child = 0
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 132684 total 976843 | CUDA0 splits 39 copy 485411 compute 204385 | Vulkan0 splits 1 copy 12484 compute 274256 | CPU splits 1 copy 0 compute 303
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 4408 total 954217 | CUDA0 splits 39 copy 468358 compute 203116 | Vulkan0 splits 1 copy 10032 compute 272322 | CPU splits 1 copy 0 compute 382
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 4288 total 980356 | CUDA0 splits 39 copy 488633 compute 207819 | Vulkan0 splits 1 copy 10394 compute 272759 | CPU splits 1 copy 0 compute 747
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 4573 total 967849 | CUDA0 splits 39 copy 484254 compute 204791 | Vulkan0 splits 1 copy 10207 compute 268109 | CPU splits 1 copy 0 compute 487
+0.54.741.157 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   2048, progress = 0.50, t =   3.90 s / 524.67 tokens per second
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 37051 total 1049063 | CUDA0 splits 39 copy 480210 compute 208923 | Vulkan0 splits 1 copy 13084 compute 346161 | CPU splits 1 copy 0 compute 682
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 34961 total 1020127 | CUDA0 splits 39 copy 508665 compute 208835 | Vulkan0 splits 1 copy 12498 compute 289461 | CPU splits 1 copy 0 compute 667
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 3998 total 1027397 | CUDA0 splits 39 copy 513851 compute 209486 | Vulkan0 splits 1 copy 10695 compute 293006 | CPU splits 1 copy 0 compute 358
+0.57.913.095 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   3580, progress = 0.87, t =   7.08 s / 505.94 tokens per second
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 27065 total 1089486 | CUDA0 splits 39 copy 556295 compute 213083 | Vulkan0 splits 1 copy 10998 compute 308319 | CPU splits 1 copy 1 compute 789
+0.59.029.637 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   4092, progress = 1.00, t =   8.19 s / 499.48 tokens per second
+sched_prof: 0x561d536dce70 nodes 5714 idle_before 28873 total 151058 | CUDA0 splits 6 copy 166 compute 53366 | Vulkan0 splits 1 copy 349 compute 76596 | CPU splits 6 copy 89 compute 20490
+0.59.210.361 I slot print_timing: id  0 | task 7 | prompt eval time =    8373.27 ms /  4096 tokens (    2.04 ms per token,   489.18 tokens per second)
+0.59.210.364 I slot print_timing: id  0 | task 7 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.59.210.364 I slot print_timing: id  0 | task 7 |       total time =    8373.27 ms /  4097 tokens
+0.59.210.365 I slot print_timing: id  0 | task 7 |    graphs reused =          1
+0.59.210.366 I slot print_timing: id  0 | task 7 |   graph reallocs =          7    /     0        (same size) / (changed size)
+0.59.212.352 I slot      release: id  0 | task 7 | stop processing: n_tokens = 4096, truncated = 0
+0.59.213.748 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 201611902437
+0.59.213.764 I slot launch_slot_: id  0 | task 12 | processing task, is_child = 0
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 15023 total 986593 | CUDA0 splits 39 copy 489085 compute 203707 | Vulkan0 splits 1 copy 13198 compute 280255 | CPU splits 1 copy 0 compute 346
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 25895 total 960400 | CUDA0 splits 39 copy 480470 compute 204422 | Vulkan0 splits 1 copy 9792 compute 265178 | CPU splits 1 copy 0 compute 535
+1.01.293.963 I slot print_timing: id  0 | task 12 | prompt eval time =    2080.18 ms /  1024 tokens (    2.03 ms per token,   492.27 tokens per second)
+1.01.293.966 I slot print_timing: id  0 | task 12 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.01.293.967 I slot print_timing: id  0 | task 12 |       total time =    2080.18 ms /  1025 tokens
+1.01.293.968 I slot print_timing: id  0 | task 12 |    graphs reused =          1
+1.01.293.969 I slot print_timing: id  0 | task 12 |   graph reallocs =          8    /     0        (same size) / (changed size)
+1.01.294.023 I slot      release: id  0 | task 12 | stop processing: n_tokens = 1024, truncated = 0
+1.01.295.873 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1024, t_last = 201613984108
+1.01.295.912 I slot launch_slot_: id  0 | task 16 | processing task, is_child = 0
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 108848 total 989643 | CUDA0 splits 39 copy 493805 compute 205984 | Vulkan0 splits 1 copy 9634 compute 279949 | CPU splits 1 copy 0 compute 269
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 3353 total 955363 | CUDA0 splits 39 copy 476611 compute 204438 | Vulkan0 splits 1 copy 9657 compute 264088 | CPU splits 1 copy 1 compute 566
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 3229 total 968670 | CUDA0 splits 39 copy 474911 compute 205135 | Vulkan0 splits 1 copy 9862 compute 278199 | CPU splits 1 copy 1 compute 558
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 3469 total 996492 | CUDA0 splits 39 copy 497473 compute 206076 | Vulkan0 splits 1 copy 10172 compute 281501 | CPU splits 1 copy 0 compute 1268
+1.05.226.565 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   2048, progress = 0.50, t =   3.93 s / 521.04 tokens per second
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 4735 total 1032493 | CUDA0 splits 39 copy 516986 compute 211683 | Vulkan0 splits 1 copy 10338 compute 292721 | CPU splits 1 copy 0 compute 762
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 3630 total 1075135 | CUDA0 splits 39 copy 549464 compute 212228 | Vulkan0 splits 1 copy 10527 compute 302690 | CPU splits 1 copy 0 compute 224
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 3577 total 1038269 | CUDA0 splits 39 copy 520071 compute 209477 | Vulkan0 splits 1 copy 10699 compute 296780 | CPU splits 1 copy 0 compute 1239
+1.08.384.405 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   3580, progress = 0.87, t =   7.09 s / 505.05 tokens per second
+sched_prof: 0x561d536dce70 nodes 5484 idle_before 26157 total 1060968 | CUDA0 splits 39 copy 533656 compute 212517 | Vulkan0 splits 1 copy 10916 compute 301384 | CPU splits 1 copy 0 compute 2494
+1.09.471.519 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   4092, progress = 1.00, t =   8.18 s / 500.52 tokens per second
+1.09.580.923 I slot print_timing: id  0 | task 16 | prompt eval time =    8284.98 ms /  4096 tokens (    2.02 ms per token,   494.39 tokens per second)
+1.09.580.927 I slot print_timing: id  0 | task 16 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.09.580.927 I slot print_timing: id  0 | task 16 |       total time =    8284.98 ms /  4097 tokens
+1.09.580.928 I slot print_timing: id  0 | task 16 |    graphs reused =          1
+1.09.580.928 I slot print_timing: id  0 | task 16 |   graph reallocs =         14    /     0        (same size) / (changed size)
+1.09.581.596 I slot      release: id  0 | task 16 | stop processing: n_tokens = 4096, truncated = 0
+1.09.626.496 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 201622271681
+1.09.626.519 I slot launch_slot_: id  0 | task 21 | processing task, is_child = 0
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 164326 total 870670 | CUDA0 splits 39 copy 189813 compute 40406 | Vulkan0 splits 1 copy 862 compute 639499 | CPU splits 1 copy 0 compute 88
+sched_prof: 0x561d536dce70 nodes 5653 idle_before 122478 total 788986 | CUDA0 splits 1 copy 27 compute 38282 | Vulkan0 splits 1 copy 276 compute 750398 | CPU splits 1 copy 0 compute 3
+1.12.887.984 I slot print_timing: id  0 | task 21 | prompt eval time =     997.10 ms /    37 tokens (   26.95 ms per token,    37.11 tokens per second)
+1.12.887.987 I slot print_timing: id  0 | task 21 |        eval time =    2264.35 ms /    64 tokens (   35.94 ms per token,    27.82 tokens per second)
+1.12.887.988 I slot print_timing: id  0 | task 21 |       total time =    3261.45 ms /   101 tokens
+1.12.888.005 I slot print_timing: id  0 | task 21 |    graphs reused =         63
+1.12.888.007 I slot print_timing: id  0 | task 21 |   graph reallocs =         14    /     0        (same size) / (changed size)
+1.12.888.021 I slot      release: id  0 | task 21 | stop processing: n_tokens = 100, truncated = 0
+1.12.898.758 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.370
+1.12.898.789 I slot launch_slot_: id  0 | task 87 | processing task, is_child = 0
+sched_prof: 0x561d536dce70 nodes 5376 idle_before 1490382 total 264443 | CUDA0 splits 39 copy 176129 compute 49027 | Vulkan0 splits 1 copy 891 compute 38351 | CPU splits 1 copy 0 compute 40
+1.14.515.511 I slot print_timing: id  0 | task 87 | prompt eval time =     367.86 ms /    37 tokens (    9.94 ms per token,   100.58 tokens per second)
+1.14.515.516 I slot print_timing: id  0 | task 87 |        eval time =    1248.85 ms /    64 tokens (   19.82 ms per token,    50.45 tokens per second)
+1.14.515.517 I slot print_timing: id  0 | task 87 |       total time =    1616.70 ms /   101 tokens
+1.14.515.517 I slot print_timing: id  0 | task 87 |    graphs reused =        125
+1.14.515.519 I slot print_timing: id  0 | task 87 |   graph reallocs =         14    /     0        (same size) / (changed size)
+1.14.515.535 I slot      release: id  0 | task 87 | stop processing: n_tokens = 100, truncated = 0
+1.14.523.729 I srv    operator(): operator(): cleaning up before exit...
+1.14.532.334 W ~llama_context:      CUDA0 compute buffer size of 1278.0343 MiB, does not match expectation of 1271.5081 MiB

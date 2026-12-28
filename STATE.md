@@ -21,10 +21,25 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
   La capacidad de RAM es la restricción que obliga a usar la RX en serie.
 - Prefill: una ventana de 512 tokens toca el 59 % de los bytes de expertos (128: 41 %; 1024: 72 %; 2048: 85 %).
 
-## Dirección (la palanca ambiciosa)
-3080 como único dispositivo de cómputo con un almacén de expertos por niveles sin duplicar: caché LRU en VRAM (~5,8 GiB,
-todas las capas MoE) → RAM fijada (lo que quepa con margen) → cola fría (mmap/NVMe o la VRAM de la RX como almacén).
-Depende de dos cosas que se están midiendo: cuánto cuesta el tramo de la RX por token y cuánta RAM fijada cabe de verdad.
+## Perfil del token (pin, 19,0 ms; Ronda 2, agente de perfil)
+| Tramo | ms |
+|---|---|
+| 3080: cómputo de capas 0-31 (~1660 lanzamientos de kernel; suelo por ancho de banda ~3,3 ms) | 7,9 |
+| 3080: espera a la CPU que calcula fallos (la CPU trabaja 4,8 ms) | 2,2 |
+| 3080: espera a subidas PCIe de fallos (26 MiB/token) | 0,26 |
+| Saltos + envío del grafo Vulkan | ~0,5 |
+| RX: capas 32-39 + cabeza (cabeza 2,0; matvec densos 3,4; expertos 1,0; 217 operaciones diminutas 1,5) | 7,7 |
+| Muestreo + servidor + host | ~0,6 |
+- Por capa en la 3080: sin MoE ~0,10 ms (32 lanzamientos, ~3 µs cada uno); MoE estática ~0,24; MoE en caché ~0,30 + esperas.
+- La caché real cuadra con el simulador (127 frente a 131 MiB/token de fallos; 69 % de aciertos). Las capas 8-9 aciertan solo 26-33 %.
+- Ruido entre brazos idénticos (tools/ab.sh, pin): ~0,9 ms de muro. El tramo de GPU del perfil (GGML_CUDA_HPROF) es más estable: úsalo.
+- mmap hoy no vale para T1 (24-30 fallos de página mayores por token). pin va al límite: memwatch cortó 2 de 6 corridas.
+
+## Dirección: dos pistas de decodificación en paralelo (+ prefill en ~/src/llama.cpp-nemo-pf)
+1. **Fusión de kernels en la 3080** (~/src/llama.cpp-nemo, rama nemochonk-opt): 7,9 ms de cómputo frente a ~3,3 de suelo.
+2. **3080 como único cómputo con almacén de expertos por niveles** (~/src/llama.cpp-nemo-tier, rama nemochonk-tier): quitar la RX
+   de la cadena (8,2 ms → ~2,5 ms si esas capas corren en la 3080) resolviendo la capacidad: caché en VRAM de todas las capas MoE,
+   RAM fijada con margen, y cola fría en la VRAM de la RX como almacén y/o NVMe.
 
 ## Estrategia de pruebas (de más barata a más cara; no saltar niveles)
 - **T0, simulador (segundos, sin GPU):** `python3 -I tools/cfgsim.py traces/bench.trace "ESTATICAS:CACHE_MIB" ...` y tools/tracesim.py.

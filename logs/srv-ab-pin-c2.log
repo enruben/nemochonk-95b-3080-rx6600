@@ -1,0 +1,38 @@
+0.00.322.649 I srv  llama_server: initializing ...
+0.00.322.661 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.323.688 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.327.481 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf'
+0.28.365.650 I cmn          init: llama threadpool init, n_threads = 10
+0.30.637.541 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.30.637.572 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.30.637.615 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.30.644.995 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.30.645.031 I srv  server_run_i: model loaded
+0.30.646.661 I srv  server_on_li: listening on http://localhost:8089
+0.30.792.220 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.30.792.246 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.34.492.996 I slot print_timing: id  0 | task 0 | prompt eval time =    1812.16 ms /    31 tokens (   58.46 ms per token,    17.11 tokens per second)
+0.34.492.998 I slot print_timing: id  0 | task 0 |        eval time =    1888.56 ms /    64 tokens (   29.98 ms per token,    33.36 tokens per second)
+0.34.492.999 I slot print_timing: id  0 | task 0 |       total time =    3700.73 ms /    95 tokens
+0.34.493.002 I slot print_timing: id  0 | task 0 |    graphs reused =         63
+0.34.493.002 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.34.493.023 I slot      release: id  0 | task 0 | stop processing: n_tokens = 94, truncated = 0
+0.34.495.030 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.359 (> 0.100 thold), f_keep = 0.149
+0.34.495.054 I slot launch_slot_: id  0 | task 66 | processing task, is_child = 0
+0.37.893.604 I slot print_timing: id  0 | task 66 | n_gen =    153, tg =  50.50 t/s, tg_3s =  50.83 t/s
+0.39.938.862 I slot print_timing: id  0 | task 66 | prompt eval time =     388.56 ms /    39 tokens (    9.96 ms per token,   100.37 tokens per second)
+0.39.938.867 I slot print_timing: id  0 | task 66 |        eval time =    5055.23 ms /   256 tokens (   19.82 ms per token,    50.44 tokens per second)
+0.39.938.867 I slot print_timing: id  0 | task 66 |       total time =    5443.79 ms /   295 tokens
+0.39.938.870 I slot print_timing: id  0 | task 66 |    graphs reused =        316
+0.39.938.870 I slot print_timing: id  0 | task 66 |   graph reallocs =          1    /     0        (same size) / (changed size)
+0.39.938.893 I slot      release: id  0 | task 66 | stop processing: n_tokens = 294, truncated = 0
+0.39.940.917 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.412 (> 0.100 thold), f_keep = 0.048
+0.39.940.940 I slot launch_slot_: id  0 | task 324 | processing task, is_child = 0
+0.43.426.735 I slot print_timing: id  0 | task 324 | n_gen =    148, tg =  48.94 t/s, tg_3s =  49.27 t/s
+0.45.591.231 I slot print_timing: id  0 | task 324 | prompt eval time =     481.99 ms /    34 tokens (   14.18 ms per token,    70.54 tokens per second)
+0.45.591.236 I slot print_timing: id  0 | task 324 |        eval time =    5168.29 ms /   256 tokens (   20.27 ms per token,    49.34 tokens per second)
+0.45.591.238 I slot print_timing: id  0 | task 324 |       total time =    5650.27 ms /   290 tokens
+0.45.591.239 I slot print_timing: id  0 | task 324 |    graphs reused =        569
+0.45.591.241 I slot print_timing: id  0 | task 324 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.45.591.261 I slot      release: id  0 | task 324 | stop processing: n_tokens = 289, truncated = 0
+0.45.903.602 I srv    operator(): operator(): cleaning up before exit...
