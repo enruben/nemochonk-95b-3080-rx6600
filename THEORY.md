@@ -42,3 +42,53 @@ Lectura:
 | R1-C-3080-cs6 (solo 3080; techo propio 62 a h = 0 si cupiera en RAM) | 41,5 | 67 % de 62 | — |
 h no está medido; con 2 GiB de caché sobre 21,1 GiB de expertos de host (9 % de las ranuras) un h de 0,2-0,4 es plausible.
 Con share 0,8 el 20 % de los fallos sigue subiendo por PCIe, así que el techo real de esa configuración está algo por debajo.
+
+## Actualización 2026-12-28 (tarde): 3080 medida, reparto ideal y techo de prefill
+
+### Medidas (cuBLAS + cudaMemcpy, GPU en reposo, programa suelto; no hay medida de la RX)
+- VRAM de la 3080: **688 GB/s** (copia dispositivo-dispositivo de 2 GiB, lectura + escritura; ficha 760).
+- PCIe a la 3080: **25,6 GB/s** desde memoria fijada, **15,0 GB/s** desde memoria paginable.
+- GEMM en la 3080: **119 TFLOPS** FP16 (8192³; 101 a 4096³), 22,3 TFLOPS FP32.
+- RX 6600: 224 GB/s y 8,9 TFLOPS FP32 **de ficha**. RAM: 44 GB/s medidos (12 hilos).
+
+### Decodificación con la 3080 medida (sin borrador, contexto corto)
+| Caso | 3080 ms | RX ms | RAM ms | Techo tok/s |
+|---|---|---|---|---|
+| Reparto A (el actual), h = 0 | 2,54 | 4,86 | 10,06 | **57** |
+| Reparto A, h = 0,3 | 2,73 | 4,86 | 7,03 | 68 |
+| Reparto A, h = 0,5 | 2,86 | 4,86 | 5,03 | 78 |
+| Reparto ideal, enrutado uniforme | 4,01 | 0,59 | 8,77 | **75** |
+| Reparto ideal, h = 0,5 | 4,29 | 0,59 | 4,38 | 108 |
+| Todo en la 3080 (no cabe: 34 GiB) | 4,76 | 0 | 0 | 210 |
+
+Reparto ideal = todo lo que se lee entero en cada token (resto 2108 + cabeza 408 MiB) en la 3080, y los expertos repartidos
+por capacidad: 5880 MiB en la 3080, 6500 en la RX, 18 844 en RAM. Exige que la RX tenga solo expertos de capas intercaladas
+(un salto de dispositivo por capa MoE), cosa que en Qwen4 perdió; el techo no cuenta los saltos.
+h = fracción de las lecturas de expertos de RAM que acaban servidas desde VRAM (caché o expertos más usados fijos). No medida.
+La RAM es el 60-65 % del tiempo por token en todos los repartos realistas.
+MTP no sube el techo aquí: la verificación lee la unión de expertos de k+1 tokens, casi todos de RAM, y la aceptación
+medida (47,5 % con 2 borradores) no lo compensa.
+
+### Prefill
+Parámetros activos por token (formas del GGUF): no expertos 3386 M + expertos enrutados 28 × 10 × 2 × 768 × 4096 = 1762 M
+(+ cabeza 805 M, solo en el último token) → 10,3 GFLOP por token; atención ≤ 0,27 GFLOP (8 capas, 4096 de ancho, el
+indexador la limita a 2048 posiciones).
+- Cómputo, reparto A (práctico = 50 % del pico): 3080 8,4 GFLOP → 0,141 ms; RX 2,17 GFLOP → 0,487 ms. En serie:
+  **~1590 tok/s**, y el 78 % del tiempo es de la RX. La 3080 sola daría ~5600 tok/s si el modelo cupiera.
+- Transferencia: el motor sube por PCIe, una vez por ubatch, los expertos de RAM que usa ese ubatch. 21 600 MiB × u a
+  25,6 GB/s = 0,885 s × u por ubatch (u = fracción de expertos de RAM que toca el ubatch; con 512 tokens × 10 sobre 512
+  expertos y enrutado uniforme u ≈ 1). No depende del tamaño del ubatch: el techo sube con `-ub`.
+
+| ubatch | u = 1, subida + cómputo | u = 1, subida solapada | u = 0,75, subida + cómputo |
+|---|---|---|---|
+| 512 (el actual) | **424** | 579 | 520 |
+| 1024 | 670 | 1157 | 784 |
+| 2048 | 943 | 1593 | 1051 |
+| 4096 | 1185 | 1593 | 1266 |
+| 8192 | 1359 | 1593 | 1411 |
+
+Medido con ubatch 512 y memoria fijada: 495 (pp.sh, corpus variado) y 669 (bench, prompt de chat de 2771 tokens: 0,69 s
+por ubatch, lo que implica u ≤ 0,75 en ese prompt). Con mmap la subida va a 15 GB/s: 1,51 s por ubatch → ≤ 339 tok/s con
+u = 1 (medido 333-354). Calcular los expertos de RAM en la CPU en vez de subirlos no gana: 2,39 GFLOP por token contra
+~0,9 TFLOPS prácticos de la CPU (1,7 de pico AVX2, estimado, no medido) = ~360 tok/s, y menos con IQ2/IQ3.
+u no está medido; el modelo de prefill está ajustado a dos puntos, no validado con un barrido de `-ub`.

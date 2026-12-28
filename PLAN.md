@@ -125,3 +125,26 @@ Palancas siguientes por valor esperado:
 4. Estadísticas de aciertos de la caché MoE (para fijar h del techo) y perfil por ciclo (cuánto cuestan los 2 saltos a la RX).
 5. MTP solo si sobra VRAM: hoy pierde (−26 %); la cabeza del borrador (salida Q8_0 de 816 MiB) se come la caché.
 6. Sin verificar: contexto largo (16K lleno), estabilidad térmica de la RX en sesiones largas, anchos de banda medidos.
+
+## 2026-12-28 (tarde) — techos con la 3080 medida (sin corridas del modelo)
+- Medido en la 3080: VRAM 688 GB/s, PCIe 25,6 GB/s fijada / 15,0 paginable, GEMM FP16 119 TFLOPS. Detalle y tablas en THEORY.md.
+- Decodificación: techo del reparto actual 57 (h = 0) a 78 (h = 0,5); reparto ideal 75 con enrutado uniforme. 55,5 medido.
+- Prefill: lo limita la subida de expertos de RAM por PCIe una vez por ubatch (~0,9 s), no el cómputo. Techo ~420-580 con
+  ubatch 512 (medido 495-669), ~940-1590 con 2048, asíntota de cómputo ~1590 (la RX es el 78 %).
+- Palanca nueva que sale de aquí: barrer `-ub` 1024/2048 con pin (sube el prefill; el búfer de cómputo crece y quita caché
+  MoE, así que hay que medir también la decodificación). Va en sentido contrario a la palanca 1 del STATUS.
+
+## Ronda 2 (2026-12-28, noche) — traza de enrutado y dirección
+- tools/trace.sh (traza LLAMA_MOE_CACHE_TRACE con capas 3-31 en host), tools/tracesim.py y tools/cfgsim.py (análisis sin GPU).
+  traces/train (5 prompts × 384; memwatch cortó la corrida por swap +1,6 GiB) y traces/bench (6 × 512).
+- Aciertos en bytes sobre la traza del bench, capas 3-30 (25,6 GiB): conjunto estático por perfil 28 / 55 / 72 % con
+  2 / 6 / 10 GiB; LRU ideal 57 / 82 / 92 %. El enrutado es local en el tiempo, no globalmente sesgado.
+- Simulación de repartos (fallos en MiB/token de 501): actual (3-7 estáticas + LRU 2000) 131; 3-4 estáticas + LRU 4000: 99;
+  todo en LRU 6000: 85; actual con caché 900: 208.
+- Prefill: fracción de bytes de expertos tocada por ventana: 128 tok 0,41; 512: 0,59; 1024: 0,72; 2048: 0,85.
+
+| Config | Reparto | c1 mediana | Prefill 4K | Veredicto |
+|---|---|---|---|---|
+| R2-A-3080-allcache-c5400 | solo 3080, todos los expertos en host (mmap), caché 5400, share 0,8, -t 10 | 22,25 (17,8-27,0) | 119 | RECHAZADA así: 31,2 GiB de host no caben en la página caché (swap-in continuo, NVMe). Hace falta resolver la capacidad en el motor |
+
+Dirección y estrategia de pruebas por niveles (T0-T3): STATE.md.
