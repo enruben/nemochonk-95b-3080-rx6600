@@ -35,11 +35,20 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 - Ruido entre brazos idénticos (tools/ab.sh, pin): ~0,9 ms de muro. El tramo de GPU del perfil (GGML_CUDA_HPROF) es más estable: úsalo.
 - mmap hoy no vale para T1 (24-30 fallos de página mayores por token). pin va al límite: memwatch cortó 2 de 6 corridas.
 
-## Dirección: dos pistas de decodificación en paralelo (+ prefill en ~/src/llama.cpp-nemo-pf)
-1. **Fusión de kernels en la 3080** (~/src/llama.cpp-nemo, rama nemochonk-opt): 7,9 ms de cómputo frente a ~3,3 de suelo.
-2. **3080 como único cómputo con almacén de expertos por niveles** (~/src/llama.cpp-nemo-tier, rama nemochonk-tier): quitar la RX
-   de la cadena (8,2 ms → ~2,5 ms si esas capas corren en la 3080) resolviendo la capacidad: caché en VRAM de todas las capas MoE,
-   RAM fijada con margen, y cola fría en la VRAM de la RX como almacén y/o NVMe.
+## Resultados de la Ronda 2 hasta ahora
+- **Fusión de kernels: rechazada** (grafos CUDA ya activos; un kernel diminuto cuesta 0,4-1 µs). Lo que sí vale: kernel mmvq
+  de una fila por warp (`GGML_CUDA_MMVQ_ROWWARP=4 GGML_CUDA_MMVQ_ROWWARP_R=2`): −1,0 ms de cómputo de la 3080, bit a bit idéntico.
+  En muro no aflora: la 3080 termina antes y espera a la CPU que calcula fallos. **El camino crítico es el cálculo de fallos.**
+- **3080 sola** (rama nemochonk-tier: fijado parcial R=21 GiB + cola fría por mmap con WILLNEED; `configs/R2-V-T-R21.json`):
+  T2 57,3 tok/s frente a 54,7-55,3 del reparto A; prefill 4K 332 frente a 661-668; MemAvailable mín. 5,4 GiB frente a 2,8.
+  No aceptada como mejor por el prefill. Lecturas frías del NVMe ~2/token a 1,75 ms cada una.
+- **Prefill** (rama nemochonk-prefill): `LLAMA_PREFILL_PIPE=1` +21 % a 4K en T1 (reparto A). El reparto A a 16K va con la RX a
+  54 MiB del desbordamiento: con cualquier ventana de más, el prefill cae a 80 tok/s.
+- Ramas: nemochonk-opt (~/src/llama.cpp-nemo), -tier, -prefill, e **integración nemochonk-int** (~/src/llama.cpp-nemo-int).
+
+## Dirección ahora: el camino de fallos de la caché
+1. CPU: kernels AVX2 para IQ2/IQ3, sobrecoste por llamada de serve(), barrido de share con pin (~/src/llama.cpp-nemo).
+2. RX como segundo fondo de expertos que calcula fallos (~/src/llama.cpp-nemo-rx, sobre la config de 3080 sola).
 
 ## Estrategia de pruebas (de más barata a más cara; no saltar niveles)
 - **T0, simulador (segundos, sin GPU):** `python3 -I tools/cfgsim.py traces/bench.trace "ESTATICAS:CACHE_MIB" ...` y tools/tracesim.py.
