@@ -10,7 +10,9 @@ BIN="${BIN/#\~\//$HOME/}"; args=(); for a in "$@"; do args+=("${a/#\~\//$HOME/}"
 cd "$W"; ./stop.sh
 export GGML_VK_AMD_PSTATE=${GGML_VK_AMD_PSTATE:-peak}
 M=$HOME/models/nemochonk-nano-95b-a7b
-setsid nohup $BIN -m $M/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-${NEMO_QUANT:-IQ3_XXS}.gguf \
+# Memory fence: the server runs in its own cgroup scope with a hard limit (NEMO_MEMMAX, default 28G of 31 GiB) and the
+# highest OOM score, so that running out of memory kills only the server, never the desktop session (it happened: 2026-12-29).
+setsid nohup systemd-run --user --scope -q -p MemoryMax=${NEMO_MEMMAX:-28G} -p MemorySwapMax=2G -p OOMScoreAdjust=1000 $BIN -m $M/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-${NEMO_QUANT:-IQ3_XXS}.gguf \
   --host 127.0.0.1 --port 8089 --jinja --reasoning off -c 16384 -np 1 "$@" > $W/logs/srv-$name.log 2>&1 < /dev/null &
 echo $! > $W/srv.pid
 setsid nohup $W/tools/memwatch.sh $(cat $W/srv.pid) $W/logs/mem-$name.log > /dev/null 2>&1 < /dev/null &
