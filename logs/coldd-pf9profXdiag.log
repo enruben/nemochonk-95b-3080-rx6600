@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "~/llm-bench/nemochonk-nano/tools/../../../../../tmp/claude-1000/s/863006411748/scratchpad/pf9/prof.py", line 12, in <module>
+    t = post('/completion', {'prompt': toks[off:off + 15000], 'n_predict': 1, 'cache_prompt': False, 'temperature': 0})['timings']
+        ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/llm-bench/nemochonk-nano/tools/../../../../../tmp/claude-1000/s/863006411748/scratchpad/pf9/prof.py", line 7, in post
+    return json.load(urllib.request.urlopen(r, timeout=900))
+                     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/urllib/request.py", line 493, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.14/urllib/request.py", line 602, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/usr/lib/python3.14/urllib/request.py", line 531, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/urllib/request.py", line 464, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.14/urllib/request.py", line 611, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 500: Internal Server Error
+max 3080 vram 9581 MiB | min MemAvailable 4032 MiB

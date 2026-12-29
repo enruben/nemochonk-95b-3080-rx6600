@@ -1,0 +1,178 @@
+0.00.401.780 I srv  llama_server: initializing ...
+0.00.401.791 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.402.896 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.406.639 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.786.732 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.16.651.993 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.16.652.117 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 14.98 s
+0.16.676.867 W init_prefill_rx: prefill no zeroing of host experts: 1
+0.16.676.986 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
+0.16.677.077 W init_prefill_rx: prefill RX on: ubatches of 9 to 2048 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 60.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.30.565.820 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 13.89 s
+0.30.566.117 W impl: 7.35 GiB of unpinned mmap'd host experts, 5.11 GiB of memory available, direct I/O on
+0.30.615.750 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.615.947 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.616.163 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.616.355 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.616.633 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.616.810 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.616.995 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.617.188 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.617.419 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.617.596 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.617.762 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.617.947 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.618.200 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.618.374 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.618.537 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.656.321 W build_prefill_rx_add: LLAMA_PREFILL_SKIP3080: 2 MUL_MAT_ID tagged in layer 3 (down ffn_moe_down-3, up ffn_moe_up-3)
+0.30.656.338 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 2048, rows 20480)
+0.30.738.637 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.937.809 I cmn          init: llama threadpool init, n_threads = 10
+0.31.630.129 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.31.630.149 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.31.630.329 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.31.649.607 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.31.649.653 I srv  server_run_i: model loaded
+0.31.649.997 I srv  server_on_li: listening on http://localhost:8089
+0.32.626.701 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.32.626.796 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+pp_prof: n 508 reused 0 | us: since_last 0 apply 73 build+alloc 6016 set_inputs 1719 compute 1370085
+prefill_up: n 508 copies 56 | MiB: used 17057 rx 8376 cache 3332 pinned 9560 unpinned 447 | ms: ids_sync 3.6 callback 292.6
+pp_prof: decode n 508 | us: since_last_exit 0 pre_loop 9680 loop 1377968
+0.34.234.652 I slot print_timing: id  0 | task 0 | prompt eval time =    1607.81 ms /   512 tokens (    3.14 ms per token,   318.45 tokens per second)
+0.34.234.656 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.34.234.657 I slot print_timing: id  0 | task 0 |       total time =    1607.81 ms /   513 tokens
+0.34.234.659 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.34.234.660 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.34.235.933 I slot      release: id  0 | task 0 | stop processing: n_tokens = 512, truncated = 0
+0.34.237.657 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 512, t_last = 29694400077
+0.34.237.705 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 1254.8, RX ms/job 29.41 (deferred wait), device wait ms/job 12.49 (28 waits) | per job ms: prep 0.97 set 2.28 compute 13.58 get 9.28, chunks 1.04
+prefill_cpu: experts/layer 93.6, rows/layer 279.5, CPU ms/layer 18.67
+pp_prof: n 2048 reused 0 | us: since_last 239918 apply 331 build+alloc 2668 set_inputs 7042 compute 1709744
+prefill_up: n 2048 copies 56 | MiB: used 21384 rx 7450 cache 3983 pinned 9307 unpinned 647 | ms: ids_sync 11.8 callback 466.7
+pp_prof: decode n 2048 | us: since_last_exit 227261 pre_loop 12568 loop 1719815
+prefill_rx: 28 layer jobs, rows/job 5094.9, RX ms/job 39.61 (deferred wait), device wait ms/job 8.95 (28 waits) | per job ms: prep 4.11 set 8.90 compute 17.55 get 8.99, chunks 1.79
+prefill_cpu: experts/layer 54.3, rows/layer 161.3, CPU ms/layer 13.06
+pp_prof: n 2044 reused 0 | us: since_last 74414 apply 354 build+alloc 2728 set_inputs 5155 compute 1581893
+prefill_up: n 2044 copies 56 | MiB: used 23133 rx 7426 cache 4211 pinned 10824 unpinned 676 | ms: ids_sync 11.0 callback 468.0
+pp_prof: decode n 2044 | us: since_last_exit 73530 pre_loop 851 loop 1590161
+0.37.638.879 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   4092, progress = 1.00, t =   3.40 s / 1203.13 tokens per second
+0.37.802.686 I slot print_timing: id  0 | task 3 | prompt eval time =    3564.93 ms /  4096 tokens (    0.87 ms per token,  1148.97 tokens per second)
+0.37.802.690 I slot print_timing: id  0 | task 3 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.37.802.691 I slot print_timing: id  0 | task 3 |       total time =    3564.94 ms /  4097 tokens
+0.37.802.692 I slot print_timing: id  0 | task 3 |    graphs reused =          1
+0.37.802.693 I slot print_timing: id  0 | task 3 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.37.805.462 I slot      release: id  0 | task 3 | stop processing: n_tokens = 4096, truncated = 0
+0.37.809.175 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 29697969606
+0.37.809.212 I slot launch_slot_: id  0 | task 7 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 4478.2, RX ms/job 36.24 (deferred wait), device wait ms/job 3.91 (28 waits) | per job ms: prep 4.22 set 7.68 compute 16.40 get 7.83, chunks 1.71
+prefill_cpu: experts/layer 49.2, rows/layer 145.1, CPU ms/layer 11.85
+pp_prof: n 2048 reused 0 | us: since_last 189938 apply 311 build+alloc 2788 set_inputs 6398 compute 1449583
+prefill_up: n 2048 copies 56 | MiB: used 23177 rx 7467 cache 4285 pinned 10747 unpinned 680 | ms: ids_sync 10.5 callback 471.2
+pp_prof: decode n 2048 | us: since_last_exit 178055 pre_loop 11848 loop 1459112
+prefill_rx: 28 layer jobs, rows/job 4393.7, RX ms/job 35.20 (deferred wait), device wait ms/job 3.81 (28 waits) | per job ms: prep 3.93 set 7.56 compute 16.23 get 7.41, chunks 1.71
+prefill_cpu: experts/layer 50.2, rows/layer 149.1, CPU ms/layer 11.87
+pp_prof: n 2048 reused 0 | us: since_last 1281 apply 342 build+alloc 54631 set_inputs 5442 compute 1532996
+prefill_up: n 2048 copies 56 | MiB: used 22766 rx 7472 cache 4171 pinned 10427 unpinned 700 | ms: ids_sync 10.5 callback 475.6
+pp_prof: decode n 2048 | us: since_last_exit 405 pre_loop 841 loop 1593460
+0.40.882.619 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   4096, progress = 0.27, t =   3.07 s / 1332.74 tokens per second
+prefill_rx: 28 layer jobs, rows/job 4691.6, RX ms/job 36.86 (deferred wait), device wait ms/job 5.27 (28 waits) | per job ms: prep 4.03 set 7.96 compute 16.90 get 7.87, chunks 1.75
+prefill_cpu: experts/layer 50.2, rows/layer 148.9, CPU ms/layer 11.95
+pp_prof: n 2048 reused 0 | us: since_last 1584 apply 464 build+alloc 54401 set_inputs 5866 compute 1521466
+prefill_up: n 2048 copies 56 | MiB: used 21907 rx 7251 cache 4091 pinned 9975 unpinned 593 | ms: ids_sync 10.4 callback 439.3
+pp_prof: decode n 2048 | us: since_last_exit 509 pre_loop 1024 loop 1582230
+0.42.466.381 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   6144, progress = 0.41, t =   4.66 s / 1319.27 tokens per second
+prefill_rx: 28 layer jobs, rows/job 5100.9, RX ms/job 37.79 (deferred wait), device wait ms/job 6.62 (28 waits) | per job ms: prep 3.08 set 8.76 compute 17.52 get 8.34, chunks 1.82
+prefill_cpu: experts/layer 51.9, rows/layer 151.5, CPU ms/layer 11.74
+pp_prof: n 2048 reused 0 | us: since_last 1846 apply 410 build+alloc 56943 set_inputs 6543 compute 1431382
+prefill_up: n 2048 copies 56 | MiB: used 22088 rx 7153 cache 4132 pinned 10194 unpinned 612 | ms: ids_sync 10.4 callback 455.4
+pp_prof: decode n 2048 | us: since_last_exit 582 pre_loop 1226 loop 1495308
+0.43.963.492 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   8192, progress = 0.55, t =   6.15 s / 1331.11 tokens per second
+prefill_rx: 28 layer jobs, rows/job 3963.2, RX ms/job 31.75 (deferred wait), device wait ms/job 2.03 (28 waits) | per job ms: prep 3.85 set 6.90 compute 14.20 get 6.69, chunks 1.61
+prefill_cpu: experts/layer 50.1, rows/layer 144.5, CPU ms/layer 11.70
+pp_prof: n 2048 reused 0 | us: since_last 1588 apply 417 build+alloc 51942 set_inputs 7216 compute 1592550
+prefill_up: n 2048 copies 56 | MiB: used 21263 rx 7528 cache 3987 pinned 9166 unpinned 585 | ms: ids_sync 11.0 callback 437.3
+pp_prof: decode n 2048 | us: since_last_exit 475 pre_loop 1080 loop 1652158
+0.45.617.218 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  10240, progress = 0.68, t =   7.81 s / 1311.48 tokens per second
+prefill_rx: 28 layer jobs, rows/job 5561.4, RX ms/job 41.00 (deferred wait), device wait ms/job 9.51 (28 waits) | per job ms: prep 3.73 set 9.53 compute 18.49 get 9.05, chunks 1.86
+prefill_cpu: experts/layer 57.9, rows/layer 169.0, CPU ms/layer 12.98
+pp_prof: n 2048 reused 0 | us: since_last 1685 apply 423 build+alloc 65309 set_inputs 7669 compute 1637471
+prefill_up: n 2048 copies 56 | MiB: used 21782 rx 6841 cache 4142 pinned 10237 unpinned 565 | ms: ids_sync 10.4 callback 427.7
+pp_prof: decode n 2048 | us: since_last_exit 584 pre_loop 1065 loop 1710904
+0.47.329.800 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  12288, progress = 0.82, t =   9.52 s / 1290.69 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2685.6, RX ms/job 31.28 (deferred wait), device wait ms/job 9.19 (28 waits) | per job ms: prep 3.30 set 4.61 compute 18.68 get 4.68, chunks 1.14
+prefill_cpu: experts/layer 52.4, rows/layer 156.4, CPU ms/layer 11.08
+pp_prof: n 664 reused 0 | us: since_last 980 apply 145 build+alloc 2596 set_inputs 2896 compute 820210
+prefill_up: n 664 copies 56 | MiB: used 20395 rx 8600 cache 3921 pinned 7383 unpinned 493 | ms: ids_sync 4.0 callback 327.2
+pp_prof: decode n 664 | us: since_last_exit 524 pre_loop 421 loop 825893
+0.48.156.666 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  12952, progress = 0.86, t =  10.35 s / 1251.71 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1282.9, RX ms/job 18.24 (deferred wait), device wait ms/job 0.06 (28 waits) | per job ms: prep 0.73 set 2.23 compute 6.83 get 2.88, chunks 1.00
+prefill_cpu: experts/layer 85.6, rows/layer 259.2, CPU ms/layer 17.29
+pp_prof: n 2044 reused 0 | us: since_last 39820 apply 388 build+alloc 2670 set_inputs 8299 compute 1487606
+prefill_up: n 2044 copies 56 | MiB: used 21388 rx 7526 cache 4040 pinned 9292 unpinned 532 | ms: ids_sync 10.5 callback 398.7
+pp_prof: decode n 2044 | us: since_last_exit 38923 pre_loop 847 loop 1498990
+0.49.695.364 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  14996, progress = 1.00, t =  11.89 s / 1261.64 tokens per second
+0.49.831.761 I slot print_timing: id  0 | task 7 | prompt eval time =   12022.53 ms / 15000 tokens (    0.80 ms per token,  1247.66 tokens per second)
+0.49.831.766 I slot print_timing: id  0 | task 7 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.49.831.766 I slot print_timing: id  0 | task 7 |       total time =   12022.53 ms / 15001 tokens
+0.49.831.767 I slot print_timing: id  0 | task 7 |    graphs reused =          1
+0.49.831.767 I slot print_timing: id  0 | task 7 |   graph reallocs =          5    /     0        (same size) / (changed size)
+0.49.835.175 I slot      release: id  0 | task 7 | stop processing: n_tokens = 15000, truncated = 0
+0.49.839.736 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 15000, t_last = 29709999319
+0.49.839.779 I slot launch_slot_: id  0 | task 17 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 4623.9, RX ms/job 35.56 (deferred wait), device wait ms/job 4.82 (28 waits) | per job ms: prep 3.73 set 7.95 compute 16.20 get 7.44, chunks 1.75
+prefill_cpu: experts/layer 58.8, rows/layer 171.6, CPU ms/layer 12.81
+pp_prof: n 2048 reused 0 | us: since_last 161317 apply 308 build+alloc 2525 set_inputs 6324 compute 1501665
+prefill_up: n 2048 copies 56 | MiB: used 22384 rx 7555 cache 4191 pinned 10002 unpinned 639 | ms: ids_sync 10.5 callback 467.6
+pp_prof: decode n 2048 | us: since_last_exit 152542 pre_loop 8744 loop 1510849
+prefill_rx: 28 layer jobs, rows/job 4499.8, RX ms/job 35.12 (deferred wait), device wait ms/job 4.51 (28 waits) | per job ms: prep 3.19 set 7.85 compute 16.41 get 7.56, chunks 1.79
+prefill_cpu: experts/layer 54.5, rows/layer 162.4, CPU ms/layer 12.23
+pp_prof: n 2048 reused 0 | us: since_last 1256 apply 348 build+alloc 2729 set_inputs 5466 compute 1520058
+prefill_up: n 2048 copies 56 | MiB: used 21612 rx 7485 cache 4053 pinned 9541 unpinned 535 | ms: ids_sync 10.6 callback 419.6
+pp_prof: decode n 2048 | us: since_last_exit 394 pre_loop 833 loop 1528631
+0.52.897.392 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =   4096, progress = 0.27, t =   3.06 s / 1339.63 tokens per second
+prefill_rx: 28 layer jobs, rows/job 5261.6, RX ms/job 38.62 (deferred wait), device wait ms/job 8.49 (28 waits) | per job ms: prep 3.42 set 9.12 compute 17.62 get 8.32, chunks 1.79
+prefill_cpu: experts/layer 57.5, rows/layer 168.9, CPU ms/layer 12.81
+pp_prof: n 2048 reused 0 | us: since_last 1697 apply 379 build+alloc 61816 set_inputs 6038 compute 1516800
+prefill_up: n 2048 copies 56 | MiB: used 22236 rx 7102 cache 4214 pinned 10321 unpinned 602 | ms: ids_sync 10.3 callback 443.4
+pp_prof: decode n 2048 | us: since_last_exit 652 pre_loop 1011 loop 1585062
+0.54.484.117 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =   6144, progress = 0.41, t =   4.64 s / 1322.91 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2952.9, RX ms/job 30.36 (deferred wait), device wait ms/job 6.06 (28 waits) | per job ms: prep 3.31 set 5.05 compute 16.68 get 5.13, chunks 1.18
+prefill_cpu: experts/layer 50.2, rows/layer 148.8, CPU ms/layer 11.47
+pp_prof: n 2048 reused 0 | us: since_last 1450 apply 368 build+alloc 53997 set_inputs 6497 compute 1467645
+prefill_up: n 2048 copies 56 | MiB: used 23371 rx 7436 cache 4298 pinned 10966 unpinned 674 | ms: ids_sync 10.7 callback 470.5
+pp_prof: decode n 2048 | us: since_last_exit 500 pre_loop 917 loop 1528537
+0.56.014.055 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =   8192, progress = 0.55, t =   6.17 s / 1326.80 tokens per second
+prefill_rx: 28 layer jobs, rows/job 4146.9, RX ms/job 33.89 (deferred wait), device wait ms/job 2.37 (28 waits) | per job ms: prep 4.25 set 7.10 compute 15.30 get 7.04, chunks 1.71
+prefill_cpu: experts/layer 49.8, rows/layer 146.0, CPU ms/layer 11.71
+pp_prof: n 2048 reused 0 | us: since_last 1463 apply 367 build+alloc 53106 set_inputs 7192 compute 1471096
+prefill_up: n 2048 copies 56 | MiB: used 21760 rx 7458 cache 4136 pinned 9612 unpinned 557 | ms: ids_sync 10.7 callback 419.6
+pp_prof: decode n 2048 | us: since_last_exit 461 pre_loop 969 loop 1531787
+0.57.547.273 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =  10240, progress = 0.68, t =   7.71 s / 1328.58 tokens per second
+prefill_rx: 28 layer jobs, rows/job 4498.5, RX ms/job 34.80 (deferred wait), device wait ms/job 4.48 (28 waits) | per job ms: prep 3.79 set 7.63 compute 15.74 get 7.46, chunks 1.68
+prefill_cpu: experts/layer 56.8, rows/layer 166.8, CPU ms/layer 12.67
+pp_prof: n 2048 reused 0 | us: since_last 1405 apply 399 build+alloc 56024 set_inputs 7547 compute 1485633
+prefill_up: n 2048 copies 56 | MiB: used 21794 rx 7592 cache 4103 pinned 9512 unpinned 590 | ms: ids_sync 10.4 callback 437.4
+pp_prof: decode n 2048 | us: since_last_exit 458 pre_loop 918 loop 1549634
+0.59.098.326 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =  12288, progress = 0.82, t =   9.26 s / 1327.22 tokens per second
+prefill_rx: 28 layer jobs, rows/job 4660.4, RX ms/job 35.57 (deferred wait), device wait ms/job 4.39 (28 waits) | per job ms: prep 3.14 set 8.16 compute 16.47 get 7.67, chunks 1.79
+prefill_cpu: experts/layer 60.8, rows/layer 179.2, CPU ms/layer 12.39
+pp_prof: n 664 reused 0 | us: since_last 888 apply 175 build+alloc 2234 set_inputs 2547 compute 759239
+prefill_up: n 664 copies 56 | MiB: used 18889 rx 8265 cache 3779 pinned 6482 unpinned 366 | ms: ids_sync 4.0 callback 277.2
+pp_prof: decode n 664 | us: since_last_exit 393 pre_loop 460 loop 764266
+0.59.863.499 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =  12952, progress = 0.86, t =  10.02 s / 1292.14 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1394.7, RX ms/job 18.14 (deferred wait), device wait ms/job 0.47 (28 waits) | per job ms: prep 0.75 set 2.39 compute 6.64 get 2.89, chunks 1.00
+prefill_cpu: experts/layer 85.0, rows/layer 256.7, CPU ms/layer 16.82
+pp_prof: n 2044 reused 0 | us: since_last 41346 apply 393 build+alloc 3065 set_inputs 8105 compute 1474346
+prefill_up: n 2044 copies 56 | MiB: used 21464 rx 7289 cache 4121 pinned 9544 unpinned 513 | ms: ids_sync 10.3 callback 405.1
+pp_prof: decode n 2044 | us: since_last_exit 40410 pre_loop 862 loop 1485939
+1.01.390.652 I slot print_timing: id  0 | task 17 | prompt processing, n_tokens =  14996, progress = 1.00, t =  11.55 s / 1298.26 tokens per second
+1.01.512.723 I slot print_timing: id  0 | task 17 | prompt eval time =   11672.93 ms / 15000 tokens (    0.78 ms per token,  1285.02 tokens per second)
+1.01.512.726 I slot print_timing: id  0 | task 17 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.01.512.727 I slot print_timing: id  0 | task 17 |       total time =   11672.93 ms / 15001 tokens
+1.01.512.728 I slot print_timing: id  0 | task 17 |    graphs reused =          1
+1.01.512.728 I slot print_timing: id  0 | task 17 |   graph reallocs =         10    /     0        (same size) / (changed size)
+1.01.514.236 I slot      release: id  0 | task 17 | stop processing: n_tokens = 15000, truncated = 0
+1.01.531.171 I srv    operator(): operator(): cleaning up before exit...

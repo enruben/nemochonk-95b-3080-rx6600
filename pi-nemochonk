@@ -1,0 +1,25 @@
+#!/bin/bash
+# pi-nemochonk [argumentos de pi...] : arranca NemoChonk con 65K de contexto y abre pi contra él; al salir de pi, para el servidor.
+# Variables: NEMO_CFG (config de configs/, por defecto R16-C65K), NEMO_WAIT=1 (esperar si la GPU está ocupada por una medida),
+# NEMO_KEEP=1 (dejar el servidor encendido al salir). Puerto 8089. Proveedor "nemochonk" en ~/.pi/agent/models.json.
+W="$(dirname "$(readlink -f "$0")")"; C=${NEMO_CFG:-R16-C65K}; U=http://127.0.0.1:8089
+exec 9>/tmp/inference-hillclimb.lock
+if ! flock -n 9; then
+  [ -n "$NEMO_WAIT" ] || { echo "La GPU está ocupada por una medida. Repite con NEMO_WAIT=1 para esperar a que termine."; exit 1; }
+  echo "Esperando a que termine la medida en marcha..."; flock 9
+fi
+started=
+if ! curl -sf $U/health > /dev/null; then
+  [ -f "$W/configs/$C.json" ] || { echo "No existe configs/$C.json"; exit 1; }
+  mapfile -t L < <(python3 -I -c "import json,sys;[print(a) for a in json.load(open(sys.argv[1]))['launch']]" "$W/configs/$C.json")
+  for i in "${!L[@]}"; do [ "${L[$i]}" = "$C" ] && L[$i]=pi; done
+  (cd "$W" && "${L[@]}" 9>&-) || exit 1; started=1; p=$(cat "$W/srv.pid")
+  trap '[ -z "$NEMO_KEEP" ] && (cd "$W" && ./stop.sh)' EXIT
+  printf "Cargando NemoChonk (%s), unos 35 s" "$C"
+  for i in $(seq 1 600); do
+    curl -sf $U/health > /dev/null && break
+    kill -0 $p 2>/dev/null || { echo; echo "El servidor no ha arrancado:"; grep -iE "error|out of memory|failed" "$W/logs/srv-pi.log" | tail -3; exit 1; }
+    printf .; sleep 1
+  done; echo
+fi
+pi --model nemochonk/nemochonk-nano "$@" 9>&-

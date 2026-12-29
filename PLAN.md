@@ -695,3 +695,14 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   1284 tok/s. Añadir `tools` a una petición invalida toda la caché: el agente debe mandarlas siempre igual.
 - Picos: 3080 9777 MiB; RX 99 °C (curva silenciosa); MemAvailable mín. 3427 MiB (suelo 3 GiB: muy justo).
 - Sin probar: caché 4700-4800 a 65K, sesión de horas, varias conversaciones alternadas (un solo slot).
+
+## 2026-12-30 01:20 — Lanzador `pi-nemochonk` y curva de la RX
+
+- `pi-nemochonk` (en el repo, enlazado desde ~/.local/bin): toma el lock de medidas (NEMO_WAIT=1 espera), arranca
+  configs/R16-C65K con start.sh (valla de memoria, memwatch), abre pi con el proveedor `nemochonk` (añadido a
+  ~/.pi/agent/models.json: puerto 8089, contexto 65536) y para el servidor al salir (NEMO_KEEP=1 lo deja).
+  Mientras pi está abierto las medidas esperan. Prueba real (leer y editar un fichero con herramientas): correcta;
+  prompt de sistema de pi 3750 tokens (4,4 s en frío), turnos siguientes 0,5-0,7 s, 82-88 tok/s.
+  En modo -p hay que cerrar stdin (< /dev/null) o pi se queda esperando.
+- Curva de la RX en LACT (el borde va ~19 °C por debajo de la unión): 45:20 %, 55:30 %, 65:45 %, 72:60 %, 78:75 %,
+  84:90 %, 88:100 %. Antes 75:60 %, 82:70 %. Sin medir aún la temperatura bajo carga con la nueva.
