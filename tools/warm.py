@@ -14,9 +14,11 @@ while True:
 print(f"startup {time.time() - t0:.1f} s", flush=True)
 # host tensors = the -ot patterns placed on CPU; PCACHE=0 skips the page-cache step
 a = c['launch']; pats = [y.rsplit('=', 1)[0] for i, x in enumerate(a) if i and a[i - 1] in ('-ot', '--override-tensor') for y in x.split(',') if y.endswith('=CPU')]
+# the served quantization: NEMO_QUANT=... in the launch command (start.sh default IQ3_XXS)
+q = next((x.split('=', 1)[1] for x in a if x.startswith('NEMO_QUANT=')), os.environ.get('NEMO_QUANT', 'IQ3_XXS'))
 if os.environ.get('PCACHE', '1') != '0':
     subprocess.run([sys.executable, '-I', os.path.dirname(os.path.abspath(__file__)) + '/pcache.py',
-                    '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf', *pats], check=True)
+                    '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-%s.gguf' % q, *pats], check=True)
 P = ["Describe in detail how a modern CPU pipeline handles branch misprediction, with examples.",
      "Escribe una guía detallada para plantar un huerto urbano en un balcón, con calendario por estaciones."]
 for i in range(int(os.environ.get('WARM', 2))):

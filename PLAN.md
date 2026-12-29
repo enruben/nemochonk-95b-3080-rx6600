@@ -390,3 +390,25 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Nota: el modelo razona aunque el servidor lleve `--reasoning off` (la respuesta sale tras ~100 tokens de
   reasoning_content); las cifras de decodificación incluyen esos tokens.
 - Mejor config: `configs/R7-BEST.json` → best-config.json.
+
+## 2026-12-29 10:10 — Especulación sin modelo (n-gramas): RECHAZADA (rama nemochonk-spec, sin fusionar)
+
+- Coste de verificar k tokens en una pasada (aceptación sintética del 100 %, R7-BEST): t(1) 10,8 ms; t(2) 15,0;
+  t(3) 16,8; t(4) 19,9; t(6) 25,1; t(8) 29,0 ms (3,6 ms/token). El salto de 1 a 2 (+4,2 ms) es perder MOE_FIRST y
+  SERVE_FAST, que solo actúan con 1 token.
+- La especulación de serie guarda un checkpoint completo del estado recurrente antes de cada verificación (~5,9 ms).
+  `LLAMA_SPEC_NGRAM_RS=1` (spec-0001, apagado) usa instantáneas del estado recurrente: k=2 89 → 123 tok/s, k=4 141 →
+  172-180 al 100 %. Con k=8 empeora (208 → 120): la reproducción GDN de 8 tokens pendientes dobla el coste; causa
+  sin averiguar.
+- Aceptación real (greedy; control 78,5 en panel de ediciones, 76,7 en runq): mejor modo (n=3, m=3, RS) 78,3 en
+  ediciones (aceptación 63 %) y 66,8 en runq (24 %). El resto pierde un 7-24 %. Un borrador rechazado de 3 tokens
+  cuesta ~20 ms en vez de 11,5 y en texto nuevo solo se acepta el 20-25 %. Sin T2: cayó en el filtro de paneles.
+- No barridos: ngram-map-k, ngram-mod, ngram-cache (borradores de 48-64 tokens, ruta de más de 8, más cara).
+- Hallazgo: dos sesiones de control sin especulación no dan la misma salida greedy (0 de 6 en runq). La igualdad
+  greedy solo vale dentro de una misma sesión (check.sh), no entre sesiones.
+- Para retomarla haría falta: MOE_FIRST y SERVE_FAST con lotes de 2 a 8, arreglar la reproducción GDN, y dejar de
+  proponer cuando la aceptación es baja. La MTP: t(4)/t(1) = 1,84 acompaña, pero pide VRAM que sale de la caché.
+- ERROR DEL ARNÉS corregido: `tools/warm.py` y `tools/check.sh` pasaban a pcache.py el fichero IQ3_XXS aunque se
+  sirviera IQ2_S: en cada arranque se leían ~31 GiB del fichero equivocado a la caché de páginas (arranque más
+  lento y posible desalojo de páginas no fijadas del modelo servido). Ahora usan `NEMO_QUANT` de la config. Las
+  medidas de IQ2_S anteriores a esta entrada llevan ese lastre: repetir el control antes de comparar.
