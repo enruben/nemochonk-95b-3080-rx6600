@@ -1,0 +1,628 @@
+From d150c3b7fe83c2d285ba88448ca07cba6da455f5 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Rub=C3=A9n=20Fern=C3=A1ndez?=
+ <129730697+enruben@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 10:27:01 +0100
+Subject: [PATCH 2/7] =?UTF-8?q?wip-0010:=20pr=C3=A9stamo=20del=20staging?=
+ =?UTF-8?q?=20de=200009=20a=20la=20cach=C3=A9=20de=20expertos=20(LLAMA=5FM?=
+ =?UTF-8?q?OE=5FLEND=5FSTAGING=3D1;=20apagado=20por=20defecto,=20rechazado?=
+ =?UTF-8?q?=20en=20la=20Ronda=2014:=20no=20baja=20la=20verificaci=C3=B3n)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/llama-context.cpp   | 133 ++++++++++++++++-------
+ src/llama-context.h     |   3 +
+ src/llama-moe-cache.cpp | 230 ++++++++++++++++++++++++++++++++++++----
+ src/llama-moe-cache.h   |   9 ++
+ 4 files changed, 315 insertions(+), 60 deletions(-)
+
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index da43aca..28acf92 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -709,11 +709,11 @@ llama_context::~llama_context() {
+     // wait for any pending asynchronous copies into the output buffers before they are freed
+     synchronize();
+ 
+-    prefill_overlap.free_all();
+-
+-    // the MoE cache reads its counters from the devices
++    // the MoE cache reads its counters from the devices; it may keep banks in the staging buffer, so it goes first
+     moe_cache.reset();
+ 
++    prefill_overlap.free_all();
++
+     // the children allocate their graphs in the compute buffers of this context, they must be freed first
+     GGML_ASSERT(ctx_children.empty());
+ 
+@@ -1310,6 +1310,31 @@ void llama_context::sched_reserve() {
+         moe_cache->borrow(backend, have > need + margin ? have - need - margin : 0, model.no_alloc());
+     }
+ 
++    // LLAMA_MOE_LEND_STAGING=1 (default off, Ronda 14: no measurable gain): the staging buffer of the prefill overlap is reserved now, with one buffer, and the MoE
++    // cache keeps more layers in it during generation; the first large ubatch takes it back (see prefill_overlap_copy)
++    if (sched_created && !sched_child && moe_cache && memory && cparams.ctx_type == LLAMA_CONTEXT_TYPE_DEFAULT && !cparams.training &&
++            !model.no_alloc() && !moe_cache->lend_active() && prefill_overlap.buf == nullptr) {
++        const char * env = getenv("LLAMA_MOE_LEND_STAGING");
++        prefill_overlap_read_env();
++        if (env != nullptr && atoi(env) != 0 && prefill_overlap.mode != 0) {
++            for (ggml_backend_t backend : moe_cache->borrow_backends()) {
++                if (ggml_backend_dev_type(ggml_backend_get_device(backend)) != GGML_BACKEND_DEVICE_TYPE_GPU) {
++                    continue;
++                }
++                if (!prefill_overlap_alloc(backend, true)) {
++                    break;
++                }
++                auto & po = prefill_overlap;
++                po.lent = moe_cache->lend(backend, po.buf, [&po]() {
++                    // the last layer of a large ubatch may have staged the first layer of the next one
++                    ggml_backend_synchronize(po.copy_backend);
++                    po.pending = {};
++                });
++                break;
++            }
++        }
++    }
++
+     // fill the MoE cache after borrowing, before the first graph; no_alloc probes skip it
+     if (sched_created && !sched_child && moe_cache && memory &&
+             cparams.ctx_type == LLAMA_CONTEXT_TYPE_DEFAULT && !cparams.training && !model.no_alloc()) {
+@@ -3874,52 +3899,35 @@ void llama_context::prefill_overlap_info::restore() {
+     swapped.clear();
+ }
+ 
+-bool llama_context::prefill_overlap_copy(ggml_backend_t backend, const ggml_tensor * src, ggml_tensor * dst, const ggml_tensor * ids) {
++void llama_context::prefill_overlap_read_env() {
+     auto & po = prefill_overlap;
++    if (po.mode >= 0) {
++        return;
++    }
+     const int32_t n_layer = (int32_t) model.hparams.n_layer();
+-
+-    auto layer_w = [&](int32_t il, int32_t s) -> const ggml_tensor * {
++    const char * e = getenv("LLAMA_PREFILL_OVERLAP");
++    const char * m = getenv("LLAMA_PREFILL_OVERLAP_MIN");
++    po.mode     = e ? atoi(e) : 1;
++    po.min_rows = m ? atoi(m) : 256;
++    const char * w = getenv("LLAMA_PREFILL_OVERLAP_WRAP");
++    po.wrap = w ? atoi(w) != 0 : true;
++    for (int32_t il = 0; il < n_layer && il < (int32_t) model.layers.size(); ++il) {
+         const auto & l = model.layers[il];
+         const ggml_tensor * t[4] = { l.ffn_gate_exps, l.ffn_up_exps, l.ffn_down_exps, l.ffn_gate_up_exps };
+-        return t[s];
+-    };
+-
+-    if (po.mode < 0) {
+-        const char * e = getenv("LLAMA_PREFILL_OVERLAP");
+-        const char * m = getenv("LLAMA_PREFILL_OVERLAP_MIN");
+-        po.mode     = e ? atoi(e) : 1;
+-        po.min_rows = m ? atoi(m) : 256;
+-        const char * w = getenv("LLAMA_PREFILL_OVERLAP_WRAP");
+-        po.wrap = w ? atoi(w) != 0 : true;
+-        for (int32_t il = 0; il < n_layer && il < (int32_t) model.layers.size(); ++il) {
+-            for (int32_t s = 0; s < 4; ++s) {
+-                if (const ggml_tensor * t = layer_w(il, s)) {
+-                    po.where[t] = { il, s };
+-                }
++        for (int32_t s = 0; s < 4; ++s) {
++            if (t[s] != nullptr) {
++                po.where[t[s]] = { il, s };
+             }
+         }
+     }
+-    if (po.mode == 0 || ids->ne[1] < po.min_rows) {
+-        return false;
+-    }
+-    const auto it = po.where.find(src);
+-    if (it == po.where.end() || (po.backend != nullptr && po.backend != backend)) {
+-        return false;
+-    }
++}
+ 
+-    // the async copies read the host weights directly, so they must be in pinned memory of the device
++// the staging buffer, the second stream and the events of the prefill overlap on the device of backend
++// one_buf: a single buffer (the MoE cache borrows it during generation, see sched_reserve)
++bool llama_context::prefill_overlap_alloc(ggml_backend_t backend, bool one_buf) {
++    auto & po = prefill_overlap;
+     ggml_backend_dev_t dev = ggml_backend_get_device(backend);
+-    auto pinned = [&](const ggml_tensor * t) {
+-        if (t == nullptr || t->buffer == nullptr || !ggml_backend_buffer_is_host(t->buffer) || t->data == nullptr) {
+-            return false;
+-        }
+-        return ggml_backend_buffer_get_type(t->buffer) == ggml_backend_dev_host_buffer_type(dev) || (moe_cache && moe_cache->is_pinned(t));
+-    };
+-    if (!pinned(src)) {
+-        return false;
+-    }
+-
+-    if (po.backend == nullptr) {
++    {
+         if (ggml_backend_dev_type(dev) != GGML_BACKEND_DEVICE_TYPE_GPU) {
+             po.mode = 0;
+             return false;
+@@ -3937,7 +3945,7 @@ bool llama_context::prefill_overlap_copy(ggml_backend_t backend, const ggml_tens
+         const size_t keep = (size_t) (fm ? atoll(fm) : 384) * 1024 * 1024;
+         size_t dev_free = 0, dev_total = 0;
+         ggml_backend_dev_memory(dev, &dev_free, &dev_total);
+-        po.n_buf = po.mode == 1 && dev_free >= 2*total + keep ? 2 : 1;
++        po.n_buf = po.mode == 1 && !one_buf && dev_free >= 2*total + keep ? 2 : 1;
+         po.buf = po.copy_backend && dev_free >= po.n_buf*total + keep ? ggml_backend_buft_alloc_buffer(buft, po.n_buf*total) : nullptr;
+         po.buf_stride = total;
+         bool ok = po.buf != nullptr;
+@@ -3965,6 +3973,49 @@ bool llama_context::prefill_overlap_copy(ggml_backend_t backend, const ggml_tens
+                 __func__, ggml_backend_name(backend), po.n_buf, total/1048576.0, po.min_rows);
+     }
+ 
++    return true;
++}
++
++bool llama_context::prefill_overlap_copy(ggml_backend_t backend, const ggml_tensor * src, ggml_tensor * dst, const ggml_tensor * ids) {
++    auto & po = prefill_overlap;
++    const int32_t n_layer = (int32_t) model.hparams.n_layer();
++
++    auto layer_w = [&](int32_t il, int32_t s) -> const ggml_tensor * {
++        const auto & l = model.layers[il];
++        const ggml_tensor * t[4] = { l.ffn_gate_exps, l.ffn_up_exps, l.ffn_down_exps, l.ffn_gate_up_exps };
++        return t[s];
++    };
++
++    prefill_overlap_read_env();
++    if (po.mode == 0 || ids->ne[1] < po.min_rows) {
++        return false;
++    }
++    const auto it = po.where.find(src);
++    if (it == po.where.end() || (po.backend != nullptr && po.backend != backend)) {
++        return false;
++    }
++
++    // the async copies read the host weights directly, so they must be in pinned memory of the device
++    ggml_backend_dev_t dev = ggml_backend_get_device(backend);
++    auto pinned = [&](const ggml_tensor * t) {
++        if (t == nullptr || t->buffer == nullptr || !ggml_backend_buffer_is_host(t->buffer) || t->data == nullptr) {
++            return false;
++        }
++        return ggml_backend_buffer_get_type(t->buffer) == ggml_backend_dev_host_buffer_type(dev) || (moe_cache && moe_cache->is_pinned(t));
++    };
++    if (!pinned(src)) {
++        return false;
++    }
++
++    if (po.backend == nullptr && !prefill_overlap_alloc(backend, false)) {
++        return false;
++    }
++
++    // the MoE cache may keep experts in the staging buffer during generation: it gives them up before the first write
++    if (moe_cache && po.lent) {
++        moe_cache->lend_release();
++    }
++
+     const int32_t il = it->second.first;
+     const int32_t s  = it->second.second;
+ 
+diff --git a/src/llama-context.h b/src/llama-context.h
+index b2d4a05..afc6540 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -496,6 +496,7 @@ private:
+         int64_t n_hit = 0, n_miss = 0;
+         bool    skip_cached = true;
+         bool    wrap        = true; // LLAMA_PREFILL_OVERLAP_WRAP: the last layer stages the first one for the next ubatch
++        bool    lent        = false; // the MoE cache keeps experts in the staging buffer during generation (LLAMA_MOE_LEND_STAGING)
+ 
+         void free_all();
+         void restore(); // after the graph is launched
+@@ -503,6 +504,8 @@ private:
+ 
+     prefill_overlap_info prefill_overlap;
+     bool prefill_overlap_copy(ggml_backend_t backend, const ggml_tensor * src, ggml_tensor * dst, const ggml_tensor * ids);
++    void prefill_overlap_read_env();
++    bool prefill_overlap_alloc(ggml_backend_t backend, bool one_buf);
+ 
+     // graph reallocations during inference where the backend assignments did not change, split by whether the
+     // graph size is the same as the previously scheduled one (unexpected) or different
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index d7bd307..873a571 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -1035,6 +1035,18 @@ struct llama_moe_cache::impl {
+ 
+         borrowed borrow;
+         int64_t  n_fill = 0; // times the borrowed banks were filled
++
++        // the group that a device caches in a buffer that the context lends during generation (the prefill staging, see lend)
++        // the banks are fixed tensors in that buffer: the graphs do not depend on whether they hold the cache
++        struct lent {
++            int32_t ig    = -1;
++            bool    valid = false; // the banks hold the cache, else they are filled again before a ubatch of up to max_batch tokens
++            ggml_context_ptr ctx;
++            ggml_backend_buffer_t buf = nullptr;
++            size_t  n_bytes   = 0;
++            int64_t n_fill    = 0;
++            int64_t n_release = 0;
++        } lend;
+     };
+ 
+     // layers of the same device with the same expert tensor layout share the banks and the LRU of a group
+@@ -1243,7 +1255,9 @@ struct llama_moe_cache::impl {
+ 
+         // before the inputs of the lookups (see input), so that they upload the state of the banks filled again
+         void set_input(const llama_ubatch * ubatch) override {
+-            GGML_UNUSED(ubatch);
++            if (ubatch != nullptr && ubatch->n_tokens <= max_batch) {
++                cache->lend_prepare();
++            }
+             cache->borrow_prepare(*this);
+         }
+ 
+@@ -1259,6 +1273,8 @@ struct llama_moe_cache::impl {
+ 
+     bool warmup_done = false; // set once, so re-reserves do not refill the cache
+ 
++    std::function<void()> lend_reclaim; // the context drops what it left in the lent buffer, before the banks are filled again
++
+     uint32_t borrow_n_tokens = 0; // the graphs of ubatches up to this size keep the banks
+     // the banks of the graph being built: build_borrow sets it at the start of each graph, read it only until that graph is reset
+     const borrow_input * borrow_build = nullptr;
+@@ -2832,6 +2848,11 @@ struct llama_moe_cache::impl {
+         return ig >= 0 && devices[groups[ig].id].borrow.ig == ig;
+     }
+ 
++    // group ig is cached in a buffer lent by the context
++    bool is_lent(int32_t ig) const {
++        return ig >= 0 && devices[groups[ig].id].lend.ig == ig;
++    }
++
+     // the graph being built keeps the banks of the group borrowed by device id
+     bool build_has_banks(int32_t id) const {
+         return borrow_build != nullptr && !borrow_build->devs[id].banks.empty();
+@@ -2874,6 +2895,9 @@ struct llama_moe_cache::impl {
+         if (is_borrowed(ig)) {
+             return build_has_banks(groups[ig].id) ? borrow_build->devs[groups[ig].id].banks[b.ip] : nullptr;
+         }
++        if (is_lent(ig)) {
++            return groups[ig].banks[b.ip];
++        }
+         return b.cached;
+     }
+ 
+@@ -2887,6 +2911,9 @@ struct llama_moe_cache::impl {
+         if (is_borrowed(ig) && groups[ig].scale_rows[b.ip][kind] > 0) {
+             return build_has_banks(groups[ig].id) ? borrow_build->devs[groups[ig].id].scale_banks[b.ip][kind] : nullptr;
+         }
++        if (is_lent(ig) && groups[ig].scale_rows[b.ip][kind] > 0) {
++            return groups[ig].scale_banks[b.ip][kind];
++        }
+         return b.scales[kind];
+     }
+ 
+@@ -2901,8 +2928,8 @@ struct llama_moe_cache::impl {
+         }
+         const binding & b = *pb;
+         const group & g = groups[layers[b.il].ig];
+-        // the large ubatches overwrite the borrowed banks
+-        if (is_borrowed(layers[b.il].ig)) {
++        // the large ubatches overwrite the borrowed and the lent banks
++        if (is_borrowed(layers[b.il].ig) || is_lent(layers[b.il].ig)) {
+             return 0;
+         }
+         // a graph that looks up this group on the device: the host does not know the cache
+@@ -2951,6 +2978,7 @@ struct llama_moe_cache::impl {
+ 
+         GGML_ASSERT(backend == devices[g.id].backend);
+         GGML_ASSERT(!is_borrowed(l.ig) || devices[g.id].borrow.buf != nullptr);
++        GGML_ASSERT(!is_lent(l.ig) || devices[g.id].lend.valid);
+ 
+         // no layer of the group is looked up on the device in this graph (see lookup_in_graph), and the host has the state of the cache (see input)
+         GGML_ASSERT(!g.dev.dev_newer);
+@@ -3133,8 +3161,11 @@ struct llama_moe_cache::impl {
+     // move the last layers of the largest group of device id to a new group in size bytes of its compute buffer
+     // as many layers move as keep the share of cached experts of both groups about the same
+     // plan_only: only the size of the experts that would move is set
+-    void borrow_create(int32_t id, size_t size, bool plan_only) {
++    // lend_buf: the same for a buffer that the context lends (see lend), the banks are fixed tensors in it; returns false if nothing moved
++    bool borrow_create(int32_t id, size_t size, bool plan_only, ggml_backend_buffer_t lend_buf = nullptr) {
+         const char * name = ggml_backend_buft_name(devices[id].buft);
++        const bool   lend = lend_buf != nullptr;
++        const char * where = lend ? "the lent buffer" : "the compute buffer";
+         // layers that share their experts (inkling2_loop, metis16) cannot be split
+         auto shared = [&](const group & g) {
+             return std::any_of(g.layers.begin(), g.layers.end(), [&](int32_t il) {
+@@ -3150,8 +3181,8 @@ struct llama_moe_cache::impl {
+             }
+         }
+         if (igs < 0) {
+-            LLAMA_LOG_INFO("%s: %s: the MoE cache does not use the compute buffer: no group of the cache can be split\n", __func__, name);
+-            return;
++            LLAMA_LOG_INFO("%s: %s: the MoE cache does not use %s: no group of the cache can be split\n", __func__, name, where);
++            return false;
+         }
+         group & gs = groups[igs];
+ 
+@@ -3166,24 +3197,38 @@ struct llama_moe_cache::impl {
+         }
+         const int32_t n_keep = (gs.n_slots + n_expert - 1)/n_expert; // enough layers for the slots of the source
+         if (n_layers - n_keep < 1) {
+-            LLAMA_LOG_INFO("%s: %s: the MoE cache does not use the compute buffer: no layer to move (%d slots for %d layers)\n", __func__, name, gs.n_slots, n_layers);
+-            return;
++            LLAMA_LOG_INFO("%s: %s: the MoE cache does not use %s: no layer to move (%d slots for %d layers)\n", __func__, name, where, gs.n_slots, n_layers);
++            return false;
+         }
+         const int32_t n_fit  = (int32_t) std::clamp<int64_t>((int64_t) (size/slot_bytes) - n_zero - 1, 0, (int64_t) n_layers*n_expert);
+         const int32_t n_move = std::min<int32_t>(n_layers - n_keep, (int32_t) std::lround((double) n_layers*n_fit/(gs.n_slots + n_fit)));
+         // with fewer slots, the small ubatches that the source serves would run the moved layers from the host experts
+-        const int32_t n_min  = (int32_t) std::max<int64_t>(n_expert_used, std::min<int64_t>({ (int64_t) borrow_n_tokens*n_expert_used, n_expert, gs.n_slots }));
++        // the lent banks serve every ubatch up to max_batch tokens, the lookups within the graph need max_in_graph tokens
++        const int64_t n_tok  = lend ? max_in_graph : (int64_t) borrow_n_tokens;
++        const int32_t n_min  = (int32_t) std::max<int64_t>(n_expert_used, std::min<int64_t>({ n_tok*n_expert_used, (int64_t) n_expert, (int64_t) gs.n_slots }));
+         if (n_fit < n_min || n_move < 1) {
+             // n_move >= 1 needs n_fit >= n_slots/(2*n_layers - 1)
+             const int64_t n_need = std::max<int64_t>(n_min, ((int64_t) gs.n_slots + 2*n_layers - 2)/(2*n_layers - 1));
+-            LLAMA_LOG_INFO("%s: %s: the MoE cache does not use the compute buffer: %.2f MiB are free during generation and one layer needs %.2f MiB\n", __func__, name,
++            LLAMA_LOG_INFO("%s: %s: the MoE cache does not use %s: %.2f MiB are free during generation and one layer needs %.2f MiB\n", __func__, name, where,
+                     size/1024.0/1024.0, (n_need + n_zero + 1)*slot_bytes/1024.0/1024.0);
+-            return;
++            return false;
++        }
++        int32_t n_slots = std::min(n_fit, n_move*n_expert);
++        if (lend) {
++            // the exact size of the banks, with the padding of the buffer type
++            while (n_slots >= n_min && lend_layout(gs, n_slots, lend_buf, nullptr) > ggml_backend_buffer_get_size(lend_buf)) {
++                n_slots--;
++            }
++            if (n_slots < n_min) {
++                LLAMA_LOG_INFO("%s: %s: the MoE cache does not use %s: the banks of %d slots do not fit in %.2f MiB\n", __func__, name, where, n_min, size/1024.0/1024.0);
++                return false;
++            }
++            devices[id].lend.n_bytes = n_slots*slot_bytes;
++        } else {
++            devices[id].borrow.n_bytes = n_slots*slot_bytes;
+         }
+-        const int32_t n_slots = std::min(n_fit, n_move*n_expert);
+-        devices[id].borrow.n_bytes = n_slots*slot_bytes;
+         if (plan_only) {
+-            return;
++            return true;
+         }
+ 
+         group gb;
+@@ -3218,9 +3263,19 @@ struct llama_moe_cache::impl {
+             }
+         }
+         reset_layers(groups[ib], groups[ib].layers);
+-        devices[id].borrow.ig = ib;
+-        LLAMA_LOG_INFO("%s: %s: moved %zu layers (%s) to the compute buffer, %d slots, for ubatches of up to %u tokens\n", __func__,
+-            name, groups[ib].layers.size(), ggml_type_name(groups[ib].ref.back()->type), groups[ib].n_slots, borrow_n_tokens);
++        if (lend) {
++            device::lent & L = devices[id].lend;
++            L.ctx.reset(ggml_init({ (groups[ib].ref.size()*(1 + LLAMA_MOE_CACHE_SCALE_COUNT) + 1)*ggml_tensor_overhead(), nullptr, true }));
++            L.buf = lend_buf;
++            lend_layout(groups[ib], groups[ib].n_slots, lend_buf, L.ctx.get());
++            L.ig = ib;
++            LLAMA_LOG_INFO("%s: %s: moved %zu layers (%s) to the lent buffer (%.2f MiB), %d slots, for ubatches of up to %d tokens until a large ubatch uses the buffer\n", __func__,
++                name, groups[ib].layers.size(), ggml_type_name(groups[ib].ref.back()->type), ggml_backend_buffer_get_size(lend_buf)/1024.0/1024.0, groups[ib].n_slots, (int) max_batch);
++        } else {
++            devices[id].borrow.ig = ib;
++            LLAMA_LOG_INFO("%s: %s: moved %zu layers (%s) to the compute buffer, %d slots, for ubatches of up to %u tokens\n", __func__,
++                name, groups[ib].layers.size(), ggml_type_name(groups[ib].ref.back()->type), groups[ib].n_slots, borrow_n_tokens);
++        }
+         // like the source, the moved layers are looked up within the graph, with their own state on the device
+         // the device memory estimate (-fit) does not borrow, so without room for that state they are looked up on the host
+         if (groups[igs].dev.ok) {
+@@ -3231,6 +3286,105 @@ struct llama_moe_cache::impl {
+                 groups[ib].dev = {};
+             }
+         }
++        if (lend) {
++            lend_fill(id);
++        }
++        return true;
++    }
++
++    // the banks of n_slots slots of a group with the layout of g in buf, returns their size; with ctx, creates them in ctx and allocates them in buf
++    size_t lend_layout(group & g, int32_t n_slots, ggml_backend_buffer_t buf, ggml_context * ctx) {
++        const size_t  align   = ggml_backend_buffer_get_alignment(buf);
++        const int64_t n_total = n_slots + n_zero + 1;
++        ggml_context_ptr tmp;
++        ggml_context * c = ctx;
++        if (c == nullptr) {
++            tmp.reset(ggml_init({ (g.ref.size()*(1 + LLAMA_MOE_CACHE_SCALE_COUNT) + 1)*ggml_tensor_overhead(), nullptr, true }));
++            c = tmp.get();
++        }
++        uint8_t * base = (uint8_t *) ggml_backend_buffer_get_base(buf);
++        size_t off = 0;
++        auto place = [&](ggml_tensor * t) {
++            const size_t sz = ggml_backend_buffer_get_alloc_size(buf, t);
++            if (ctx != nullptr) {
++                GGML_ASSERT(off + sz <= ggml_backend_buffer_get_size(buf));
++                GGML_ASSERT(ggml_backend_tensor_alloc(buf, t, base + off) == GGML_STATUS_SUCCESS);
++            }
++            off += GGML_PAD(sz, align);
++        };
++        if (ctx != nullptr) {
++            g.banks.clear();
++            g.scale_banks.clear();
++        }
++        for (size_t ip = 0; ip < g.ref.size(); ++ip) {
++            const ggml_tensor * t = g.ref[ip];
++            ggml_tensor * bank = ggml_new_tensor_3d(c, t->type, t->ne[0], t->ne[1], n_total);
++            GGML_ASSERT(bank->nb[2] == t->nb[2]);
++            ggml_format_name(bank, "moe_cache.lent.%s", t->name);
++            place(bank);
++            llama_moe_cache_scales scale_banks = {};
++            for (int k = 0; k < LLAMA_MOE_CACHE_SCALE_COUNT; ++k) {
++                const int64_t rows = g.scale_rows[ip][k];
++                if (rows > 0) {
++                    scale_banks[k] = rows == 1 ? ggml_new_tensor_1d(c, GGML_TYPE_F32, n_total) : ggml_new_tensor_2d(c, GGML_TYPE_F32, rows, n_total);
++                    ggml_format_name(scale_banks[k], "moe_cache.lent.%s.%s", t->name, k == LLAMA_MOE_CACHE_SCALE_WEIGHT ? "scale" : "input_scale");
++                    place(scale_banks[k]);
++                }
++            }
++            if (ctx != nullptr) {
++                g.banks.push_back(bank);
++                g.scale_banks.push_back(scale_banks);
++            }
++        }
++        return off;
++    }
++
++    // empty the lent banks of device id: the zero slots must read zero, and CUDA MMQ reads past the end of an expert
++    void lend_fill(int32_t id) {
++        device::lent & L = devices[id].lend;
++        group & g = groups[L.ig];
++        ggml_backend_synchronize(devices[id].backend);
++        for (size_t ip = 0; ip < g.banks.size(); ++ip) {
++            ggml_backend_tensor_memset(g.banks[ip], 0, 0, ggml_nbytes(g.banks[ip]));
++            for (ggml_tensor * scale_bank : g.scale_banks[ip]) {
++                if (scale_bank != nullptr) {
++                    ggml_backend_tensor_memset(scale_bank, 0, 0, ggml_nbytes(scale_bank));
++                }
++            }
++        }
++        set_unit_input_scales(g);
++        // the use statistics of the experts stay (see reset_slots), so get those of the device first
++        download(g);
++        reset_group(g);
++        g.dev.host_newer = true;
++        L.valid = true;
++        L.n_fill++;
++    }
++
++    // before a ubatch of up to max_batch tokens: fill the lent banks again if a large ubatch used their buffer
++    void lend_prepare() {
++        for (size_t id = 0; id < devices.size(); ++id) {
++            device::lent & L = devices[id].lend;
++            if (L.ig < 0 || L.valid) {
++                continue;
++            }
++            if (lend_reclaim) {
++                lend_reclaim();
++            }
++            lend_fill((int32_t) id);
++            LLAMA_LOG_DEBUG("%s: %s: filling the lent banks of %zu layers again\n", __func__, ggml_backend_buft_name(devices[id].buft), groups[L.ig].layers.size());
++        }
++    }
++
++    // the context writes to the lent buffer: wait for the graphs that read the banks
++    void lend_release() {
++        for (device & d : devices) {
++            if (d.lend.ig >= 0 && d.lend.valid) {
++                ggml_backend_synchronize(d.backend);
++                d.lend.valid = false;
++                d.lend.n_release++;
++            }
++        }
+     }
+ 
+     // once per context, before any graph is computed: the context does not create its scheduler again (see llama_context::sched_new)
+@@ -3244,6 +3398,27 @@ struct llama_moe_cache::impl {
+         borrow_create(id, size, plan_only);
+     }
+ 
++    bool lend(ggml_backend_t backend, ggml_backend_buffer_t buf, std::function<void()> reclaim) {
++        const auto it = std::find_if(devices.begin(), devices.end(), [&](const device & d) { return d.backend == backend; });
++        if (it == devices.end() || it->lend.ig >= 0 || buf == nullptr) {
++            return false;
++        }
++        if (ggml_backend_buft_get_max_size(it->buft) != SIZE_MAX) {
++            return false;
++        }
++        const int32_t id = (int32_t) (it - devices.begin());
++        lend_reclaim = std::move(reclaim);
++        if (!borrow_create(id, ggml_backend_buffer_get_size(buf), false, buf)) {
++            lend_reclaim = nullptr;
++            return false;
++        }
++        return true;
++    }
++
++    bool lend_active() const {
++        return std::any_of(devices.begin(), devices.end(), [](const device & d) { return d.lend.ig >= 0; });
++    }
++
+     size_t borrow_size(ggml_backend_dev_t dev) const {
+         size_t res = 0;
+         for (const device & d : devices) {
+@@ -3262,7 +3437,7 @@ struct llama_moe_cache::impl {
+     // as outputs they are not overwritten within a graph, so they keep the experts from one small graph to the next
+     void build_borrow(const llm_graph_context & g, bool decoder) {
+         borrow_build = nullptr;
+-        if (!borrow_active()) {
++        if (!borrow_active() && !lend_active()) {
+             return;
+         }
+         auto inp = std::make_unique<borrow_input>(this);
+@@ -3480,6 +3655,10 @@ struct llama_moe_cache::impl {
+                 LLAMA_LOG_INFO("llama_moe_cache: %s compute buffer: %zu layers, %d slots, filled %lld times\n", ggml_backend_buft_name(d.buft),
+                     groups[d.borrow.ig].layers.size(), groups[d.borrow.ig].n_slots, (long long) d.n_fill);
+             }
++            if (d.lend.ig >= 0) {
++                LLAMA_LOG_INFO("llama_moe_cache: %s lent buffer: %zu layers, %d slots, filled %lld times, released %lld times\n", ggml_backend_buft_name(d.buft),
++                    groups[d.lend.ig].layers.size(), groups[d.lend.ig].n_slots, (long long) d.lend.n_fill, (long long) d.lend.n_release);
++            }
+         }
+     }
+ };
+@@ -3519,7 +3698,7 @@ std::vector<ggml_tensor *> llama_moe_cache::get_experts_all(const ggml_tensor *
+ 
+ void llama_moe_cache::set_matmul_backend(const llm_graph_context & g, ggml_tensor * mm, const ggml_tensor * w, int32_t il) const {
+     const auto * b = pimpl->find_binding(w, il);
+-    if (b == nullptr || !pimpl->is_borrowed(pimpl->layers[b->il].ig)) {
++    if (b == nullptr || !(pimpl->is_borrowed(pimpl->layers[b->il].ig) || pimpl->is_lent(pimpl->layers[b->il].ig))) {
+         return;
+     }
+     ggml_backend_t backend = pimpl->backend(b->il);
+@@ -3844,9 +4023,22 @@ bool llama_moe_cache::borrow_active() const {
+ void llama_moe_cache::borrow_invalidate() {
+     for (auto & d : pimpl->devices) {
+         d.borrow.buf = nullptr;
++        d.lend.valid = false;
+     }
+ }
+ 
++bool llama_moe_cache::lend(ggml_backend_t backend, ggml_backend_buffer_t buf, std::function<void()> reclaim) {
++    return pimpl->lend(backend, buf, std::move(reclaim));
++}
++
++bool llama_moe_cache::lend_active() const {
++    return pimpl->lend_active();
++}
++
++void llama_moe_cache::lend_release() {
++    pimpl->lend_release();
++}
++
+ void llama_moe_cache::build_borrow(const llm_graph_context & g, bool decoder) const {
+     pimpl->build_borrow(g, decoder);
+ }
+diff --git a/src/llama-moe-cache.h b/src/llama-moe-cache.h
+index 657dfdd..8c6b8c3 100644
+--- a/src/llama-moe-cache.h
++++ b/src/llama-moe-cache.h
+@@ -2,6 +2,7 @@
+ 
+ #include "ggml-backend.h"
+ 
++#include <functional>
+ #include <map>
+ #include <memory>
+ #include <vector>
+@@ -147,6 +148,14 @@ public:
+ 
+     llama_test_moe_cache_borrow_info borrow_info(ggml_backend_dev_t dev) const;
+ 
++    // lending: the device of backend also caches some layers in buf, a buffer of the context that only the large ubatches use
++    // (the prefill staging); the banks are fixed tensors in buf, so the graphs do not change. Before it writes to buf, the context
++    // calls lend_release; the next ubatch of up to 32 tokens fills the banks again, after calling reclaim (the context drops what
++    // it left in buf). Once per context, before warmup. Returns false if no layer moved
++    bool lend(ggml_backend_t backend, ggml_backend_buffer_t buf, std::function<void()> reclaim);
++    bool lend_active() const;
++    void lend_release();
++
+ private:
+     struct impl;
+     std::unique_ptr<impl> pimpl;
+-- 
+2.56.1
+

@@ -1,0 +1,653 @@
+From 1b877a5ab2d47b5cff4cb07253534b936432a969 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Rub=C3=A9n=20Fern=C3=A1ndez?=
+ <129730697+enruben@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 01:23:18 +0100
+Subject: [PATCH 7/7] =?UTF-8?q?0015-nemo:=20camino=20r=C3=A1pido=20de=20se?=
+ =?UTF-8?q?rve()=20en=20CPU=20(LLAMA=5FMOE=5FSERVE=5FFAST=3D1,=20apagado):?=
+ =?UTF-8?q?=20equipo=20propio=20de=20hilos=20con=20espera=20activa,=20cade?=
+ =?UTF-8?q?na=20elemental=20solo=20en=20filas=20de=20expertos;=20bit=20a?=
+ =?UTF-8?q?=20bit=20id=C3=A9ntico;=20con=20share=200,65:=2057,0=20->=2062,?=
+ =?UTF-8?q?0=20tok/s=20en=20reparto=20A.=20LLAMA=5FMOE=5FSERVE=5FPROF,=20L?=
+ =?UTF-8?q?LAMA=5FMOE=5FKNOBS,=20GGML=5FCUDA=5FMOE=5FSHARE=5FPM/=5FROUND?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/internal-ops.cu |  19 +-
+ src/llama-moe-cache.cpp            | 114 +++++++-
+ src/llama-moe-serve-fast.h         | 406 +++++++++++++++++++++++++++++
+ 3 files changed, 535 insertions(+), 4 deletions(-)
+ create mode 100644 src/llama-moe-serve-fast.h
+
+diff --git a/ggml/src/ggml-cuda/internal-ops.cu b/ggml/src/ggml-cuda/internal-ops.cu
+index 13a6c49..45a158d 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cu
++++ b/ggml/src/ggml-cuda/internal-ops.cu
+@@ -418,7 +418,11 @@ static __global__ void cache_assign(
+             }
+             n_pin = n_keep;
+         }
+-        if (carry != nullptr && share_q > 0) {
++        if (carry != nullptr && (share_q & 0x80000000u)) {
++            // knob GGML_CUDA_MOE_SHARE_ROUND: the share of the misses of this layer rounded to the nearest, without carry
++            const uint64_t sq = *st.n_filled == st.n_slots ? (share_q & 0x7fffffffu) : 0;
++            n_keep = n_pin + (int) min(((uint64_t) (n - n_pin)*sq + 32768) >> 16, (uint64_t) (n - n_pin));
++        } else if (carry != nullptr && share_q > 0) {
+             const uint64_t acc = (uint64_t) (n - n_pin)*(*st.n_filled == st.n_slots ? share_q : 0) + (uint32_t) carry[il];
+             carry[il] = (int32_t) (acc & 0xffff);
+             n_keep    = n_pin + (int) min(acc >> 16, (uint64_t) (n - n_pin));
+@@ -604,11 +608,22 @@ static void ggml_cuda_internal_cache_assign(ggml_backend_cuda_context & ctx, ggm
+ 
+     const cache_state st = cache_state_init(dst, dst->src[1], dst->src[2], dst->src[3], dst->src[4], dst->src[5], dst->src[6]);
+ 
++    // knob GGML_CUDA_MOE_SHARE_PM (0..1000, -1 off): replaces --moe-cache-cpu-share of a server started with a share, hot (see knobs.cuh)
++    uint32_t share_q = (uint32_t) dst->op_params[GGML_INTERNAL_OP_PARAMS + 3];
++    if (carry != nullptr && share_q > 0) {
++        const int pm = ggml_cuda_knob("GGML_CUDA_MOE_SHARE_PM", -1);
++        if (pm >= 0) {
++            share_q = (uint32_t) std::min<int64_t>(65536, ((int64_t) std::min(pm, 1000)*65536 + 500)/1000);
++        }
++        if (share_q > 0 && ggml_cuda_knob("GGML_CUDA_MOE_SHARE_ROUND", 0)) {
++            share_q |= 0x80000000u;
++        }
++    }
+     const ggml_cuda_kernel_launch_params launch_params(dim3(1), dim3(CUDA_CACHE_BLOCK_SIZE), ggml_cuda_internal_cache_assign_smem(dst), ctx.stream());
+     ggml_cuda_kernel_launch(cache_assign, launch_params,
+         (const int32_t *) ids->data, (int32_t *) dst->data, carry ? (int32_t *) carry->data : nullptr, st, il,
+         (int) ggml_nelements(ids), (int) ggml_nrows(ids),
+-        (uint32_t) dst->op_params[GGML_INTERNAL_OP_PARAMS + 3], (int) dst->op_params[GGML_INTERNAL_OP_PARAMS + 4],
++        share_q, (int) dst->op_params[GGML_INTERNAL_OP_PARAMS + 4],
+         dst->src[8] ? (const int32_t *) dst->src[8]->data : nullptr);
+ }
+ 
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index d993a68..ea2d761 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -6,6 +6,7 @@
+ #include "llama-memory.h"
+ #include "llama-mmap.h"
+ #include "llama-model.h"
++#include "llama-moe-serve-fast.h"
+ 
+ #include "ggml.h"
+ #include "ggml-cpp.h"
+@@ -32,6 +33,7 @@
+ 
+ #if defined(__linux__)
+ #include <unistd.h>
++#include <sys/stat.h>
+ #elif defined(__APPLE__)
+ #include <fcntl.h>
+ #include <mach/mach.h>
+@@ -1007,6 +1009,46 @@ struct moe_cache_pins {
+ 
+ }
+ 
++// hot experiment knobs of the host side: LLAMA_MOE_KNOBS=FILE with NAME=VALUE lines, reread when its mtime changes (checked every
++// 256 calls); a name not in the file falls back to the environment
++static int moe_knob(const char * name, int def) {
++    static const char * path = getenv("LLAMA_MOE_KNOBS");
++    static std::mutex mtx;
++    static std::unordered_map<std::string, int> vals;
++    static int64_t mtime = -1;
++    static uint32_t calls = 0;
++    if (path != nullptr) {
++        std::lock_guard<std::mutex> lock(mtx);
++        if ((calls++ & 255) == 0) {
++            struct stat st;
++            const int64_t mt = stat(path, &st) == 0 ? (int64_t) st.st_mtim.tv_sec*1000000000 + st.st_mtim.tv_nsec : 0;
++            if (mt != mtime) {
++                mtime = mt;
++                vals.clear();
++                if (FILE * f = fopen(path, "r")) {
++                    char line[256];
++                    while (fgets(line, sizeof(line), f)) {
++                        char * eq = strchr(line, '=');
++                        if (eq == nullptr || line[0] == '#') continue;
++                        *eq = 0;
++                        vals[line] = atoi(eq + 1);
++                    }
++                    fclose(f);
++                }
++                std::string d;
++                for (auto & [k, v] : vals) d += " " + k + "=" + std::to_string(v);
++                LLAMA_LOG_WARN("moe_knobs:%s\n", d.c_str());
++            }
++        }
++        auto it = vals.find(name);
++        if (it != vals.end()) {
++            return it->second;
++        }
++    }
++    const char * e = getenv(name);
++    return e != nullptr ? atoi(e) : def;
++}
++
+ struct llama_moe_cache::impl {
+     // the group that a device caches in its compute buffer
+     struct borrowed {
+@@ -1174,6 +1216,8 @@ struct llama_moe_cache::impl {
+             ggml_cgraph * rx_graph = nullptr;
+             ggml_gallocr_t rx_galloc = nullptr;
+             ggml_tensor * rx_ids = nullptr, * rx_sel = nullptr, * rx_in = nullptr, * rx_out = nullptr;
++            // LLAMA_MOE_SERVE_FAST: the plan of graph, found on the first call
++            mutable std::unique_ptr<moe_serve_fast::plan> fplan;
+             ~part() { if (rx_galloc) ggml_gallocr_free(rx_galloc); }
+         };
+ 
+@@ -1223,6 +1267,7 @@ struct llama_moe_cache::impl {
+         rx_graph * rx_job_g = nullptr;
+         std::atomic<int> rx_state{0}; // 0 idle, 1 job posted, 2 done, 3 exit
+         std::thread rx_thread;
++        moe_serve_fast::state fstate; // LLAMA_MOE_SERVE_FAST
+         ggml_backend_ptr rx_backend;
+         std::vector<ggml_backend_buffer_ptr> rx_bufs;
+         std::vector<ggml_context_ptr> rx_wctx;
+@@ -2477,7 +2522,10 @@ struct llama_moe_cache::impl {
+         }
+         if (rx_prof) rp_t1 = ggml_time_us();
+ 
+-        const int32_t n_threads = hp.n_threads_next.load();
++        int32_t n_threads = hp.n_threads_next.load();
++        if (const int kt = moe_knob("LLAMA_MOE_SERVE_THREADS", 0); kt > 0) {
++            n_threads = kt;
++        }
+         if (n_threads != hp.n_threads) {
+             if (n_threads > hp.n_threads_tp) {
+                 ggml_threadpool_t old = hp.threadpool;
+@@ -2493,7 +2541,41 @@ struct llama_moe_cache::impl {
+             hp.n_threads = n_threads;
+         }
+ 
+-        if (cpu && ggml_backend_graph_compute(hp.backend.get(), p.graph) != GGML_STATUS_SUCCESS) {
++        // LLAMA_MOE_SERVE_PROF=N: every N calls, the compute time of the CPU graph against its number of misses (least squares:
++        // the intercept is the cost of a call, the slope the cost of one expert) and the gap since the end of the previous call
++        static const int64_t sp_every = [] { const char * e = getenv("LLAMA_MOE_SERVE_PROF"); return e != nullptr ? std::max(1, atoi(e)) : 0; }();
++        static int64_t sp_n = 0, sp_end = 0;
++        static double sp_sx = 0, sp_sy = 0, sp_sxx = 0, sp_sxy = 0, sp_gap = 0;
++        static double sp_by[8] = {0}; static int64_t sp_bn[8] = {0};
++        const int64_t sp_t0 = sp_every ? ggml_time_us() : 0;
++
++        // LLAMA_MOE_SERVE_FAST=1: the fast path (see llama-moe-serve-fast.h), =2: also the graph, and compare (slow)
++        const int fast = cpu ? moe_knob("LLAMA_MOE_SERVE_FAST", 0) : 0;
++        bool done_fast = false;
++        if (fast > 0) {
++            if (!p.fplan) {
++                p.fplan = std::make_unique<moe_serve_fast::plan>(moe_serve_fast::make_plan(p.graph));
++                LLAMA_LOG_INFO("%s: layer %d: fast path %s (%zu elementwise ops, relu shortcut %d)\n", __func__, p.il,
++                    p.fplan->ok ? "on" : "not applicable", p.fplan->ops.size(), p.fplan->relu_at);
++            }
++            if (p.fplan->ok) {
++                const int ft = moe_knob("LLAMA_MOE_SERVE_FAST_THREADS", 0);
++                const int nt = ft > 0 ? ft : n_threads;
++                const int spin = moe_knob("LLAMA_MOE_SERVE_FAST_SPIN_US", 3000);
++                const int aff  = moe_knob("LLAMA_MOE_SERVE_FAST_AFFINITY", 0);
++                const int uc   = std::max(1, moe_knob("LLAMA_MOE_SERVE_FAST_UP_CHUNK", 64));
++                const int dc   = std::max(1, moe_knob("LLAMA_MOE_SERVE_FAST_DN_CHUNK", 32));
++                if (fast == 2) {
++                    hp.fstate.check.resize((size_t) ggml_nelements(p.fplan->out));
++                    moe_serve_fast::run(hp.fstate, *p.fplan, nt, spin, aff, uc, dc, hp.fstate.check.data());
++                } else {
++                    moe_serve_fast::run(hp.fstate, *p.fplan, nt, spin, aff, uc, dc, nullptr);
++                    done_fast = true;
++                }
++            }
++        }
++
++        if (cpu && !done_fast && ggml_backend_graph_compute(hp.backend.get(), p.graph) != GGML_STATUS_SUCCESS) {
+             // the device adds the result in any case
+             if (!hp.failed.exchange(true)) {
+                 LLAMA_LOG_ERROR("%s: failed to compute the CPU share of the MoE cache, the results are invalid\n", __func__);
+@@ -2502,6 +2584,34 @@ struct llama_moe_cache::impl {
+             std::fill(result, result + p.n_result, NAN);
+         }
+ 
++        if (fast == 2 && p.fplan && p.fplan->ok) {
++            const bool same = memcmp(hp.fstate.check.data(), p.fplan->out->data, hp.fstate.check.size()*sizeof(float)) == 0;
++            hp.fstate.n_check++;
++            hp.fstate.n_bad += !same;
++            if (!same || (hp.fstate.n_check & 1023) == 0) {
++                LLAMA_LOG_WARN("serve_fast check: %lld calls, %lld differ%s\n", (long long) hp.fstate.n_check, (long long) hp.fstate.n_bad, same ? "" : " (this one)");
++            }
++        }
++        if (sp_every && cpu) {
++            const int64_t t = ggml_time_us();
++            const double x = (double) n_miss, y = (double) (t - sp_t0);
++            sp_sx += x; sp_sy += y; sp_sxx += x*x; sp_sxy += x*y;
++            if (sp_end > 0 && sp_t0 - sp_end < 100000) sp_gap += (double) (sp_t0 - sp_end);
++            const int b = (int) std::min<size_t>(n_miss, 7);
++            sp_by[b] += y; sp_bn[b]++;
++            sp_end = t;
++            if (++sp_n == sp_every) {
++                const double n = (double) sp_n, den = n*sp_sxx - sp_sx*sp_sx;
++                const double slope = den != 0 ? (n*sp_sxy - sp_sx*sp_sy)/den : 0, icpt = (sp_sy - slope*sp_sx)/n;
++                char hist[256]; int o = 0;
++                for (int i = 1; i < 8; ++i) if (sp_bn[i]) o += snprintf(hist + o, sizeof(hist) - o, " %d:%.0f(%lld)", i, sp_by[i]/sp_bn[i], (long long) sp_bn[i]);
++                LLAMA_LOG_WARN("serve_prof: %lld calls, misses/call %.2f, us/call %.1f, fit us = %.1f + %.1f*miss, gap us %.0f | us by misses%s\n",
++                    (long long) sp_n, sp_sx/n, sp_sy/n, icpt, slope, sp_gap/n, hist);
++                sp_n = 0; sp_sx = sp_sy = sp_sxx = sp_sxy = sp_gap = 0;
++                for (int i = 0; i < 8; ++i) { sp_by[i] = 0; sp_bn[i] = 0; }
++            }
++        }
++
+         if (rx_prof) rp_t2 = ggml_time_us();
+         if (rx) {
+             if (cpu || !hp.rx_job_g->io) {
+diff --git a/src/llama-moe-serve-fast.h b/src/llama-moe-serve-fast.h
+new file mode 100644
+index 0000000..10beffe
+--- /dev/null
++++ b/src/llama-moe-serve-fast.h
+@@ -0,0 +1,406 @@
++#pragma once
++// Fast CPU path of llama_moe_cache::serve() (LLAMA_MOE_SERVE_FAST, off by default): the same arithmetic as the ggml CPU graph of the
++// host part of a layer for ONE token (mul_mat_id up -> elementwise chain -> mul_mat_id down), run by a team of spinning threads:
++//  - one job per call instead of an OpenMP region with a barrier per node (7 nodes with the relu clamp of NemoChonk);
++//  - the elementwise chain (scale, tanh, scale, relu, sqr) only on the rows of the selected experts, spread over the threads with the up
++//    rows, and tanh skipped where the relu that follows gives 0 anyway (x <= 0 or NaN: same result);
++//  - the up rows in small chunks taken dynamically, each 256-row block of the activation quantized to Q8_K by the thread that finishes
++//    it, the down rows of an expert start as soon as its activation is complete (no barrier between up and down).
++// Each dot product is the vec_dot of the CPU backend on the same rows and the same Q8_K input: the results are identical bit for bit
++// (LLAMA_MOE_SERVE_FAST=2 checks it against the graph on every call).
++#include "ggml.h"
++#include "ggml-cpu.h"
++
++#include <atomic>
++#include <cmath>
++#include <condition_variable>
++#include <cstdint>
++#include <cstring>
++#include <mutex>
++#include <thread>
++#include <vector>
++
++#if defined(__x86_64__) || defined(_M_X64)
++#include <immintrin.h>
++#define MSF_PAUSE() _mm_pause()
++#else
++#define MSF_PAUSE() do {} while (0)
++#endif
++#if defined(__linux__)
++#include <pthread.h>
++#include <sched.h>
++#include <time.h>
++#endif
++
++namespace moe_serve_fast {
++
++static constexpr int QKK = 256; // block of Q8_K (ggml_blck_size(GGML_TYPE_Q8_K))
++
++static inline int64_t now_ns() {
++    timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (int64_t) ts.tv_sec*1000000000 + ts.tv_nsec;
++}
++
++// the elementwise ops between the two mul_mat_id, in order
++struct ew_op {
++    enum kind_t { SCALE, TANH, RELU, SQR } kind;
++    float s = 1.0f, b = 0.0f;
++};
++
++// what one layer part needs, found in its graph once
++struct plan {
++    bool ok = false;
++    const ggml_tensor * up = nullptr, * down = nullptr; // the weights [D, F, E] and [F, D_out, E]
++    const ggml_tensor * x = nullptr;                    // the input [D, 1 or n_used, 1]
++    const ggml_tensor * ids = nullptr;                  // [n_used, 1]
++    ggml_tensor * out = nullptr;                        // [D_out, n_used, 1]
++    std::vector<ew_op> ops;
++    int relu_at = -1;      // index of the relu if the ops before it keep the sign (tanh, scale by s > 0 without bias)
++    float after_zero = 0;  // the ops after the relu applied to 0
++};
++
++static inline float apply_ops(const std::vector<ew_op> & ops, int from, int to, float v) {
++    for (int k = from; k < to; ++k) {
++        const ew_op & o = ops[k];
++        switch (o.kind) {
++            case ew_op::SCALE: v = o.b == 0.0f ? v*o.s : v*o.s + o.b; break; // see ggml_compute_forward_scale_f32
++            case ew_op::TANH:  v = tanhf(v); break;
++            case ew_op::RELU:  v = (v > 0.f) ? v : 0.f; break;
++            case ew_op::SQR:   v = v*v; break;
++        }
++    }
++    return v;
++}
++
++// the plan of a graph of the form mul_mat_id(up, x, ids) -> {scale, tanh, relu, sqr}* -> mul_mat_id(down, ., ids) = out, or !ok
++static plan make_plan(ggml_cgraph * g) {
++    plan p;
++    const int n = ggml_graph_n_nodes(g);
++    std::vector<ggml_tensor *> nodes;
++    for (int i = 0; i < n; ++i) {
++        ggml_tensor * t = ggml_graph_node(g, i);
++        if (t->op == GGML_OP_RESHAPE || t->op == GGML_OP_VIEW || t->op == GGML_OP_PERMUTE || t->op == GGML_OP_TRANSPOSE || t->op == GGML_OP_NONE) {
++            continue; // no work
++        }
++        nodes.push_back(t);
++    }
++    if (nodes.size() < 2 || nodes.front()->op != GGML_OP_MUL_MAT_ID || nodes.back()->op != GGML_OP_MUL_MAT_ID) {
++        return p;
++    }
++    ggml_tensor * mu = nodes.front(), * md = nodes.back();
++    if (mu->src[3] != nullptr || md->src[3] != nullptr || mu->src[2] != md->src[2]) {
++        return p;
++    }
++    const ggml_tensor * prev = mu;
++    for (size_t i = 1; i + 1 < nodes.size(); ++i) {
++        ggml_tensor * t = nodes[i];
++        if (t->src[0] != prev || t->type != GGML_TYPE_F32 || !ggml_is_contiguous(t) || !ggml_are_same_shape(t, mu)) {
++            return p;
++        }
++        ew_op o;
++        if (t->op == GGML_OP_SCALE) {
++            o.kind = ew_op::SCALE;
++            memcpy(&o.s, (const float *) t->op_params + 0, sizeof(float));
++            memcpy(&o.b, (const float *) t->op_params + 1, sizeof(float));
++        } else if (t->op == GGML_OP_UNARY && ggml_get_unary_op(t) == GGML_UNARY_OP_TANH) {
++            o.kind = ew_op::TANH;
++        } else if (t->op == GGML_OP_UNARY && ggml_get_unary_op(t) == GGML_UNARY_OP_RELU) {
++            o.kind = ew_op::RELU;
++        } else if (t->op == GGML_OP_SQR) {
++            o.kind = ew_op::SQR;
++        } else {
++            return p;
++        }
++        p.ops.push_back(o);
++        prev = t;
++    }
++    if (md->src[1] != prev) {
++        return p;
++    }
++    const ggml_tensor * up = mu->src[0], * dn = md->src[0], * x = mu->src[1], * ids = mu->src[2];
++    const auto * tu = ggml_get_type_traits_cpu(up->type);
++    const auto * td = ggml_get_type_traits_cpu(dn->type);
++    if (tu->vec_dot == nullptr || td->vec_dot == nullptr || tu->vec_dot_type != GGML_TYPE_Q8_K || td->vec_dot_type != GGML_TYPE_Q8_K ||
++            tu->nrows != 1 || td->nrows != 1 ||
++            x->type != GGML_TYPE_F32 || mu->type != GGML_TYPE_F32 || md->type != GGML_TYPE_F32 || ids->type != GGML_TYPE_I32 ||
++            ids->ne[1] != 1 || x->ne[2] != 1 || x->ne[3] != 1 || x->nb[0] != sizeof(float) ||
++            up->ne[0] != x->ne[0] || dn->ne[0] != up->ne[1] || up->ne[0] % QKK != 0 || up->ne[1] % QKK != 0 ||
++            up->ne[2] != dn->ne[2] || up->nb[0] != ggml_type_size(up->type) || dn->nb[0] != ggml_type_size(dn->type) ||
++            !ggml_is_contiguous(md) || md->ne[1] != ids->ne[0]) {
++        return p;
++    }
++    // relu shortcut: every op before the relu maps x <= 0 (and NaN) to a value that the relu sends to 0 and keeps the sign of x > 0
++    int ra = -1;
++    for (size_t k = 0; k < p.ops.size(); ++k) {
++        const ew_op & o = p.ops[k];
++        if (o.kind == ew_op::RELU) { ra = (int) k; break; }
++        if (o.kind == ew_op::TANH) continue;
++        if (o.kind == ew_op::SCALE && o.s > 0.0f && o.b == 0.0f) continue;
++        break;
++    }
++    p.relu_at = ra;
++    if (ra >= 0) {
++        p.after_zero = apply_ops(p.ops, ra + 1, (int) p.ops.size(), 0.0f);
++    }
++    p.up = up; p.down = dn; p.x = x; p.ids = ids; p.out = md;
++    p.ok = true;
++    return p;
++}
++
++// a team of threads that spin between jobs for a while, then sleep
++class team {
++public:
++    // job of one call
++    struct job {
++        const plan * pl = nullptr;
++        int n_exp = 0;
++        const int32_t * exp = nullptr;  // expert of each job expert
++        const int32_t * slot = nullptr; // index in ids (row of out)
++        int up_chunk = 64, dn_chunk = 32;
++        int n_up_items = 0, n_dn_items = 0;
++        const void * xq = nullptr;      // Q8_K of x per job expert (rows of x may differ per slot)
++        size_t xq_stride = 0;
++        float * h = nullptr;            // [n_exp][F]
++        char  * hq = nullptr;           // [n_exp][F/QKK] block_q8_K
++        size_t hq_stride = 0;
++    };
++
++    ~team() { stop(); }
++
++    void start(int n_workers, int spin_us, int affinity) {
++        stop();
++        quit.store(false);
++        spin_ns = (int64_t) spin_us*1000;
++        for (int i = 0; i < n_workers; ++i) {
++            workers.emplace_back([this, i, affinity] {
++#if defined(__linux__)
++                if (affinity > 0) {
++                    // one worker per physical core, from the last cores down (the first cores keep the other threads)
++                    const int n_cpu = (int) std::thread::hardware_concurrency();
++                    const int n_core = n_cpu/2;
++                    const int core = n_core - 1 - (i % n_core);
++                    cpu_set_t cs; CPU_ZERO(&cs); CPU_SET(core, &cs);
++                    if (affinity == 2) CPU_SET(core + n_core, &cs);
++                    pthread_setaffinity_np(pthread_self(), sizeof(cs), &cs);
++                }
++#endif
++                loop();
++            });
++        }
++        n_threads = n_workers + 1;
++    }
++
++    void stop() {
++        if (workers.empty()) return;
++        {
++            std::lock_guard<std::mutex> lk(mtx);
++            quit.store(true);
++            gen.fetch_add(1);
++        }
++        cv.notify_all();
++        for (auto & t : workers) t.join();
++        workers.clear();
++    }
++
++    int size() const { return n_threads; }
++
++    // runs the job on the team and the calling thread, returns when it is done
++    void run(job & j) {
++        up_next.store(0, std::memory_order_relaxed);
++        dn_next.store(0, std::memory_order_relaxed);
++        n_done.store(0, std::memory_order_relaxed);
++        const int n_blk = (int) (j.pl->up->ne[1]/QKK);
++        blk_cnt.assign((size_t) j.n_exp*n_blk, 0);
++        exp_cnt.assign(j.n_exp, 0);
++        cur.store(&j); // after the state of the job: a worker that reads it finds the job ready
++        {
++            std::lock_guard<std::mutex> lk(mtx);
++            gen.fetch_add(1, std::memory_order_release);
++        }
++        if (n_sleeping.load(std::memory_order_acquire) > 0) {
++            cv.notify_all();
++        }
++        work(j);
++        // the job is done when every item is
++        const int n_items = j.n_up_items + j.n_dn_items;
++        while (n_done.load(std::memory_order_acquire) < n_items) {
++            MSF_PAUSE();
++        }
++        // the workers leave the job before it goes away; one that comes later reads nullptr
++        cur.store(nullptr);
++        while (n_in.load(std::memory_order_acquire) > 0) {
++            MSF_PAUSE();
++        }
++    }
++
++private:
++    std::vector<std::thread> workers;
++    int n_threads = 1;
++    int64_t spin_ns = 2000000;
++    std::atomic<bool> quit{false};
++    std::atomic<uint32_t> gen{0};
++    std::atomic<int> n_sleeping{0};
++    std::atomic<int> n_in{0};
++    std::mutex mtx;
++    std::condition_variable cv;
++    std::atomic<job *> cur{nullptr};
++    std::atomic<int> up_next{0}, dn_next{0}, n_done{0};
++    std::vector<int> blk_cnt, exp_cnt; // accessed with atomic_ref-like builtins
++
++    void loop() {
++        uint32_t seen = gen.load();
++        for (;;) {
++            const int64_t t0 = now_ns();
++            uint32_t g;
++            int spins = 0;
++            while ((g = gen.load(std::memory_order_acquire)) == seen) {
++                MSF_PAUSE();
++                if (++spins == 256) {
++                    spins = 0;
++                    if (now_ns() - t0 > spin_ns) {
++                        std::unique_lock<std::mutex> lk(mtx);
++                        n_sleeping.fetch_add(1);
++                        cv.wait(lk, [&] { return gen.load() != seen; });
++                        n_sleeping.fetch_sub(1);
++                    }
++                }
++            }
++            seen = g;
++            if (quit.load()) return;
++            n_in.fetch_add(1, std::memory_order_acq_rel);
++            // the job may already be over (a late worker), then it finds no items
++            job * j = cur.load();
++            if (j != nullptr) work(*j);
++            n_in.fetch_sub(1, std::memory_order_acq_rel);
++        }
++    }
++
++    void work(job & j) {
++        const plan & pl = *j.pl;
++        const ggml_tensor * up = pl.up, * dn = pl.down;
++        const auto * tu = ggml_get_type_traits_cpu(up->type);
++        const auto * td = ggml_get_type_traits_cpu(dn->type);
++        const auto * tq = ggml_get_type_traits_cpu(GGML_TYPE_Q8_K);
++        const int64_t D = up->ne[0], F = up->ne[1], D_out = dn->ne[1];
++        const int n_blk = (int) (F/QKK);
++        const int up_per_exp = (int) ((F + j.up_chunk - 1)/j.up_chunk);
++        const int dn_per_exp = (int) ((D_out + j.dn_chunk - 1)/j.dn_chunk);
++        const int n_ops = (int) pl.ops.size();
++        float * outp = (float *) pl.out->data;
++
++        // up items, then down items; an item of the down of an expert waits for its activation
++        for (;;) {
++            const int it = up_next.fetch_add(1, std::memory_order_relaxed);
++            if (it >= j.n_up_items) break;
++            const int e = it/up_per_exp, c = it % up_per_exp;
++            const int64_t r0 = (int64_t) c*j.up_chunk, r1 = std::min<int64_t>(F, r0 + j.up_chunk);
++            const char * w = (const char *) up->data + (int64_t) j.exp[e]*up->nb[2];
++            const void * xq = (const char *) j.xq + e*j.xq_stride;
++            float * h = j.h + (size_t) e*F;
++            for (int64_t r = r0; r < r1; ++r) {
++                float v;
++                tu->vec_dot((int) D, &v, 0, w + r*up->nb[1], 0, xq, 0, 1);
++                if (pl.relu_at >= 0) {
++                    v = (v > 0.f) ? apply_ops(pl.ops, 0, n_ops, v) : pl.after_zero;
++                } else {
++                    v = apply_ops(pl.ops, 0, n_ops, v);
++                }
++                h[r] = v;
++            }
++            // the blocks of the activation that this chunk completes
++            for (int64_t b = r0/QKK; b*QKK < r1; ++b) {
++                const int64_t b0 = b*QKK, b1 = b0 + QKK;
++                const int add = (int) (std::min(r1, b1) - std::max(r0, b0));
++                int * cnt = &blk_cnt[(size_t) e*n_blk + b];
++                if (__atomic_add_fetch(cnt, add, __ATOMIC_ACQ_REL) == QKK) {
++                    tq->from_float(h + b0, j.hq + e*j.hq_stride + b*ggml_type_size(GGML_TYPE_Q8_K), QKK);
++                    __atomic_add_fetch(&exp_cnt[e], 1, __ATOMIC_ACQ_REL);
++                }
++            }
++            n_done.fetch_add(1, std::memory_order_release);
++        }
++        for (;;) {
++            const int it = dn_next.fetch_add(1, std::memory_order_relaxed);
++            if (it >= j.n_dn_items) break;
++            const int e = it/dn_per_exp, c = it % dn_per_exp;
++            while (__atomic_load_n(&exp_cnt[e], __ATOMIC_ACQUIRE) < n_blk) {
++                MSF_PAUSE();
++            }
++            const int64_t r0 = (int64_t) c*j.dn_chunk, r1 = std::min<int64_t>(D_out, r0 + j.dn_chunk);
++            const char * w = (const char *) dn->data + (int64_t) j.exp[e]*dn->nb[2];
++            const void * hq = j.hq + e*j.hq_stride;
++            float * o = (float *) ((char *) outp + (int64_t) j.slot[e]*pl.out->nb[1]);
++            for (int64_t r = r0; r < r1; ++r) {
++                td->vec_dot((int) F, o + r, 0, w + r*dn->nb[1], 0, hq, 0, 1);
++            }
++            n_done.fetch_add(1, std::memory_order_release);
++        }
++    }
++};
++
++// state of the fast path of one cache
++struct state {
++    team tm;
++    int n_workers = -1, spin_us = -1, affinity = -1;
++    std::vector<int32_t> exp, slot;
++    std::vector<char> xq;
++    std::vector<float> h;
++    std::vector<char> hq;
++    std::vector<float> check; // LLAMA_MOE_SERVE_FAST=2
++    int64_t n_check = 0, n_bad = 0;
++};
++
++// computes the plan for the current ids (one token); false if it does not apply
++static bool run(state & st, const plan & pl, int n_threads, int spin_us, int affinity, int up_chunk, int dn_chunk, float * dst_override) {
++    const ggml_tensor * ids = pl.ids;
++    const int n_used = (int) ids->ne[0];
++    const int32_t * idv = (const int32_t *) ids->data;
++    st.exp.clear(); st.slot.clear();
++    for (int i = 0; i < n_used; ++i) {
++        if (idv[i] >= 0) {
++            st.exp.push_back(idv[i]);
++            st.slot.push_back(i);
++        }
++    }
++    const ggml_tensor * up = pl.up;
++    const int64_t D = up->ne[0], F = up->ne[1], D_out = pl.down->ne[1];
++    ggml_tensor * out = pl.out;
++    void * saved = out->data;
++    if (dst_override) out->data = dst_override;
++    // the rows of the unused entries are 0, as in ggml_compute_forward_mul_mat_id
++    for (int i = 0; i < n_used; ++i) {
++        if (idv[i] < 0) memset((char *) out->data + (int64_t) i*out->nb[1], 0, D_out*sizeof(float));
++    }
++    const int n_exp = (int) st.exp.size();
++    if (n_exp > 0) {
++        if (st.n_workers != n_threads - 1 || st.spin_us != spin_us || st.affinity != affinity) {
++            st.tm.start(n_threads - 1, spin_us, affinity);
++            st.n_workers = n_threads - 1; st.spin_us = spin_us; st.affinity = affinity;
++        }
++        const auto * tq = ggml_get_type_traits_cpu(GGML_TYPE_Q8_K);
++        const size_t xq_stride = GGML_PAD(ggml_row_size(GGML_TYPE_Q8_K, D), 64);
++        const size_t hq_stride = GGML_PAD(ggml_row_size(GGML_TYPE_Q8_K, F), 64);
++        st.xq.resize(n_exp*xq_stride);
++        st.h.resize((size_t) n_exp*F);
++        st.hq.resize(n_exp*hq_stride);
++        const ggml_tensor * x = pl.x;
++        for (int e = 0; e < n_exp; ++e) {
++            // the row of x of the slot (one shared row if x has one)
++            const int i11 = st.slot[e] % (int) x->ne[1];
++            tq->from_float((const float *) ((const char *) x->data + i11*x->nb[1]), st.xq.data() + e*xq_stride, D);
++        }
++        team::job j;
++        j.pl = &pl; j.n_exp = n_exp; j.exp = st.exp.data(); j.slot = st.slot.data();
++        j.up_chunk = up_chunk; j.dn_chunk = dn_chunk;
++        j.n_up_items = n_exp*(int) ((F + up_chunk - 1)/up_chunk);
++        j.n_dn_items = n_exp*(int) ((D_out + dn_chunk - 1)/dn_chunk);
++        j.xq = st.xq.data(); j.xq_stride = xq_stride;
++        j.h = st.h.data(); j.hq = st.hq.data(); j.hq_stride = hq_stride;
++        st.tm.run(j);
++    }
++    out->data = saved;
++    return true;
++}
++
++} // namespace moe_serve_fast
+-- 
+2.56.1
+

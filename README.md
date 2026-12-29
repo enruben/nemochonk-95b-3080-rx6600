@@ -10,3 +10,8 @@ Proyecto separado del de Qwen4 (~/llm-bench/qwen4-heretic). Registro de experime
 - start.sh exporta GGML_VK_AMD_PSTATE=peak (sin él la RX corrompe la salida) y arranca tools/memwatch.sh, que para el
   servidor si MemAvailable < 1200 MiB o el swap crece > 1500 MiB.
 - Nada versionable lleva la ruta absoluta del home (hook tools/pre-commit).
+
+## Reproducir
+
+Los cambios al motor están en `patches/` (aplicar sobre llama.cpp `fd36a77`, ver patches/README.md).
+Configuración ganadora en `best-config.json`; registro completo de rondas en PLAN.md.

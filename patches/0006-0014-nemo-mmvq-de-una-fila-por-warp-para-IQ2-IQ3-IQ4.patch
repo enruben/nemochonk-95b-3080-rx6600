@@ -1,0 +1,699 @@
+From 0af0dede55cdef2c67d00934b798af5d396aba04 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Rub=C3=A9n=20Fern=C3=A1ndez?=
+ <129730697+enruben@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 23:30:03 +0100
+Subject: [PATCH 6/7] =?UTF-8?q?0014-nemo:=20mmvq=20de=20una=20fila=20por?=
+ =?UTF-8?q?=20warp=20para=20IQ2/IQ3/IQ4=5FXS=20(GGML=5FCUDA=5FMMVQ=5FROWWA?=
+ =?UTF-8?q?RP=3D4,=20=5FR=3D2;=20apagado):=20expertos=20up=201,88=20->=200?=
+ =?UTF-8?q?,83=20ms=20de=20GPU=20por=20token,=20salida=20id=C3=A9ntica=20b?=
+ =?UTF-8?q?it=20a=20bit;=20knobs=20en=20caliente=20(GGML=5FCUDA=5FKNOBS),?=
+ =?UTF-8?q?=20GGML=5FCUDA=5FHPROF=3D3/4;=20GGML=5FCUDA=5FFUSE=5FHC=20recha?=
+ =?UTF-8?q?zado=20(apagado)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/dsv4-hc.cu       |  60 ++++++++++
+ ggml/src/ggml-cuda/dsv4-hc.cuh      |   5 +
+ ggml/src/ggml-cuda/fusion.cu        |  60 ++++++++++
+ ggml/src/ggml-cuda/ggml-cuda.cu     |  13 +++
+ ggml/src/ggml-cuda/graph.cuh        |   1 +
+ ggml/src/ggml-cuda/internal-ops.cu  | 163 +++++++++++++++++++++++++++-
+ ggml/src/ggml-cuda/internal-ops.cuh |   3 +
+ ggml/src/ggml-cuda/knobs.cuh        |   7 ++
+ ggml/src/ggml-cuda/mmvq.cu          | 136 ++++++++++++++++++++++-
+ tests/test-backend-ops/gemm.cpp     |  14 +++
+ 10 files changed, 459 insertions(+), 3 deletions(-)
+ create mode 100644 ggml/src/ggml-cuda/knobs.cuh
+
+diff --git a/ggml/src/ggml-cuda/dsv4-hc.cu b/ggml/src/ggml-cuda/dsv4-hc.cu
+index 658d2cd..011c292 100644
+--- a/ggml/src/ggml-cuda/dsv4-hc.cu
++++ b/ggml/src/ggml-cuda/dsv4-hc.cu
+@@ -2,6 +2,7 @@
+ #include "common-launch.cuh"
+ #include "convert.cuh"
+ #include "dsv4-hc.cuh"
++#include "common-reduce.cuh"
+ 
+ 
+ static constexpr int DSV4_HC = 4;
+@@ -427,3 +428,62 @@ void ggml_cuda_op_dsv4_hc_post(ggml_backend_cuda_context & ctx, ggml_tensor * ds
+             GGML_ABORT("unsupported type: %s", ggml_type_name(dst->type));
+     }
+ }
++
++
++// GGML_CUDA_FUSE_HC (knob): a NemoChonk hyper-connection junction of one token in one block, the write of a sublayer and the read
++// of the next one: S_new[n, m] = A[n, m] + w[m]*u[n] (m < 3, A = the stream mix computed before), r[n] = sum_k rw[k]*S_new[n, k],
++// out[n] = rms_norm(r)[n]*g[n]. The products and sums are those of the unfused kernels (no contraction where they had none);
++// only the sum of squares of the norm is reduced in another order.
++static constexpr int HC_JUNCTION_BLOCK = 1024;
++static constexpr int HC_JUNCTION_PER   = 4;
++
++static __global__ void __launch_bounds__(HC_JUNCTION_BLOCK, 1) hc_junction_f32(
++        const float * __restrict__ A, const float * __restrict__ w, const float * __restrict__ u, const float * __restrict__ rw,
++        const float * __restrict__ g, float * __restrict__ s_new, float * __restrict__ out, const int N, const float eps) {
++    __shared__ float s_sum[32];
++    const int tid = threadIdx.x;
++    const float w0 = w[0], w1 = w[1], w2 = w[2];
++    const float r0 = rw[0], r1 = rw[1], r2 = rw[2];
++    float r[HC_JUNCTION_PER];
++    float tmp = 0.0f;
++#pragma unroll
++    for (int p = 0; p < HC_JUNCTION_PER; ++p) {
++        const int n = tid + p*HC_JUNCTION_BLOCK;
++        r[p] = 0.0f;
++        if (n < N) {
++            const float un = u[n];
++            const float s0 = __fadd_rn(A[3*n + 0], __fmul_rn(w0, un));
++            const float s1 = __fadd_rn(A[3*n + 1], __fmul_rn(w1, un));
++            const float s2 = __fadd_rn(A[3*n + 2], __fmul_rn(w2, un));
++            s_new[3*n + 0] = s0;
++            s_new[3*n + 1] = s1;
++            s_new[3*n + 2] = s2;
++            float acc = 0.0f;
++            acc = fmaf(r0, s0, acc);
++            acc = fmaf(r1, s1, acc);
++            acc = fmaf(r2, s2, acc);
++            r[p] = acc;
++            tmp += acc*acc;
++        }
++    }
++    tmp = block_reduce<block_reduce_method::SUM, HC_JUNCTION_BLOCK>(tmp, s_sum);
++    const float mean  = tmp / N;
++    const float scale = rsqrtf(mean + eps);
++#pragma unroll
++    for (int p = 0; p < HC_JUNCTION_PER; ++p) {
++        const int n = tid + p*HC_JUNCTION_BLOCK;
++        if (n < N) {
++            out[n] = __fmul_rn(__fmul_rn(scale, r[p]), g[n]);
++        }
++    }
++}
++
++bool ggml_cuda_hc_junction_supported(int64_t N) {
++    return N > 0 && N <= HC_JUNCTION_BLOCK*HC_JUNCTION_PER;
++}
++
++void ggml_cuda_hc_junction(ggml_backend_cuda_context & ctx, const float * A, const float * w, const float * u, const float * rw,
++        const float * g, float * s_new, float * out, int N, float eps) {
++    hc_junction_f32<<<1, HC_JUNCTION_BLOCK, 0, ctx.stream()>>>(A, w, u, rw, g, s_new, out, N, eps);
++    CUDA_CHECK(cudaGetLastError());
++}
+diff --git a/ggml/src/ggml-cuda/dsv4-hc.cuh b/ggml/src/ggml-cuda/dsv4-hc.cuh
+index 330f10b..2ffa36a 100644
+--- a/ggml/src/ggml-cuda/dsv4-hc.cuh
++++ b/ggml/src/ggml-cuda/dsv4-hc.cuh
+@@ -10,3 +10,8 @@ void ggml_cuda_op_dsv4_hc_post(ggml_backend_cuda_context & ctx, ggml_tensor * ds
+ // fused MUL(x, scale_in) -> ADD(base) -> SIGMOID -> SCALE, dst is the SCALE node
+ void ggml_cuda_op_dsv4_hc_weights(ggml_backend_cuda_context & ctx, const ggml_tensor * x, const ggml_tensor * scale_in,
+         const ggml_tensor * base, ggml_tensor * dst);
++
++// GGML_CUDA_FUSE_HC: the NemoChonk hyper-connection junction of one token (see dsv4-hc.cu)
++bool ggml_cuda_hc_junction_supported(int64_t N);
++void ggml_cuda_hc_junction(ggml_backend_cuda_context & ctx, const float * A, const float * w, const float * u, const float * rw,
++        const float * g, float * s_new, float * out, int N, float eps);
+diff --git a/ggml/src/ggml-cuda/fusion.cu b/ggml/src/ggml-cuda/fusion.cu
+index 5d131a0..23978fe 100644
+--- a/ggml/src/ggml-cuda/fusion.cu
++++ b/ggml/src/ggml-cuda/fusion.cu
+@@ -1,6 +1,7 @@
+ #include "common-arch.cuh"
+ #include "common-context.cuh"
+ #include "fusion.cuh"
++#include "knobs.cuh"
+ #include "graph.cuh"
+ #include "binbcast.cuh"
+ #include "dsv4-hc.cuh"
+@@ -2173,7 +2174,66 @@ static int ggml_cuda_try_fuse_mul_mat_vec_q_group(ggml_backend_cuda_context * cu
+ }
+ 
+ // try and fuse nodes and return the number of nodes to skip
++// GGML_CUDA_FUSE_HC=1 (knob): NemoChonk hyper-connection junction of one token, the write of a sublayer and the read of the next:
++// MUL_MAT(write w [1, 3], u [1, N]) -> ADD(mix, .) -> MUL_MAT(read rw [3, 1], .) -> RESHAPE/VIEW -> RMS_NORM -> MUL(g)
++static int ggml_cuda_try_fuse_hc_junction(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
++    static const bool env_set = getenv("GGML_CUDA_KNOBS") != nullptr || getenv("GGML_CUDA_FUSE_HC") != nullptr;
++    if (!env_set || !ggml_cuda_knob("GGML_CUDA_FUSE_HC", 0)) {
++        return 0;
++    }
++    if (i + 6 > cgraph->n_nodes) {
++        return 0;
++    }
++    ggml_tensor ** nd = cgraph->nodes + i;
++    const ggml_tensor * wm = nd[0];
++    if (wm->op != GGML_OP_MUL_MAT || wm->src[0]->ne[0] != 1 || wm->src[0]->ne[1] != 3 || wm->ne[0] != 3) {
++        return 0;
++    }
++    const ggml_op view_op = nd[3]->op;
++    if (view_op != GGML_OP_RESHAPE && view_op != GGML_OP_VIEW) {
++        return 0;
++    }
++    const ggml_op ops[6] = { GGML_OP_MUL_MAT, GGML_OP_ADD, GGML_OP_MUL_MAT, view_op, GGML_OP_RMS_NORM, GGML_OP_MUL };
++    const int outputs[2] = { i + 1, i + 5 };
++    if (!ggml_can_fuse_subgraph(cgraph, i, 6, ops, outputs, 2)) {
++        return 0;
++    }
++    const ggml_tensor * add = nd[1];
++    const ggml_tensor * rd  = nd[2];
++    const ggml_tensor * rs  = nd[3];
++    const ggml_tensor * nrm = nd[4];
++    const ggml_tensor * mul = nd[5];
++    const ggml_tensor * A   = add->src[0] == wm ? add->src[1] : add->src[0];
++    const ggml_tensor * w   = wm->src[0];
++    const ggml_tensor * u   = wm->src[1];
++    const ggml_tensor * rw  = rd->src[0];
++    const ggml_tensor * g   = mul->src[1];
++    const int64_t N = wm->ne[1];
++    if ((add->src[0] != wm && add->src[1] != wm) || rd->src[1] != add || rs->view_src != rd || rs->view_offs != 0 ||
++            nrm->src[0] != rs || mul->src[0] != nrm || !ggml_cuda_hc_junction_supported(N)) {
++        return 0;
++    }
++    for (const ggml_tensor * t : { wm, add, rd, nrm, mul, A, w, u, rw, g }) {
++        if (t->type != GGML_TYPE_F32 || !ggml_is_contiguous(t)) {
++            return 0;
++        }
++    }
++    if (ggml_nelements(w) != 3 || ggml_nelements(u) != N || ggml_nelements(rw) != 3 || rw->ne[0] != 3 ||
++            !ggml_are_same_shape(A, add) || add->ne[0] != 3 || add->ne[1] != N || ggml_nelements(add) != 3*N ||
++            nrm->ne[0] != N || ggml_nrows(nrm) != 1 || ggml_nelements(g) != N || !ggml_are_same_shape(mul, nrm)) {
++        return 0;
++    }
++    float eps;
++    memcpy(&eps, nrm->op_params, sizeof(float));
++    ggml_cuda_hc_junction(*cuda_ctx, (const float *) A->data, (const float *) w->data, (const float *) u->data,
++        (const float *) rw->data, (const float *) g->data, (float *) add->data, (float *) mul->data, (int) N, eps);
++    return 5;
++}
++
+ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
++    if (int n = ggml_cuda_try_fuse_hc_junction(cuda_ctx, cgraph, i)) {
++        return n;
++    }
+     if (int n = ggml_cuda_try_fuse_inkling2(cuda_ctx, cgraph, i)) {
+         return n;
+     }
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 2f860a0..905059f 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -34,6 +34,7 @@
+ #include "ggml-cuda/getrows.cuh"
+ #include "ggml-cuda/im2col.cuh"
+ #include "ggml-cuda/internal-ops.cuh"
++#include "ggml-cuda/knobs.cuh"
+ #include "ggml-cuda/mm.cuh"
+ #include "ggml-cuda/mmvf.cuh"
+ #include "ggml-cuda/norm.cuh"
+@@ -2807,7 +2808,9 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+ 
+             if (ggml_cuda_hprof_on()) {
+                 ggml_cuda_hprof_stamp(*cuda_ctx, GGML_CUDA_HPROF_START);
++                if (ggml_cuda_hprof_level() >= 3) ggml_cuda_hprof_cal(*cuda_ctx);
+             }
++            const bool hprof_nodes = ggml_cuda_hprof_level() >= 3;
+             // GGML_CUDA_HPROF=2: a stamp after each layer output (l_out-N), and the launches of each layer (see ggml_cuda_hprof_collect)
+             const bool hprof_layers = ggml_cuda_hprof_level() >= 2;
+             int hprof_checked = -1, hprof_launches = 0;
+@@ -2889,6 +2892,7 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+                             nodes_to_skip + 1, ggml_op_name(node->op), node->name,
+                             ggml_op_name(cgraph->nodes[last_fused]->op), cgraph->nodes[last_fused]->name);
+ #endif
++                    if (hprof_nodes && !is_concurrent_event_active) ggml_cuda_hprof_node(*cuda_ctx, cgraph, i, i + nodes_to_skip);
+                     i += nodes_to_skip;
+                     continue;
+                 }
+@@ -2914,6 +2918,7 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+                     GGML_LOG_ERROR("%s: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
+                 }
+                 GGML_ASSERT(ok);
++                if (hprof_nodes && !is_concurrent_event_active) ggml_cuda_hprof_node(*cuda_ctx, cgraph, i, i);
+ 
+                 if (!is_concurrent_event_active) {
+                     try_launch_concurrent_event(node);
+@@ -2991,6 +2996,14 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+     ggml_cuda_graph_set_enabled(cuda_ctx, graph_key);
+ 
+     ggml_cuda_graph * graph = cuda_ctx->cuda_graph(graph_key);
++    {
++        // the knobs changed: run the graph directly once, then capture it again
++        const int kgen = ggml_cuda_knobs_poll();
++        if (kgen != graph->knobs_gen) {
++            graph->knobs_gen = kgen;
++            graph->warmup_complete = false;
++        }
++    }
+     if (graph->is_enabled()) {
+         // graph->uid is set only for a compatible graph (see ggml_cuda_graph_update_required), so a reused graph needs no new check
+         const bool graph_reused     = cgraph->uid != 0 && cgraph->uid == graph->uid;
+diff --git a/ggml/src/ggml-cuda/graph.cuh b/ggml/src/ggml-cuda/graph.cuh
+index 9ef1a3f..87c88ae 100644
+--- a/ggml/src/ggml-cuda/graph.cuh
++++ b/ggml/src/ggml-cuda/graph.cuh
+@@ -52,6 +52,7 @@ struct ggml_cuda_graph {
+     std::vector<cudaGraphNode_t> nodes;
+     bool disable_due_to_gpu_arch = false;
+     bool warmup_complete = false;
++    int knobs_gen = 0; // generation of ggml_cuda_knobs the graph was captured with
+     uint64_t uid = 0;
+     int64_t last_used_time = 0;
+     struct node_properties {
+diff --git a/ggml/src/ggml-cuda/internal-ops.cu b/ggml/src/ggml-cuda/internal-ops.cu
+index d6fa171..13a6c49 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cu
++++ b/ggml/src/ggml-cuda/internal-ops.cu
+@@ -1,3 +1,7 @@
++#include <map>
++#include <algorithm>
++#include <vector>
++#include <string>
+ #include "common-context.cuh"
+ #include "common-launch.cuh"
+ #include "internal-ops.cuh"
+@@ -17,7 +21,7 @@
+ #endif
+ 
+ // GGML_CUDA_HPROF=1 (profiling only): GPU stamps at the joins of host calls and copies, host times of the host calls
+-#define CUDA_HPROF_SLOTS 2048
++#define CUDA_HPROF_SLOTS 8192
+ static int64_t hprof_now_ns() {
+     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+ }
+@@ -33,13 +37,71 @@ bool ggml_cuda_hprof_on() {
+     static const bool on = getenv("GGML_CUDA_HPROF") != nullptr;
+     return on;
+ }
++int ggml_cuda_knob(const char * name, int def);
+ int ggml_cuda_hprof_level() {
+     static const int level = getenv("GGML_CUDA_HPROF") != nullptr ? std::max(1, atoi(getenv("GGML_CUDA_HPROF"))) : 0;
+-    return level;
++    // the knob GGML_CUDA_HPROF_LEVEL changes the level of a server started with GGML_CUDA_HPROF
++    return level > 0 ? std::max(1, ggml_cuda_knob("GGML_CUDA_HPROF_LEVEL", level)) : 0;
+ }
+ #define CUDA_HPROF_LAYER 100 // kinds from it: end of layer kind - CUDA_HPROF_LAYER
+ #define CUDA_HPROF_MAX_LAYERS 256
+ static int hprof_launches[CUDA_HPROF_MAX_LAYERS];
++#define CUDA_HPROF_NODE 7  // GGML_CUDA_HPROF=3: a stamp after each launched node (or fused group), key per slot set at capture
++#define CUDA_HPROF_CAL  8  // GGML_CUDA_HPROF=3: a second stamp right after START, its delta is the cost of one stamp
++static std::string hprof_node_key[CUDA_HPROF_SLOTS];
++
++// hot-switchable experiment knobs (see knobs.cuh)
++#include <mutex>
++#include <unordered_map>
++#include <sys/stat.h>
++static std::mutex knobs_mutex;
++static std::unordered_map<std::string, int> knobs_vals;
++static std::atomic<int> knobs_gen{0};
++static int64_t knobs_mtime = -1;
++
++int ggml_cuda_knobs_poll() {
++    static const char * path = getenv("GGML_CUDA_KNOBS");
++    if (path == nullptr) {
++        return 0;
++    }
++    struct stat st;
++    const int64_t mt = stat(path, &st) == 0 ? (int64_t) st.st_mtim.tv_sec*1000000000 + st.st_mtim.tv_nsec : 0;
++    std::lock_guard<std::mutex> lock(knobs_mutex);
++    if (mt != knobs_mtime) {
++        knobs_mtime = mt;
++        std::unordered_map<std::string, int> vals;
++        if (FILE * f = fopen(path, "r")) {
++            char line[256];
++            while (fgets(line, sizeof(line), f)) {
++                char * eq = strchr(line, '=');
++                if (eq == nullptr || line[0] == '#') continue;
++                *eq = 0;
++                vals[line] = atoi(eq + 1);
++            }
++            fclose(f);
++        }
++        if (vals != knobs_vals) {
++            knobs_vals = vals;
++            knobs_gen++;
++            std::string d;
++            for (auto & [k, v] : vals) d += " " + k + "=" + std::to_string(v);
++            fprintf(stderr, "ggml_cuda_knobs: generation %d:%s\n", knobs_gen.load(), d.c_str());
++        }
++    }
++    return knobs_gen.load();
++}
++
++int ggml_cuda_knob(const char * name, int def) {
++    {
++        std::lock_guard<std::mutex> lock(knobs_mutex);
++        auto it = knobs_vals.find(name);
++        if (it != knobs_vals.end()) {
++            return it->second;
++        }
++    }
++    const char * e = getenv(name);
++    return e != nullptr ? atoi(e) : def;
++}
+ 
+ #define CUDA_SAXPY_BLOCK_SIZE 256
+ 
+@@ -1226,6 +1288,63 @@ void ggml_cuda_hprof_layer(ggml_backend_cuda_context & ctx, int il, int launches
+     as.hprof_n++;
+ }
+ 
++static std::string hprof_strip(const char * name) {
++    // "blk.12.attn_q.weight" -> "attn_q.weight", "attn_norm-12" -> "attn_norm"
++    std::string n = name;
++    if (n.rfind("blk.", 0) == 0) {
++        const size_t d = n.find('.', 4);
++        if (d != std::string::npos) n = n.substr(d + 1);
++    }
++    const size_t dash = n.rfind('-');
++    if (dash != std::string::npos && dash + 1 < n.size() && n.find_first_not_of("0123456789", dash + 1) == std::string::npos) {
++        n = n.substr(0, dash);
++    }
++    return n;
++}
++
++void ggml_cuda_hprof_node(ggml_backend_cuda_context & ctx, const ggml_cgraph * cgraph, int i0, int i1) {
++    ggml_cuda_internal_async & as = *ctx.internal_async;
++    if (as.hprof == nullptr || as.hprof_n >= CUDA_HPROF_SLOTS) {
++        return;
++    }
++    std::string key;
++    for (int j = i0; j <= i1; ++j) {
++        const ggml_tensor * t = cgraph->nodes[j];
++        if (ggml_op_is_empty(t->op)) continue;
++        if (!key.empty()) key += "+";
++        key += t->op == GGML_OP_UNARY ? ggml_unary_op_name(ggml_get_unary_op(t)) : ggml_op_name(t->op);
++        if ((t->op == GGML_OP_MUL_MAT || t->op == GGML_OP_MUL_MAT_ID || t->op == GGML_OP_GET_ROWS) && t->src[0]) {
++            key += "(" + hprof_strip(t->src[0]->name) + ":" + ggml_type_name(t->src[0]->type) + ")";
++        } else if (j == i0) {
++            key += "[" + hprof_strip(t->name) + "]";
++        }
++    }
++    hprof_node_key[as.hprof_n] = key;
++    if (ggml_cuda_hprof_level() >= 4) {
++        // the launch sequence with the sources of each node (first node of the group), once per capture
++        const ggml_tensor * t = cgraph->nodes[i0];
++        fprintf(stderr, "hprof_seq: %d %s <- %s, %s\n", as.hprof_n, key.c_str(),
++            t->src[0] ? t->src[0]->name : "-", t->src[1] ? t->src[1]->name : "-");
++    }
++    unsigned long long * dev = nullptr;
++    CUDA_CHECK(cudaHostGetDevicePointer((void **) &dev, as.hprof, 0));
++    hprof_layer_k<<<1, 1, 0, ctx.stream()>>>(dev + 2*as.hprof_n, CUDA_HPROF_NODE);
++    CUDA_CHECK(cudaGetLastError());
++    as.hprof_n++;
++}
++
++void ggml_cuda_hprof_cal(ggml_backend_cuda_context & ctx) {
++    ggml_cuda_internal_async & as = *ctx.internal_async;
++    if (as.hprof == nullptr || as.hprof_n >= CUDA_HPROF_SLOTS) {
++        return;
++    }
++    unsigned long long * dev = nullptr;
++    CUDA_CHECK(cudaHostGetDevicePointer((void **) &dev, as.hprof, 0));
++    hprof_layer_k<<<1, 1, 0, ctx.stream()>>>(dev + 2*as.hprof_n, CUDA_HPROF_CAL);
++    CUDA_CHECK(cudaGetLastError());
++    as.hprof_n++;
++}
++
+ void ggml_cuda_hprof_host(int64_t us, bool captured) {
+     hprof_h.n_host++;
+     hprof_h.us_host += us;
+@@ -1250,8 +1369,25 @@ void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx) {
+     int64_t g_ns[CUDA_HPROF_MAX_LAYERS] = {}, g_call[CUDA_HPROF_MAX_LAYERS] = {};
+     int64_t call_pending = 0;
+     bool has_layers = false;
++    static std::map<std::string, std::pair<int64_t, int64_t>> n_acc; // GGML_CUDA_HPROF=3: key -> (ns, count), graphs with host calls
++    static int64_t n_cal = 0, n_graphs3 = 0;
++    std::vector<std::pair<int, int64_t>> g_nodes; // slot, delta
++    int64_t g_cal = 0;
++    unsigned long long t_prev = 0;
+     for (int i = 0; i < CUDA_HPROF_SLOTS && p[2*i] != 0; ++i) {
+         const unsigned long long k = p[2*i], t = p[2*i + 1];
++        const unsigned long long tp = t_prev;
++        t_prev = t;
++        if (k == CUDA_HPROF_NODE) {
++            if (tp) g_nodes.push_back({i, (int64_t) (t - tp)});
++            p[2*i] = 0;
++            continue;
++        }
++        if (k == CUDA_HPROF_CAL) {
++            if (tp) g_cal = t - tp;
++            p[2*i] = 0;
++            continue;
++        }
+         if (k >= CUDA_HPROF_LAYER && k < CUDA_HPROF_LAYER + CUDA_HPROF_MAX_LAYERS) {
+             const int il = (int) (k - CUDA_HPROF_LAYER);
+             g_ns[il] += t - (t_layer ? t_layer : t_start);
+@@ -1294,6 +1430,29 @@ void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx) {
+         return; // only the graphs with host calls are counted
+     }
+     a.n++;
++    if (!g_nodes.empty()) {
++        for (auto & [slot, d] : g_nodes) {
++            auto & e = n_acc[hprof_node_key[slot]];
++            e.first += d; e.second++;
++        }
++        n_cal += g_cal; n_graphs3++;
++        if (a.n == 128) {
++            std::vector<std::pair<std::string, std::pair<int64_t, int64_t>>> v(n_acc.begin(), n_acc.end());
++            std::sort(v.begin(), v.end(), [](auto & x, auto & y) { return x.second.first > y.second.first; });
++            const double ng = n_graphs3, cal = n_cal/ng;
++            int64_t tot = 0, cnt = 0;
++            for (auto & e : v) { tot += e.second.first; cnt += e.second.second; }
++            fprintf(stderr, "hprof_nodes: %lld graphs, stamp cost %.2f us, nodes/graph %.1f, sum of deltas %.3f ms/graph (net of stamps %.3f)\n",
++                (long long) n_graphs3, cal/1e3, cnt/ng, tot/ng/1e6, (tot - cal*cnt)/ng/1e6);
++            for (auto & e : v) {
++                const double c = e.second.second/ng;
++                fprintf(stderr, "hprof_node: %8.4f ms %6.1f n %7.2f us/each %7.2f net | %s\n",
++                    e.second.first/ng/1e6, c, e.second.first/(double) e.second.second/1e3,
++                    (e.second.first/(double) e.second.second - cal)/1e3, e.first.c_str());
++            }
++            n_acc.clear(); n_cal = 0; n_graphs3 = 0;
++        }
++    }
+     if (has_layers) {
+         for (int il = 0; il < CUDA_HPROF_MAX_LAYERS; ++il) {
+             l_ns[il] += g_ns[il];
+diff --git a/ggml/src/ggml-cuda/internal-ops.cuh b/ggml/src/ggml-cuda/internal-ops.cuh
+index b7e4617..1758c1a 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cuh
++++ b/ggml/src/ggml-cuda/internal-ops.cuh
+@@ -67,6 +67,9 @@ int  ggml_cuda_hprof_level();
+ // GGML_CUDA_HPROF=2: stamp the end of layer il, launches = kernels queued for it since the previous stamp (when the graph was captured)
+ void ggml_cuda_hprof_layer(ggml_backend_cuda_context & ctx, int il, int launches);
+ void ggml_cuda_hprof_stamp(ggml_backend_cuda_context & ctx, int kind);
++// GGML_CUDA_HPROF=3: a stamp after nodes i0..i1 (one launch or fused group), and a calibration stamp after START
++void ggml_cuda_hprof_node(ggml_backend_cuda_context & ctx, const ggml_cgraph * cgraph, int i0, int i1);
++void ggml_cuda_hprof_cal(ggml_backend_cuda_context & ctx);
+ // after the stream was synchronized: read and clear the stamps, accumulate and print every 128 graphs with host calls
+ void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx);
+ // host time of a graph_compute call (queueing or capturing), and whether it captured
+diff --git a/ggml/src/ggml-cuda/knobs.cuh b/ggml/src/ggml-cuda/knobs.cuh
+new file mode 100644
+index 0000000..4e156c5
+--- /dev/null
++++ b/ggml/src/ggml-cuda/knobs.cuh
+@@ -0,0 +1,7 @@
++#pragma once
++// Hot-switchable experiment knobs: GGML_CUDA_KNOBS=FILE with NAME=VALUE lines, reread when its mtime changes (polled at
++// each graph_compute); a knob that the file does not set reads the environment variable NAME, else the default.
++// A change of the file recaptures the CUDA graphs, so the decisions made on the host while capturing are made again.
++int ggml_cuda_knob(const char * name, int def);
++// returns the generation of the knobs, it grows with each change
++int ggml_cuda_knobs_poll();
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+index 1c40c7e..0da8ff7 100644
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -5,6 +5,7 @@
+ #include "common-fastdiv.cuh"
+ #include "common-math.cuh"
+ #include "mmvq.cuh"
++#include "knobs.cuh"
+ #include "convert.cuh"
+ #include "quantize.cuh"
+ #include "fusion.cuh"
+@@ -1399,7 +1400,9 @@ static std::pair<bool, bool> mmvq_flags_ncols_dst_1(const int cc, const mmvq_par
+         const bool is_nvidia_pascal_older = GGML_CUDA_CC_IS_NVIDIA(cc) && cc < GGML_CUDA_CC_VOLTA;
+ 
+         if (is_nvidia_turing_plus) {
+-            if (std::find(iq_slow_turing.begin(), iq_slow_turing.end(), type) != iq_slow_turing.end()) {
++            // GGML_CUDA_MMVQ_SMALLK_IQ3=1 (knob): the small-K path for IQ3_XXS/IQ3_S too (e.g. the MoE up experts, K = 768)
++            if (std::find(iq_slow_turing.begin(), iq_slow_turing.end(), type) != iq_slow_turing.end() &&
++                    !ggml_cuda_knob("GGML_CUDA_MMVQ_SMALLK_IQ3", 0)) {
+                 use = false;
+             }
+         } else if (std::find(iq_slow_other.begin(), iq_slow_other.end(), type) != iq_slow_other.end() ||
+@@ -1437,6 +1440,106 @@ static std::pair<bool, bool> mmvq_flags_ncols_dst_1(const int cc, const mmvq_par
+     return {small_k, !small_k && should_halve_iters()};
+ }
+ 
++// GGML_CUDA_MMVQ_ROWWARP=N (knob, 0 = off; N = warps per block, 4 or 8): ncols_dst == 1 without fusion, when one warp covers K in one
++// pass (e.g. the NemoChonk MoE up experts, K = 768 = 3 super-blocks): one row per warp instead of one row per block, where most
++// threads of the default kernel have no K block to read. Lane l holds the partial sum that thread l of the default kernel holds
++// (its other threads hold zeros), and the warp reduction is the same, so the result is the same bit for bit.
++// GGML_CUDA_MMVQ_ROWWARP_R (1, 2, 4): rows per warp. GGML_CUDA_MMVQ_ROWWARP_PASSES=P (default 1): also K up to P warp passes, as long
++// as the default kernel covers K in one iteration of its warps (pass p = warp p, added in the same order: still the same result).
++template <ggml_type type>
++static constexpr __host__ __device__ int mmvq_rowwarp_max_blocks(int warp_size) {
++    return warp_size * get_vdr_mmvq(type) / ggml_cuda_type_traits<type>::qi;
++}
++
++template <ggml_type type, int nwarps, int rows_per_warp>
++__launch_bounds__(nwarps*ggml_cuda_get_physical_warp_size(), 1)
++static __global__ void mul_mat_vec_q_rowwarp(
++        const void * vx_ptr, const void * vy_ptr, const int32_t * ids_ptr, void * dst_ptr,
++        const ggml_type type_dst, const uint32_t ncols_x, const uint32_t nrows_dst, const uint3 nchannels_y, const uint32_t stride_row_x,
++        const uint3 channel_ratio, const uint32_t stride_channel_x, const uint32_t stride_channel_y, const uint32_t stride_channel_dst,
++        const uint3 sample_ratio, const uint32_t stride_sample_x, const uint32_t stride_sample_y, const uint32_t stride_sample_dst) {
++    const void    * GGML_CUDA_RESTRICT vx  = vx_ptr;
++    const void    * GGML_CUDA_RESTRICT vy  = vy_ptr;
++    const int32_t * GGML_CUDA_RESTRICT ids = ids_ptr;
++
++    constexpr int qk  = ggml_cuda_type_traits<type>::qk;
++    constexpr int qi  = ggml_cuda_type_traits<type>::qi;
++    constexpr int vdr = get_vdr_mmvq(type);
++    constexpr int warp_size = ggml_cuda_get_physical_warp_size();
++    constexpr vec_dot_q_cuda_t vec_dot_q_cuda = get_vec_dot_q_cuda(type);
++
++    // rows_per_warp consecutive rows per warp: their loads are in flight together
++    const uint32_t row0        = (blockIdx.x*nwarps + threadIdx.y)*rows_per_warp;
++    const uint32_t channel_dst = blockIdx.y;
++    const uint32_t sample_dst  = blockIdx.z;
++
++    ggml_cuda_pdl_sync();
++    if (row0 >= nrows_dst) {
++        return;
++    }
++    const int64_t i_dst0 = int64_t(sample_dst)*stride_sample_dst + int64_t(channel_dst)*stride_channel_dst + row0;
++    const auto store = [&](const int i, const float v) {
++        if (row0 + i < nrows_dst) {
++            if (type_dst == GGML_TYPE_F32) {
++                ((float *) dst_ptr)[i_dst0 + i] = v;
++            } else {
++                ((nv_bfloat16 *) dst_ptr)[i_dst0 + i] = ggml_cuda_cast<nv_bfloat16>(v);
++            }
++        }
++    };
++    uint32_t channel_x;
++    uint32_t channel_y;
++    if (ids) {
++        const int32_t id = ids[channel_dst];
++        if (id < 0) {
++            // a negative id skips the expert, its rows of the result are zero
++            if (threadIdx.x < rows_per_warp) {
++                store(threadIdx.x, 0.0f);
++            }
++            return;
++        }
++        channel_x = id;
++        channel_y = fastmodulo(channel_dst, nchannels_y);
++    } else {
++        channel_x = fastdiv(channel_dst, channel_ratio);
++        channel_y = channel_dst;
++    }
++    const uint32_t sample_x = fastdiv(sample_dst, sample_ratio);
++
++    const block_q8_1 * y = ((const block_q8_1 *) vy) + sample_dst*stride_sample_y + channel_y*stride_channel_y;
++    const int kbx_offset = sample_x*stride_sample_x + channel_x*stride_channel_x + row0*stride_row_x;
++
++    // pass p reads the K blocks that warp p of the default kernel reads, in the same lanes, and adds them in warp order
++    float tmp[rows_per_warp];
++#pragma unroll
++    for (int i = 0; i < rows_per_warp; ++i) {
++        tmp[i] = 0.0f;
++    }
++    const int nblocks = ncols_x / qk;
++    constexpr int blocks_per_pass = warp_size*vdr/qi;
++    for (int kb0 = 0; kb0 < nblocks; kb0 += blocks_per_pass) {
++        const int kbx = kb0 + threadIdx.x / (qi/vdr);
++        if (kbx < nblocks) {
++#pragma unroll
++            for (int i = 0; i < rows_per_warp; ++i) {
++                // the last rows of the matrix are clamped (read again, not written)
++                const int ri = row0 + i < nrows_dst ? i : 0;
++                tmp[i] += vec_dot_q_cuda(vx, &y[kbx * (qk/QK8_1)], kbx_offset + ri*stride_row_x + kbx, vdr * (threadIdx.x % (qi/vdr)));
++            }
++        }
++    }
++#pragma unroll
++    for (int i = 0; i < rows_per_warp; ++i) {
++        tmp[i] = warp_reduce_sum<warp_size, true>(tmp[i]);
++    }
++    if (threadIdx.x == 0) {
++#pragma unroll
++        for (int i = 0; i < rows_per_warp; ++i) {
++            store(i, tmp[i]);
++        }
++    }
++}
++
+ template <ggml_type type>
+ static void mul_mat_vec_q_switch_ncols_dst(
+         const void * vx, const void * vy, const int32_t * ids, const ggml_cuda_mm_fusion_args_device fusion, void * dst,
+@@ -1474,6 +1577,37 @@ static void mul_mat_vec_q_switch_ncols_dst(
+     const bool has_fusion = mmvq_has_fusion(fusion);
+     GGML_ASSERT((ncols_dst == 1 || !has_fusion) && "fusion only supported for ncols_dst=1");
+ 
++    // the row-warp kernel is compiled for the 256-wide IQ types only (the MoE experts of NemoChonk)
++    constexpr bool rowwarp_type = type == GGML_TYPE_IQ2_XXS || type == GGML_TYPE_IQ2_XS || type == GGML_TYPE_IQ2_S ||
++        type == GGML_TYPE_IQ3_XXS || type == GGML_TYPE_IQ3_S || type == GGML_TYPE_IQ4_XS;
++    if constexpr (rowwarp_type) if (ncols_dst == 1 && !has_fusion && warp_size == 32 && ncols_x / ggml_blck_size(type) <= mmvq_rowwarp_max_blocks<type>(32) *
++                std::min(calc_nwarps(type, 1, table_id), ggml_cuda_knob("GGML_CUDA_MMVQ_ROWWARP_PASSES", 1)) &&
++            (type_dst == GGML_TYPE_F32 || type_dst == GGML_TYPE_BF16) && (GGML_CUDA_CC_IS_NVIDIA(cc))) {
++        const int rw = ggml_cuda_knob("GGML_CUDA_MMVQ_ROWWARP", 0);
++        if (rw == 4 || rw == 8) {
++            const int rpw = ggml_cuda_knob("GGML_CUDA_MMVQ_ROWWARP_R", 1); // rows per warp: 1, 2 or 4
++            const int rpb = rw * (rpw == 2 || rpw == 4 ? rpw : 1);
++            const dim3 block_nums((nrows_x + rpb - 1) / rpb, nchannels_dst, nsamples_dst);
++            const dim3 block_dims(32, rw);
++            const ggml_cuda_kernel_launch_params launch_params(block_nums, block_dims, 0, stream);
++            const auto launch_rw = [&](auto kernel) {
++                ggml_cuda_kernel_launch(kernel, launch_params, vx, vy, ids, dst, type_dst, ncols_x, nrows_dst, nchannels_y_fd, stride_row_x,
++                    channel_ratio_fd, stride_channel_x, stride_channel_y, stride_channel_dst,
++                    sample_ratio_fd, stride_sample_x, stride_sample_y, stride_sample_dst);
++            };
++            if (rw == 4) {
++                if (rpw == 2)      launch_rw(mul_mat_vec_q_rowwarp<type, 4, 2>);
++                else if (rpw == 4) launch_rw(mul_mat_vec_q_rowwarp<type, 4, 4>);
++                else               launch_rw(mul_mat_vec_q_rowwarp<type, 4, 1>);
++            } else {
++                if (rpw == 2)      launch_rw(mul_mat_vec_q_rowwarp<type, 8, 2>);
++                else if (rpw == 4) launch_rw(mul_mat_vec_q_rowwarp<type, 8, 4>);
++                else               launch_rw(mul_mat_vec_q_rowwarp<type, 8, 1>);
++            }
++            return;
++        }
++    }
++
+     // Avoid compiling a second GB10 kernel for types whose block width does not change.
+     static constexpr bool can_halve_iters =
+         calc_nwarps(type, 1, MMVQ_PARAMETERS_GB10, false, true) != calc_nwarps(type, 1, MMVQ_PARAMETERS_GB10);
+diff --git a/tests/test-backend-ops/gemm.cpp b/tests/test-backend-ops/gemm.cpp
+index 1ba6f32..4795860 100644
+--- a/tests/test-backend-ops/gemm.cpp
++++ b/tests/test-backend-ops/gemm.cpp
+@@ -2169,6 +2169,20 @@ void add_perf_cases_gemm(std::vector<std::unique_ptr<test_case>> & test_cases) {
+     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F32, GGML_TYPE_F32, 3, 3072*512, 3, {1, 1}, {1, 1}));
+     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F32, GGML_TYPE_F32, 3, 3072*512, 1, {1, 1}, {1, 1}));
+ 
++    // NemoChonk decode: latent experts up [768 -> 4096] and down [4096 -> 768], 512 experts, 10 used; dense SSM/MoE matvecs
++    for (ggml_type t : {GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS}) {
++        test_cases.emplace_back(new test_mul_mat_id(t, GGML_TYPE_F32, 512, 10, false, 4096, 1, 768));
++        test_cases.emplace_back(new test_mul_mat_id(t, GGML_TYPE_F32, 512, 10, false, 768, 1, 4096));
++    }
++    for (ggml_type t : {GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ2_XS, GGML_TYPE_IQ4_XS}) {
++        test_cases.emplace_back(new test_mul_mat(t, GGML_TYPE_F32, 9216, 1, 3072, {1, 1}, {1, 1})); // attn_k (SSM)
++        test_cases.emplace_back(new test_mul_mat(t, GGML_TYPE_F32, 4096, 1, 3072, {1, 1}, {1, 1})); // ffn_up_shexp
++        test_cases.emplace_back(new test_mul_mat(t, GGML_TYPE_F32, 3072, 1, 4096, {1, 1}, {1, 1})); // ffn_down_shexp
++        test_cases.emplace_back(new test_mul_mat(t, GGML_TYPE_F32, 3072, 1, 1536, {1, 1}, {1, 1})); // attn_output (SSM)
++    }
++    test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F32, GGML_TYPE_F32, 512, 1, 3072, {1, 1}, {1, 1})); // router
++    test_cases.emplace_back(new test_mul_mat(GGML_TYPE_Q8_0, GGML_TYPE_F32, 768, 1, 3072, {1, 1}, {1, 1})); // latent down
++
+     // MoE expert projections at decode sizes, 256 experts, 8 used: gate/up [2048 -> 512] and down [512 -> 2048]
+     for (int n : {1, 2, 4, 8}) {
+         for (ggml_type t : {GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K, GGML_TYPE_IQ4_XS}) {
+-- 
+2.56.1
+

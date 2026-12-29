@@ -1,0 +1,453 @@
+From aa978fad9ec274fd1c1057372d3c084c46cfb4e9 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Rub=C3=A9n=20Fern=C3=A1ndez?=
+ <129730697+enruben@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 21:20:17 +0100
+Subject: [PATCH 5/7] =?UTF-8?q?0013-nemo:=20instrumentaci=C3=B3n=20apagada?=
+ =?UTF-8?q?:=20LLAMA=5FMOE=5FCACHE=5FSTATS,=20LLAMA=5FTOKEN=5FPROF,=20GGML?=
+ =?UTF-8?q?=5FCUDA=5FHPROF=3D2=20(span,=20esperas=20y=20lanzamientos=20por?=
+ =?UTF-8?q?=20capa)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ ggml/src/ggml-cuda/ggml-cuda.cu     |  14 +++
+ ggml/src/ggml-cuda/internal-ops.cu  |  71 ++++++++++++++-
+ ggml/src/ggml-cuda/internal-ops.cuh |   3 +
+ src/llama-context.cpp               |  50 +++++++++++
+ src/llama-moe-cache.cpp             | 131 +++++++++++++++++++++++++++-
+ 5 files changed, 265 insertions(+), 4 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 750f2a6..2f860a0 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -2808,8 +2808,22 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+             if (ggml_cuda_hprof_on()) {
+                 ggml_cuda_hprof_stamp(*cuda_ctx, GGML_CUDA_HPROF_START);
+             }
++            // GGML_CUDA_HPROF=2: a stamp after each layer output (l_out-N), and the launches of each layer (see ggml_cuda_hprof_collect)
++            const bool hprof_layers = ggml_cuda_hprof_level() >= 2;
++            int hprof_checked = -1, hprof_launches = 0;
+             for (int i = 0; i < cgraph->n_nodes; i++) {
+                 ggml_tensor * node = cgraph->nodes[i];
++                if (hprof_layers) {
++                    for (int j = hprof_checked + 1; j < i; ++j) {
++                        int il = -1;
++                        if (strncmp(cgraph->nodes[j]->name, "l_out-", 6) == 0 && sscanf(cgraph->nodes[j]->name + 6, "%d", &il) == 1 && il >= 0 && !is_concurrent_event_active) {
++                            ggml_cuda_hprof_layer(*cuda_ctx, il, hprof_launches);
++                            hprof_launches = 0;
++                        }
++                    }
++                    hprof_checked = i - 1;
++                    hprof_launches += !ggml_op_is_empty(node->op);
++                }
+ #ifdef USE_CUDA_GRAPH
+                 // fused nodes are skipped together, so a cut never splits a fusion
+                 // a concurrent region must join before its capture can end
+diff --git a/ggml/src/ggml-cuda/internal-ops.cu b/ggml/src/ggml-cuda/internal-ops.cu
+index 30ede06..d6fa171 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cu
++++ b/ggml/src/ggml-cuda/internal-ops.cu
+@@ -7,6 +7,8 @@
+ #include <chrono>
+ #include <thread>
+ #include <unordered_set>
++#include <string>
++#include <cstring>
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+ #include <emmintrin.h>
+@@ -31,6 +33,13 @@ bool ggml_cuda_hprof_on() {
+     static const bool on = getenv("GGML_CUDA_HPROF") != nullptr;
+     return on;
+ }
++int ggml_cuda_hprof_level() {
++    static const int level = getenv("GGML_CUDA_HPROF") != nullptr ? std::max(1, atoi(getenv("GGML_CUDA_HPROF"))) : 0;
++    return level;
++}
++#define CUDA_HPROF_LAYER 100 // kinds from it: end of layer kind - CUDA_HPROF_LAYER
++#define CUDA_HPROF_MAX_LAYERS 256
++static int hprof_launches[CUDA_HPROF_MAX_LAYERS];
+ 
+ #define CUDA_SAXPY_BLOCK_SIZE 256
+ 
+@@ -1197,6 +1206,26 @@ void ggml_cuda_hprof_stamp(ggml_backend_cuda_context & ctx, int kind) {
+     as.hprof_n++;
+ }
+ 
++static __global__ void hprof_layer_k(unsigned long long * p, unsigned long long kind) {
++    unsigned long long t;
++    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
++    p[0] = kind;
++    p[1] = t;
++}
++
++void ggml_cuda_hprof_layer(ggml_backend_cuda_context & ctx, int il, int launches) {
++    ggml_cuda_internal_async & as = *ctx.internal_async;
++    if (as.hprof == nullptr || as.hprof_n >= CUDA_HPROF_SLOTS || il >= CUDA_HPROF_MAX_LAYERS) {
++        return;
++    }
++    hprof_launches[il] = launches;
++    unsigned long long * dev = nullptr;
++    CUDA_CHECK(cudaHostGetDevicePointer((void **) &dev, as.hprof, 0));
++    hprof_layer_k<<<1, 1, 0, ctx.stream()>>>(dev + 2*as.hprof_n, CUDA_HPROF_LAYER + il);
++    CUDA_CHECK(cudaGetLastError());
++    as.hprof_n++;
++}
++
+ void ggml_cuda_hprof_host(int64_t us, bool captured) {
+     hprof_h.n_host++;
+     hprof_h.us_host += us;
+@@ -1214,11 +1243,28 @@ void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx) {
+         bool last_verify = false;
+         unsigned long long last_end = 0;
+     } a;
++    static int64_t l_ns[CUDA_HPROF_MAX_LAYERS], l_call[CUDA_HPROF_MAX_LAYERS], l_n = 0;
+     unsigned long long * p = as.hprof;
+-    unsigned long long t_start = 0, t_end = 0, t_arr = 0;
++    unsigned long long t_start = 0, t_end = 0, t_arr = 0, t_layer = 0;
+     int64_t ns_call = 0, n_call = 0, n_big = 0, ns_fill = 0, n_fill = 0;
++    int64_t g_ns[CUDA_HPROF_MAX_LAYERS] = {}, g_call[CUDA_HPROF_MAX_LAYERS] = {};
++    int64_t call_pending = 0;
++    bool has_layers = false;
+     for (int i = 0; i < CUDA_HPROF_SLOTS && p[2*i] != 0; ++i) {
+         const unsigned long long k = p[2*i], t = p[2*i + 1];
++        if (k >= CUDA_HPROF_LAYER && k < CUDA_HPROF_LAYER + CUDA_HPROF_MAX_LAYERS) {
++            const int il = (int) (k - CUDA_HPROF_LAYER);
++            g_ns[il] += t - (t_layer ? t_layer : t_start);
++            g_call[il] += call_pending;
++            call_pending = 0;
++            t_layer = t;
++            has_layers = true;
++            p[2*i] = 0;
++            continue;
++        }
++        if (k == GGML_CUDA_HPROF_CALL_DONE || k == GGML_CUDA_HPROF_FILL_DONE) {
++            call_pending += t - t_arr;
++        }
+         switch (k) {
+             case GGML_CUDA_HPROF_START:     t_start = t; break;
+             case GGML_CUDA_HPROF_END:       t_end   = t; break;
+@@ -1248,6 +1294,29 @@ void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx) {
+         return; // only the graphs with host calls are counted
+     }
+     a.n++;
++    if (has_layers) {
++        for (int il = 0; il < CUDA_HPROF_MAX_LAYERS; ++il) {
++            l_ns[il] += g_ns[il];
++            l_call[il] += g_call[il];
++        }
++        l_n++;
++        if (a.n == 128) {
++            std::string line;
++            char buf[64];
++            int64_t sum = 0, sum_call = 0, sum_l = 0;
++            for (int il = 0; il < CUDA_HPROF_MAX_LAYERS; ++il) {
++                if (l_ns[il] == 0) {
++                    continue;
++                }
++                snprintf(buf, sizeof(buf), " L%d %.3f/%.3f/%d", il, l_ns[il]/(double) l_n/1e6, l_call[il]/(double) l_n/1e6, hprof_launches[il]);
++                line += buf;
++                sum += l_ns[il]; sum_call += l_call[il]; sum_l += hprof_launches[il];
++            }
++            fprintf(stderr, "hprof_layers: %lld graphs, GPU ms/graph per layer (span/waits/launches): total %.3f waits %.3f launches %lld |%s\n",
++                (long long) l_n, sum/(double) l_n/1e6, sum_call/(double) l_n/1e6, (long long) sum_l, line.c_str());
++            memset(l_ns, 0, sizeof(l_ns)); memset(l_call, 0, sizeof(l_call)); l_n = 0;
++        }
++    }
+     a.ns_span += t_end - t_start;
+     a.ns_call += ns_call; a.n_call += n_call; a.n_call_big += n_big;
+     a.ns_fill += ns_fill; a.n_fill += n_fill;
+diff --git a/ggml/src/ggml-cuda/internal-ops.cuh b/ggml/src/ggml-cuda/internal-ops.cuh
+index 57c107d..b7e4617 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cuh
++++ b/ggml/src/ggml-cuda/internal-ops.cuh
+@@ -63,6 +63,9 @@ enum ggml_cuda_hprof_kind {
+     GGML_CUDA_HPROF_FILL_DONE  = 6,
+ };
+ bool ggml_cuda_hprof_on();
++int  ggml_cuda_hprof_level();
++// GGML_CUDA_HPROF=2: stamp the end of layer il, launches = kernels queued for it since the previous stamp (when the graph was captured)
++void ggml_cuda_hprof_layer(ggml_backend_cuda_context & ctx, int il, int launches);
+ void ggml_cuda_hprof_stamp(ggml_backend_cuda_context & ctx, int kind);
+ // after the stream was synchronized: read and clear the stamps, accumulate and print every 128 graphs with host calls
+ void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx);
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index a6e9795..12341b5 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1417,12 +1417,61 @@ void llama_context::sched_reserve() {
+             __func__, (t_end_us - t_start_us)/1000.0, ggml_backend_sched_get_n_copies(sched.get()));
+ }
+ 
++// LLAMA_TOKEN_PROF=1 (profiling only): for the decode calls of <= 8 tokens, host ms in decode(), in the first synchronize()
++// after it (the wait for the outputs) and outside the context from the end of that wait to the next decode (sampling, server),
++// printed every 128 calls; wall = from one decode to the next
++static struct token_prof_t {
++    const bool on = getenv("LLAMA_TOKEN_PROF") != nullptr;
++    bool    armed = false; // a small decode is waiting for its synchronize
++    int64_t t_start = 0, t_exit = 0;
++    int64_t n = 0, s_dec = 0, s_sync = 0, s_out = 0, s_wall = 0, n_wall = 0;
++    void report() {
++        if (++n < 128) {
++            return;
++        }
++        fprintf(stderr, "token_prof: %lld calls | dec %.3f sync %.3f out %.3f wall %.3f\n", (long long) n,
++            s_dec/1e3/n, s_sync/1e3/n, n_wall ? s_out/1e3/n_wall : 0.0, n_wall ? s_wall/1e3/n_wall : 0.0);
++        n = s_dec = s_sync = s_out = s_wall = n_wall = 0;
++    }
++} g_tok_prof;
++
++struct token_prof_scope {
++    const bool on;
++    explicit token_prof_scope(size_t n_tokens) : on(g_tok_prof.on && n_tokens <= 8) {
++        if (!on) {
++            g_tok_prof.t_start = 0; // a large batch between two small ones is not counted as time outside the context
++            return;
++        }
++        const int64_t now = ggml_time_us();
++        if (g_tok_prof.t_start != 0 && g_tok_prof.t_exit != 0 && now - g_tok_prof.t_start < 1000000) {
++            g_tok_prof.s_wall += now - g_tok_prof.t_start;
++            g_tok_prof.s_out  += now - g_tok_prof.t_exit;
++            g_tok_prof.n_wall++;
++        }
++        g_tok_prof.t_start = now;
++    }
++    ~token_prof_scope() {
++        if (on) {
++            g_tok_prof.t_exit = ggml_time_us();
++            g_tok_prof.s_dec += g_tok_prof.t_exit - g_tok_prof.t_start;
++            g_tok_prof.armed  = true;
++        }
++    }
++};
++
+ void llama_context::synchronize() {
+     if (!sched) {
+         return;
+     }
+ 
++    const int64_t tp0 = g_tok_prof.armed ? ggml_time_us() : 0;
+     ggml_backend_sched_synchronize(sched.get());
++    if (g_tok_prof.armed) {
++        g_tok_prof.armed  = false;
++        g_tok_prof.t_exit = ggml_time_us();
++        g_tok_prof.s_sync += g_tok_prof.t_exit - tp0;
++        g_tok_prof.report();
++    }
+ 
+     // FIXME: if multiple single tokens are evaluated without a synchronization,
+     // the stats will be added to the prompt evaluation stats
+@@ -2746,6 +2795,7 @@ static bool needs_raw_logits(const llama_ubatch & ubatch, const std::map<llama_s
+ }
+ 
+ int llama_context::decode(const llama_batch_ext & batch_inp) {
++    token_prof_scope tprof(batch_inp.tokens.size());
+     if (!memory) {
+         LLAMA_LOG_DEBUG("%s: cannot decode batches with this context (calling encode() instead)\n", __func__);
+         return encode(batch_inp);
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index 1dc719c..d993a68 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -1123,6 +1123,22 @@ struct llama_moe_cache::impl {
+     stats stats_large;
+     stats stats_copy;  // experts copied from the cache for large batches
+ 
++    // LLAMA_MOE_CACHE_STATS=N (profiling only, 0 or unset: off): every N tokens of the ubatches that look up within the graph,
++    // per group: lookups, hits, misses uploaded by the device and misses computed by the host part, then the totals at exit
++    struct win_stats {
++        int64_t every = 0;
++        int32_t il_tick = -1; // the first cached layer: its input counts the tokens of each ubatch
++        int64_t n_tok = 0, n_ub = 0, t_last = 0;
++        int64_t tot_tok = 0;
++        struct per_group {
++            int64_t dev_last[2] = {}; // device hits and misses at the last report
++            std::atomic<int64_t> cpu{0};
++            int64_t host[3] = {};     // hits, uploaded, cpu of the lookups of the host (small ubatches), since the last report
++            int64_t tot[3] = {};      // hits, uploaded, cpu since start
++        };
++        std::unique_ptr<per_group[]> g;
++    } ws;
++
+     std::vector<device> devices;
+     std::vector<group> groups;
+     std::vector<layer> layers;
+@@ -1734,6 +1750,7 @@ struct llama_moe_cache::impl {
+             }
+         }
+ 
++        stats_init();
+     }
+ 
+     // the device that caches layer il
+@@ -1793,6 +1810,16 @@ struct llama_moe_cache::impl {
+             hp.threadpool_free(hp.threadpool);
+         }
+         log_stats();
++        if (ws.every > 0 && ws.tot_tok > 0) {
++            for (size_t ig = 0; ig < groups.size(); ++ig) {
++                const auto & t = ws.g[ig].tot;
++                const int64_t lk = t[0] + t[1] + t[2];
++                if (lk > 0) {
++                    fprintf(stderr, "moe_cache_stats: total g%zu %lld tok (reported windows): hit %.2f%% up/tok %.2f cpu/tok %.2f\n", ig,
++                        (long long) ws.tot_tok, 100.0*t[0]/lk, (double) t[1]/ws.tot_tok, (double) t[2]/ws.tot_tok);
++                }
++            }
++        }
+         if (trace != nullptr) {
+             fclose(trace);
+         }
+@@ -2368,6 +2395,9 @@ struct llama_moe_cache::impl {
+             n_miss += host_ids[i] >= 0 && std::find(host_ids, host_ids + i, host_ids[i]) == host_ids + i;
+         }
+         hp.n_cpu.fetch_add(n_miss);
++        if (ws.every > 0 && p.il >= 0 && p.n_ids <= (int64_t) max_in_graph*n_expert_used && layers[p.il].ig >= 0) {
++            ws.g[layers[p.il].ig].cpu.fetch_add((int64_t) n_miss, std::memory_order_relaxed);
++        }
+ 
+         // RX tier: the misses of experts resident on the RX are computed there, at the same time as the others on the CPU
+         static const bool rx_prof = getenv("LLAMA_MOE_RX_PROF") != nullptr;
+@@ -2765,10 +2795,12 @@ struct llama_moe_cache::impl {
+ 
+     // before a graph is computed, the side that looks up the layers of a group in it gets the state of the cache
+     struct input : public llm_graph_input_i {
+-        input(impl * cache, int32_t ig, bool in_graph) : cache(cache), ig(ig), in_graph(in_graph) {}
++        input(impl * cache, int32_t ig, bool in_graph, int32_t il = -1) : cache(cache), ig(ig), in_graph(in_graph), il(il) {}
+ 
+         void set_input(const llama_ubatch * ubatch) override {
+-            GGML_UNUSED(ubatch);
++            if (cache->ws.every > 0 && il == cache->ws.il_tick && ubatch->n_tokens <= max_in_graph) {
++                cache->stats_tick(ubatch->n_tokens);
++            }
+             if (in_graph) {
+                 cache->upload(cache->groups[ig]);
+             } else {
+@@ -2788,6 +2820,7 @@ struct llama_moe_cache::impl {
+         impl * cache;
+         int32_t ig;
+         bool in_graph;
++        int32_t il;
+         bool spare = false; // host_threads_spare when the graph was built
+     };
+ 
+@@ -3098,6 +3131,10 @@ struct llama_moe_cache::impl {
+         st.misses += fills.size() + cpu.size();
+         st.cpu    += cpu.size();
+         st.bytes  += bytes;
++        if (ws.every > 0 && n_tokens <= max_in_graph) {
++            int64_t * h = ws.g[l.ig].host;
++            h[0] += n_hit; h[1] += fills.size(); h[2] += cpu.size();
++        }
+ 
+         // the next copy synchronizes the backend before it changes the slot map again
+         ggml_backend_tensor_set_async(backend, dst, l.slot_map->data, 0, ggml_nbytes(l.slot_map));
+@@ -3643,6 +3680,94 @@ struct llama_moe_cache::impl {
+         }
+     }
+ 
++    size_t group_expert_bytes(const group & g) const {
++        size_t b = 0;
++        for (const ggml_tensor * t : g.ref) {
++            b += t->nb[2];
++        }
++        return b;
++    }
++
++    void stats_init() {
++        const char * env = getenv("LLAMA_MOE_CACHE_STATS");
++        ws.every = env ? atoll(env) : 0;
++        if (ws.every <= 0) {
++            ws.every = 0;
++            return;
++        }
++        ws.g.reset(new win_stats::per_group[groups.size()]);
++        for (size_t il = 0; il < layers.size(); ++il) {
++            if (layers[il].ig >= 0) {
++                ws.il_tick = (int32_t) il;
++                break;
++            }
++        }
++        for (size_t ig = 0; ig < groups.size(); ++ig) {
++            const group & g = groups[ig];
++            fprintf(stderr, "moe_cache_stats: group %zu on %s: %zu layers (%d..%d), %d slots, %.2f MiB/expert, in-graph %d\n", ig,
++                ggml_backend_name(devices[g.id].backend), g.layers.size(), g.layers.empty() ? -1 : g.layers.front(),
++                g.layers.empty() ? -1 : g.layers.back(), g.n_slots, group_expert_bytes(g)/1048576.0, (int) g.dev.ok);
++        }
++    }
++
++    // called before the inputs of a ubatch that looks up within the graph: the counters are of the ubatches before it
++    void stats_tick(int64_t n_tokens) {
++        if (ws.n_tok >= ws.every) {
++            stats_report();
++        }
++        ws.n_tok += n_tokens;
++        ws.n_ub++;
++    }
++
++    void stats_report() {
++        const int64_t now = ggml_time_us();
++        const double n = (double) ws.n_tok;
++        size_t lk = 0, hi = 0, up = 0, cp = 0;
++        double mib_up = 0.0, mib_cpu = 0.0;
++        std::string line;
++        char buf[256];
++        for (size_t ig = 0; ig < groups.size(); ++ig) {
++            group & g = groups[ig];
++            if (g.layers.empty() || g.n_slots == 0) {
++                continue;
++            }
++            int64_t counts[2] = {};
++            win_stats::per_group & w = ws.g[ig];
++            if (g.dev.ok) {
++                ggml_backend_synchronize(devices[g.id].backend);
++                ggml_backend_tensor_get(g.dev.clock, counts, g.lru.clock.size()*sizeof(int64_t), sizeof(counts));
++            } else {
++                counts[0] = w.dev_last[0]; counts[1] = w.dev_last[1];
++            }
++            const int64_t h = counts[0] - w.dev_last[0] + w.host[0], u = counts[1] - w.dev_last[1] + w.host[1], c = w.cpu.exchange(0) + w.host[2];
++            w.dev_last[0] = counts[0]; w.dev_last[1] = counts[1];
++            w.host[0] = w.host[1] = w.host[2] = 0;
++            w.tot[0] += h; w.tot[1] += u; w.tot[2] += c;
++            const double eb = group_expert_bytes(g)/1048576.0;
++            snprintf(buf, sizeof(buf), " | g%zu L%d-%d: lk %.1f hit %.1f%% up %.2f (%.1f MiB) cpu %.2f (%.1f MiB)", ig, g.layers.front(), g.layers.back(),
++                (h + u + c)/n, 100.0*h/std::max<int64_t>(1, h + u + c), u/n, u*eb/n, c/n, c*eb/n);
++            line += buf;
++            lk += h + u + c; hi += h; up += u; cp += c; mib_up += u*eb; mib_cpu += c*eb;
++        }
++        if (ws.t_last == 0) {
++            // the first window starts from the counters at the start: only a baseline
++            ws.n_tok = ws.n_ub = 0;
++            ws.t_last = now;
++            for (size_t ig = 0; ig < groups.size(); ++ig) {
++                for (int k = 0; k < 3; ++k) {
++                    ws.g[ig].tot[k] = 0;
++                }
++            }
++            return;
++        }
++        fprintf(stderr, "moe_cache_stats: %lld tok %lld ub %.2f ms/tok | lookups/tok %.1f hit %.2f%% up/tok %.2f (%.1f MiB) cpu/tok %.2f (%.1f MiB) miss %.1f MiB/tok%s\n",
++            (long long) ws.n_tok, (long long) ws.n_ub, ws.t_last ? (now - ws.t_last)/1e3/n : 0.0, lk/n, 100.0*hi/std::max<size_t>(1, lk),
++            up/n, mib_up/n, cp/n, mib_cpu/n, (mib_up + mib_cpu)/n, line.c_str());
++        ws.tot_tok += ws.n_tok;
++        ws.n_tok = ws.n_ub = 0;
++        ws.t_last = now;
++    }
++
+     void log_stats() const {
+         auto log = [](const char * name, const stats & st) {
+             const size_t n = st.hits + st.misses;
+@@ -3736,7 +3861,7 @@ llama_moe_cache_lookup llama_moe_cache::build_lookup(const llm_graph_context & g
+     const int32_t ig = il >= 0 && il < (int32_t) pimpl->layers.size() ? pimpl->layers[il].ig : -1;
+     const bool in_graph = ig >= 0 && pimpl->lookup_in_graph(g, ig);
+     if (ig >= 0 && pimpl->groups[ig].dev.ok) {
+-        auto input = std::make_unique<impl::input>(pimpl.get(), ig, in_graph);
++        auto input = std::make_unique<impl::input>(pimpl.get(), ig, in_graph, il);
+         input->spare = impl::host_threads_spare(g.cparams, g.ubatch.n_tokens);
+         g.res->add_input(std::move(input));
+     }
+-- 
+2.56.1
+

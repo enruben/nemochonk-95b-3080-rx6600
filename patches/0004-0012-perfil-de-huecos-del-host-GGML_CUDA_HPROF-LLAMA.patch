@@ -1,0 +1,711 @@
+From be178c4eccad49d97694a91c51f7d897e3e7bb02 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Rub=C3=A9n=20Fern=C3=A1ndez?=
+ <129730697+enruben@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 11:50:03 +0100
+Subject: [PATCH 4/7] =?UTF-8?q?0012:=20perfil=20de=20huecos=20del=20host?=
+ =?UTF-8?q?=20(GGML=5FCUDA=5FHPROF,=20LLAMA=5FDECODE=5FPROF,=20LLAMA=5FINP?=
+ =?UTF-8?q?UT=5FPROF,=20apagados)=20y=20hardware=5Fconcurrency=20le=C3=ADd?=
+ =?UTF-8?q?o=20una=20vez=20en=20la=20cach=C3=A9=20de=20expertos=20(-0,10?=
+ =?UTF-8?q?=20ms);=20prefetch=20PLE=20en=20hilos=20apagado=20(rechazado)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ ggml/src/ggml-backend.cpp           |   7 ++
+ ggml/src/ggml-cuda/ggml-cuda.cu     |  14 +++
+ ggml/src/ggml-cuda/internal-ops.cu  | 148 ++++++++++++++++++++++++++++
+ ggml/src/ggml-cuda/internal-ops.cuh |  20 ++++
+ src/llama-context.cpp               |  40 ++++++++
+ src/llama-graph.cpp                 |  37 +++++++
+ src/llama-mmap.cpp                  |  97 ++++++++++++++++++
+ src/llama-moe-cache.cpp             |  12 ++-
+ src/models/qwen4exp.cpp             |  14 +++
+ 9 files changed, 388 insertions(+), 1 deletion(-)
+
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index b6314bc..b040b6a 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -2503,6 +2503,13 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+                     (long long) prof.t_copy[i], (long long) prof.t_comp[i]);
+             }
+         }
++        // split order: backend, nodes, first and last node
++        for (int i = 0; i < sched->n_splits; i++) {
++            const ggml_backend_sched_split * sp = &sched->splits[i];
++            fprintf(stderr, " [%d %s n%d %s(%s)..%s(%s)]", i, ggml_backend_name(sched->backends[sp->backend_id]), sp->i_end - sp->i_start,
++                sp->graph.n_nodes ? sp->graph.nodes[0]->name : "-", sp->graph.n_nodes ? ggml_op_desc(sp->graph.nodes[0]) : "-",
++                sp->graph.n_nodes ? sp->graph.nodes[sp->graph.n_nodes-1]->name : "-", sp->graph.n_nodes ? ggml_op_desc(sp->graph.nodes[sp->graph.n_nodes-1]) : "-");
++        }
+         fprintf(stderr, "\n");
+         prof_last_end = t_end;
+     }
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 760a7d9..750f2a6 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -2500,6 +2500,10 @@ static void ggml_backend_cuda_synchronize(ggml_backend_t backend) {
+ 
+     CUDA_CHECK(cudaStreamSynchronize(cuda_ctx->stream()));
+ 
++    if (ggml_cuda_hprof_on()) {
++        ggml_cuda_hprof_collect(*cuda_ctx);
++    }
++
+     GGML_UNUSED(backend);
+ }
+ 
+@@ -2801,6 +2805,9 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+                 stream_ctx.concurrent_events.clear();
+             }
+ 
++            if (ggml_cuda_hprof_on()) {
++                ggml_cuda_hprof_stamp(*cuda_ctx, GGML_CUDA_HPROF_START);
++            }
+             for (int i = 0; i < cgraph->n_nodes; i++) {
+                 ggml_tensor * node = cgraph->nodes[i];
+ #ifdef USE_CUDA_GRAPH
+@@ -2900,6 +2907,9 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+             }
+ 
+             ggml_cuda_internal_async_join(*cuda_ctx, nullptr);
++            if (ggml_cuda_hprof_on()) {
++                ggml_cuda_hprof_stamp(*cuda_ctx, GGML_CUDA_HPROF_END);
++            }
+         }
+ 
+ #ifdef USE_CUDA_GRAPH
+@@ -2955,6 +2965,7 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+     ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
+ 
+     ggml_cuda_set_device(cuda_ctx->device);
++    const int64_t hprof_t0 = ggml_cuda_hprof_on() ? ggml_time_us() : 0;
+ 
+     bool use_cuda_graph             = false;
+     bool cuda_graph_update_required = false;
+@@ -3012,6 +3023,9 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+     }
+ 
+     ggml_cuda_graph_evaluate_and_capture(cuda_ctx, cgraph, use_cuda_graph, cuda_graph_update_required, graph_key);
++    if (ggml_cuda_hprof_on() && !cuda_ctx->internal_async->requests.empty()) {
++        ggml_cuda_hprof_host(ggml_time_us() - hprof_t0, use_cuda_graph && cuda_graph_update_required);
++    }
+ 
+     // [TAG_CONVERT_SCRATCH]
+     cuda_ctx->convert_scratch_clear();
+diff --git a/ggml/src/ggml-cuda/internal-ops.cu b/ggml/src/ggml-cuda/internal-ops.cu
+index ab7f98d..30ede06 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cu
++++ b/ggml/src/ggml-cuda/internal-ops.cu
+@@ -14,6 +14,24 @@
+ #include <intrin.h>
+ #endif
+ 
++// GGML_CUDA_HPROF=1 (profiling only): GPU stamps at the joins of host calls and copies, host times of the host calls
++#define CUDA_HPROF_SLOTS 2048
++static int64_t hprof_now_ns() {
++    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++static std::atomic<int64_t> hprof_gate_t{0};  // when the last gate published its request
++static struct {
++    int64_t n_serve = 0, ns_pick = 0, ns_fn = 0;          // host calls served by an application thread: pickup latency, function time
++    int64_t n_gate_self = 0;                              // served by the gate itself after the timeout
++    int64_t ns_loop = 0;                                  // time in ggml_cuda_internal_async_serve loops (includes ns_fn served there)
++    int64_t ns_fn_loop = 0;                               // function time served from those loops
++    int64_t n_host = 0, us_host = 0, n_capt = 0;          // graph_compute calls on the host
++} hprof_h;
++bool ggml_cuda_hprof_on() {
++    static const bool on = getenv("GGML_CUDA_HPROF") != nullptr;
++    return on;
++}
++
+ #define CUDA_SAXPY_BLOCK_SIZE 256
+ 
+ // dst = a*x + y
+@@ -799,6 +817,15 @@ static void host_call_run(ggml_cuda_internal_async::host_request * req) {
+ static void host_call_serve(ggml_cuda_internal_async & as) {
+     ggml_cuda_internal_async::host_request * req = as.pending.exchange(nullptr);
+     if (req != nullptr) {
++        if (ggml_cuda_hprof_on()) {
++            const int64_t t0 = hprof_now_ns();
++            host_call_run(req);
++            const int64_t t1 = hprof_now_ns();
++            hprof_h.n_serve++;
++            hprof_h.ns_pick += t0 - hprof_gate_t.load();
++            hprof_h.ns_fn   += t1 - t0;
++            return;
++        }
+         host_call_run(req);
+     }
+ }
+@@ -819,6 +846,9 @@ static void CUDART_CB host_call_gate(void * data) {
+     ggml_cuda_internal_async::host_request * req = (ggml_cuda_internal_async::host_request *) data;
+ 
+     const int64_t n = req->n_served.load();
++    if (ggml_cuda_hprof_on()) {
++        hprof_gate_t.store(hprof_now_ns());
++    }
+     req->as->pending.store(req);
+ 
+     // the wait yields only now and then: a loop of yields is a loop of system calls, and those slow down the thread that computes
+@@ -833,6 +863,7 @@ static void CUDART_CB host_call_gate(void * data) {
+         if (std::chrono::steady_clock::now() - t0 > std::chrono::milliseconds(CUDA_HOST_CALL_TIMEOUT_MS)) {
+             ggml_cuda_internal_async::host_request * expected = req;
+             if (req->as->pending.compare_exchange_strong(expected, nullptr)) {
++                hprof_h.n_gate_self++;
+                 host_call_run(req);
+             }
+         }
+@@ -1060,14 +1091,18 @@ void ggml_cuda_internal_async_join(ggml_backend_cuda_context & ctx, const ggml_t
+         join = cache_overlap(node, as.fills[i]);
+     }
+     if (join && !as.fills.empty()) {
++        if (ggml_cuda_hprof_on()) ggml_cuda_hprof_stamp(ctx, GGML_CUDA_HPROF_FILL_ARR);
+         cache_join_fills(ctx);
++        if (ggml_cuda_hprof_on()) ggml_cuda_hprof_stamp(ctx, GGML_CUDA_HPROF_FILL_DONE);
+     }
+ 
+     // a node that takes the result of an open host call waits for its function
+     // a node that writes to the arguments of an open call waits for their copy to the host
+     if (!as.calls.empty()) {
+         if (node == nullptr || host_reads_call(as, node)) {
++            if (ggml_cuda_hprof_on()) ggml_cuda_hprof_stamp(ctx, GGML_CUDA_HPROF_CALL_ARR);
+             cache_stream_wait(as, ctx.stream(), as.streams[CUDA_CACHE_FILL_STREAMS + 1]);
++            if (ggml_cuda_hprof_on()) ggml_cuda_hprof_stamp(ctx, GGML_CUDA_HPROF_CALL_DONE);
+ 
+             // the functions are called before the nodes after this one: such a node may wait for the stream (e.g. a MUL_MAT_ID that reads
+             // its ids on the host), and the function of a call that the stream waits for would not be called then
+@@ -1101,10 +1136,17 @@ void ggml_cuda_internal_async_serve(ggml_backend_cuda_context & ctx) {
+     if (as.requests.empty()) {
+         return;
+     }
++    const bool    prof = ggml_cuda_hprof_on();
++    const int64_t t0   = prof ? hprof_now_ns() : 0;
++    const int64_t fn0  = hprof_h.ns_fn;
+     while (cudaStreamQuery(ctx.stream()) == cudaErrorNotReady) {
+         host_call_serve(as);
+     }
+     (void) cudaGetLastError(); // not ready is no error
++    if (prof) {
++        hprof_h.ns_loop    += hprof_now_ns() - t0;
++        hprof_h.ns_fn_loop += hprof_h.ns_fn - fn0;
++    }
+ #else
+     GGML_UNUSED(ctx);
+ #endif
+@@ -1119,6 +1161,112 @@ bool ggml_cuda_internal_async_reads(const ggml_backend_cuda_context & ctx, const
+ #endif
+ }
+ 
++// one kernel per kind: a CUPTI trace can tell them apart by name
++template <int kind>
++static __global__ void hprof_stamp_k(unsigned long long * p) {
++    unsigned long long t;
++    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
++    p[0] = kind;
++    p[1] = t;
++}
++
++void ggml_cuda_hprof_stamp(ggml_backend_cuda_context & ctx, int kind) {
++    ggml_cuda_internal_async & as = *ctx.internal_async;
++    if (as.hprof == nullptr) {
++        CUDA_CHECK(cudaHostAlloc((void **) &as.hprof, 2*CUDA_HPROF_SLOTS*sizeof(unsigned long long), cudaHostAllocMapped));
++        memset(as.hprof, 0, 2*CUDA_HPROF_SLOTS*sizeof(unsigned long long));
++    }
++    if (kind == GGML_CUDA_HPROF_START) {
++        as.hprof_n = 0;
++    }
++    if (as.hprof_n >= CUDA_HPROF_SLOTS) {
++        return;
++    }
++    unsigned long long * dev = nullptr;
++    CUDA_CHECK(cudaHostGetDevicePointer((void **) &dev, as.hprof, 0));
++    unsigned long long * slot = dev + 2*as.hprof_n;
++    switch (kind) {
++        case GGML_CUDA_HPROF_START:     hprof_stamp_k<GGML_CUDA_HPROF_START>    <<<1, 1, 0, ctx.stream()>>>(slot); break;
++        case GGML_CUDA_HPROF_END:       hprof_stamp_k<GGML_CUDA_HPROF_END>      <<<1, 1, 0, ctx.stream()>>>(slot); break;
++        case GGML_CUDA_HPROF_CALL_ARR:  hprof_stamp_k<GGML_CUDA_HPROF_CALL_ARR> <<<1, 1, 0, ctx.stream()>>>(slot); break;
++        case GGML_CUDA_HPROF_CALL_DONE: hprof_stamp_k<GGML_CUDA_HPROF_CALL_DONE><<<1, 1, 0, ctx.stream()>>>(slot); break;
++        case GGML_CUDA_HPROF_FILL_ARR:  hprof_stamp_k<GGML_CUDA_HPROF_FILL_ARR> <<<1, 1, 0, ctx.stream()>>>(slot); break;
++        default:                        hprof_stamp_k<GGML_CUDA_HPROF_FILL_DONE><<<1, 1, 0, ctx.stream()>>>(slot); break;
++    }
++    CUDA_CHECK(cudaGetLastError());
++    as.hprof_n++;
++}
++
++void ggml_cuda_hprof_host(int64_t us, bool captured) {
++    hprof_h.n_host++;
++    hprof_h.us_host += us;
++    hprof_h.n_capt  += captured;
++}
++
++void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx) {
++    ggml_cuda_internal_async & as = *ctx.internal_async;
++    if (as.hprof == nullptr) {
++        return;
++    }
++    static struct {
++        int64_t n = 0, ns_span = 0, ns_call = 0, n_call = 0, n_call_big = 0, ns_fill = 0, n_fill = 0, ns_gap = 0, n_gap = 0;
++        int64_t ns_span_all = 0, n_all = 0, ns_gap_pre = 0, ns_gap_post = 0;
++        bool last_verify = false;
++        unsigned long long last_end = 0;
++    } a;
++    unsigned long long * p = as.hprof;
++    unsigned long long t_start = 0, t_end = 0, t_arr = 0;
++    int64_t ns_call = 0, n_call = 0, n_big = 0, ns_fill = 0, n_fill = 0;
++    for (int i = 0; i < CUDA_HPROF_SLOTS && p[2*i] != 0; ++i) {
++        const unsigned long long k = p[2*i], t = p[2*i + 1];
++        switch (k) {
++            case GGML_CUDA_HPROF_START:     t_start = t; break;
++            case GGML_CUDA_HPROF_END:       t_end   = t; break;
++            case GGML_CUDA_HPROF_CALL_ARR:
++            case GGML_CUDA_HPROF_FILL_ARR:  t_arr   = t; break;
++            case GGML_CUDA_HPROF_CALL_DONE: ns_call += t - t_arr; n_call++; n_big += t - t_arr > 5000; break;
++            case GGML_CUDA_HPROF_FILL_DONE: ns_fill += t - t_arr; n_fill++; break;
++        }
++        p[2*i] = 0;
++    }
++    if (t_start == 0 || t_end == 0) {
++        return;
++    }
++    // all the graphs of all the contexts: spans and the gaps between them (same GPU clock)
++    a.ns_span_all += t_end - t_start;
++    a.n_all++;
++    if (a.last_end != 0 && t_start > a.last_end) {
++        a.ns_gap += t_start - a.last_end;
++        a.n_gap++;
++        // the gap before a graph with host calls (after the draft), and the one after it (before the catch-up)
++        if (n_call > 0) a.ns_gap_pre += t_start - a.last_end;
++        else if (a.last_verify) a.ns_gap_post += t_start - a.last_end;
++    }
++    a.last_end = std::max(a.last_end, t_end);
++    a.last_verify = n_call > 0;
++    if (n_call == 0) {
++        return; // only the graphs with host calls are counted
++    }
++    a.n++;
++    a.ns_span += t_end - t_start;
++    a.ns_call += ns_call; a.n_call += n_call; a.n_call_big += n_big;
++    a.ns_fill += ns_fill; a.n_fill += n_fill;
++    if (a.n == 128) {
++        const double n = a.n;
++        fprintf(stderr, "hprof: %lld graphs | GPU ms/graph: span %.3f call-wait %.3f (%.1f joins, %.1f > 5us) fill-wait %.3f (%.1f joins) | "
++            "all graphs: %.2f/graph, span %.3f, gaps %.3f (%lld; before it %.3f, after it %.3f) | host ms/graph: graph_compute %.3f (%lld calls, %lld capt) serve-fn %.3f (%.1f calls, pickup %.1f us, "
++            "gate-self %lld) async_serve loop %.3f (of it fn %.3f)\n",
++            (long long) a.n, a.ns_span/n/1e6, a.ns_call/n/1e6, a.n_call/n, a.n_call_big/n, a.ns_fill/n/1e6, a.n_fill/n,
++            a.n_all/n, a.ns_span_all/n/1e6, a.ns_gap/n/1e6, (long long) a.n_gap, a.ns_gap_pre/n/1e6, a.ns_gap_post/n/1e6,
++            hprof_h.us_host/n/1e3, (long long) hprof_h.n_host, (long long) hprof_h.n_capt,
++            hprof_h.ns_fn/n/1e6, hprof_h.n_serve/n, hprof_h.n_serve ? hprof_h.ns_pick/(double) hprof_h.n_serve/1e3 : 0.0,
++            (long long) hprof_h.n_gate_self, hprof_h.ns_loop/n/1e6, hprof_h.ns_fn_loop/n/1e6);
++        a.n = a.ns_span = a.ns_call = a.n_call = a.n_call_big = a.ns_fill = a.n_fill = a.ns_gap = a.n_gap = a.ns_span_all = a.n_all = a.ns_gap_pre = a.ns_gap_post = 0;
++        hprof_h.n_serve = hprof_h.ns_pick = hprof_h.ns_fn = hprof_h.n_gate_self = hprof_h.ns_loop = hprof_h.ns_fn_loop = 0;
++        hprof_h.n_host = hprof_h.us_host = hprof_h.n_capt = 0;
++    }
++}
++
+ void ggml_cuda_internal_async_reorder(ggml_cgraph * cgraph) {
+ #ifdef GGML_CUDA_INTERNAL_CACHE_OPS
+     static const bool enabled = [] {
+diff --git a/ggml/src/ggml-cuda/internal-ops.cuh b/ggml/src/ggml-cuda/internal-ops.cuh
+index 43f6bff..57c107d 100644
+--- a/ggml/src/ggml-cuda/internal-ops.cuh
++++ b/ggml/src/ggml-cuda/internal-ops.cuh
+@@ -34,6 +34,10 @@ struct ggml_cuda_internal_async {
+     std::atomic<host_request *>                     pending{nullptr};
+     std::vector<std::pair<host_request *, int64_t>> waits;    // of calls: n_served of the request after the call, -1 if the call is captured
+ 
++    // GGML_CUDA_HPROF=1: GPU time stamps (%globaltimer) in mapped host memory, pairs (kind, ns), see ggml_cuda_hprof_stamp
++    unsigned long long * hprof   = nullptr;
++    int                  hprof_n = 0; // next slot while the graph is queued
++
+     ~ggml_cuda_internal_async();
+ };
+ 
+@@ -49,5 +53,21 @@ bool ggml_cuda_internal_async_reads(const ggml_backend_cuda_context & ctx, const
+ // before the backend waits for its stream: call the functions of the host calls of the stream, until it is idle
+ void ggml_cuda_internal_async_serve(ggml_backend_cuda_context & ctx);
+ 
++// GGML_CUDA_HPROF=1 (profiling only): kinds of time stamps
++enum ggml_cuda_hprof_kind {
++    GGML_CUDA_HPROF_START      = 1, // first node of the graph
++    GGML_CUDA_HPROF_END        = 2, // after the last node
++    GGML_CUDA_HPROF_CALL_ARR   = 3, // main stream reaches the join of a host call
++    GGML_CUDA_HPROF_CALL_DONE  = 4, // and passes it
++    GGML_CUDA_HPROF_FILL_ARR   = 5, // main stream reaches the join of the copies of the misses
++    GGML_CUDA_HPROF_FILL_DONE  = 6,
++};
++bool ggml_cuda_hprof_on();
++void ggml_cuda_hprof_stamp(ggml_backend_cuda_context & ctx, int kind);
++// after the stream was synchronized: read and clear the stamps, accumulate and print every 128 graphs with host calls
++void ggml_cuda_hprof_collect(ggml_backend_cuda_context & ctx);
++// host time of a graph_compute call (queueing or capturing), and whether it captured
++void ggml_cuda_hprof_host(int64_t us, bool captured);
++
+ // reorder independent compute subgraphs (e.g. MoE shared experts) into open async windows so they overlap side-stream work
+ void ggml_cuda_internal_async_reorder(ggml_cgraph * cgraph);
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 28acf92..a6e9795 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -16,6 +16,7 @@
+ 
+ #include <algorithm>
+ #include <cinttypes>
++#include <map>
+ #include <cmath>
+ #include <cstring>
+ #include <limits>
+@@ -2355,25 +2356,59 @@ bool llama_context::set_adapter_cvec(
+     return res;
+ }
+ 
++// LLAMA_DECODE_PROF=1 (profiling only): host time of the phases of process_ubatch for batches of <= 8 tokens, printed every 128
++static struct decode_prof_t {
++    const bool on = getenv("LLAMA_DECODE_PROF") != nullptr;
++    struct acc { int64_t n = 0, n_reuse = 0, t_apply = 0, t_build = 0, t_inp = 0, t_comp = 0, n_tok = 0; };
++    std::map<const void *, acc> m;
++    void add(const void * ctx, int n_tokens, bool reused, int64_t a, int64_t b, int64_t c, int64_t d) {
++        acc & x = m[ctx];
++        x.n++; x.n_reuse += reused; x.t_apply += a; x.t_build += b; x.t_inp += c; x.t_comp += d; x.n_tok += n_tokens;
++        if (x.n == 128) {
++            fprintf(stderr, "decode_prof: ctx %p %lld ubatches (%lld reused, %.2f tok) | us: apply %.1f build+alloc %.1f set_inputs %.1f graph_compute %.1f\n",
++                ctx, (long long) x.n, (long long) x.n_reuse, (double) x.n_tok/x.n, (double) x.t_apply/x.n, (double) x.t_build/x.n, (double) x.t_inp/x.n, (double) x.t_comp/x.n);
++            x = acc();
++        }
++    }
++} g_decode_prof;
++
+ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, llm_graph_type gtype, llama_memory_context_i * mctx, ggml_status & ret) {
++    const bool    dprof = g_decode_prof.on && ubatch.n_tokens <= 8;
++    const int64_t dp0   = dprof ? ggml_time_us() : 0;
++    bool dp_reused = false;
+     if (mctx && !mctx->apply()) {
+         LLAMA_LOG_ERROR("%s: failed to apply memory context\n", __func__);
+         ret = GGML_STATUS_FAILED;
+         return nullptr;
+     }
+ 
++    const int64_t dp1 = dprof ? ggml_time_us() : 0;
+     auto * res = get_gf_res_prev();
+     auto * gf  = res->get_gf();
+ 
+     // the new graph parameters
+     // in order to correctly reuse a graph, it's full topology has to be uniquely determined by these parameters
+     const auto gparams = graph_params(res, ubatch, mctx, gtype);
++    static int64_t rp_n = 0, rp_gp = 0, rp_cr = 0, rp_sc = 0;
++    if (dprof && gf_res_prev_active == res) {
++        const int64_t r0 = ggml_time_us();
++        const bool c1 = res->can_reuse(gparams);
++        const int64_t r1 = ggml_time_us();
++        const bool c2 = ggml_backend_sched_can_reuse(sched.get());
++        const int64_t r2 = ggml_time_us();
++        rp_gp += r0 - dp1; rp_cr += r1 - r0; rp_sc += r2 - r1;
++        if (++rp_n == 256) {
++            fprintf(stderr, "reuse_prof: us graph_params %.1f res_can_reuse %.1f (%d) sched_can_reuse %.1f (%d)\n", rp_gp/256.0, rp_cr/256.0, c1, rp_sc/256.0, c2);
++            rp_n = rp_gp = rp_cr = rp_sc = 0;
++        }
++    }
+ 
+     // the graph is no longer allocated if a context that shares the compute buffers reallocated them
+     if (!graph_reuse_disable && gf_res_prev_active == res && res->can_reuse(gparams) && ggml_backend_sched_can_reuse(sched.get())) {
+         //LLAMA_LOG_DEBUG("%s: reusing previous graph\n", __func__);
+ 
+         n_reused++;
++        dp_reused = true;
+     } else {
+         gf_res_prev_active = nullptr;
+         res->reset();
+@@ -2411,6 +2446,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         gf_res_prev_active = res;
+     }
+ 
++    const int64_t dp2 = dprof ? ggml_time_us() : 0;
+     // set the input data for the input tensors
+     {
+         //const auto t_start_us = ggml_time_us();
+@@ -2425,12 +2461,16 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
+     }
+ 
++    const int64_t dp3 = dprof ? ggml_time_us() : 0;
+     const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
+     if (status != GGML_STATUS_SUCCESS) {
+         LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
+         ret = status;
+         return nullptr;
+     }
++    if (dprof) {
++        g_decode_prof.add(this, ubatch.n_tokens, dp_reused, dp1 - dp0, dp2 - dp1, dp3 - dp2, ggml_time_us() - dp3);
++    }
+ 
+     ret = GGML_STATUS_SUCCESS;
+ 
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index eaaa29f..f3ef211 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1,4 +1,6 @@
+ #include "llama-graph.h"
++#include <typeinfo>
++#include <map>
+ 
+ #include "llama-impl.h"
+ #include "llama-model.h"
+@@ -1675,8 +1677,29 @@ void llm_graph_result::reset() {
+ }
+ 
+ void llm_graph_result::set_inputs(const llama_ubatch * ubatch) {
++    // LLAMA_INPUT_PROF=1 (profiling only): host time per input class for batches of <= 8 tokens, printed every 128 calls
++    static const bool iprof = getenv("LLAMA_INPUT_PROF") != nullptr;
++    if (!iprof || ubatch->n_tokens > 8) {
++        for (auto & input : inputs) {
++            input->set_input(ubatch);
++        }
++        return;
++    }
++    static std::map<std::string, int64_t> acc_set, acc_reuse;
++    static std::map<const void *, int64_t> calls;
+     for (auto & input : inputs) {
++        const int64_t t0 = ggml_time_us();
+         input->set_input(ubatch);
++        acc_set[typeid(*input).name()] += ggml_time_us() - t0;
++    }
++    if (++calls[this] == 128) {
++        std::string line;
++        for (auto & kv : acc_set) {
++            if (kv.second >= 128) line += " " + kv.first + "=" + std::to_string(kv.second/128);
++        }
++        fprintf(stderr, "input_prof: res %p n_inputs %d us/call:%s\n", (void *) this, (int) inputs.size(), line.c_str());
++        acc_set.clear();
++        calls[this] = 0;
+     }
+ }
+ 
+@@ -1728,8 +1751,13 @@ bool llm_graph_result::can_reuse(const llm_graph_params & params) {
+ 
+     bool res = true;
+ 
++    static const bool iprof = getenv("LLAMA_INPUT_PROF") != nullptr;
++    static std::map<std::string, int64_t> acc;
++    static int64_t n_calls = 0;
+     for (auto & input : inputs) {
++        const int64_t t0 = iprof ? ggml_time_us() : 0;
+         const bool cur = input->can_reuse(params);
++        if (iprof) acc[typeid(*input).name()] += ggml_time_us() - t0;
+ 
+         if (debug > 1) {
+             LLAMA_LOG_DEBUG("%s: can_reuse = %d\n", "placeholder", cur);
+@@ -1741,6 +1769,15 @@ bool llm_graph_result::can_reuse(const llm_graph_params & params) {
+     if (debug > 0) {
+         LLAMA_LOG_DEBUG("%s: can reuse graph = %d\n", __func__, res);
+     }
++    if (iprof && ++n_calls == 256) {
++        std::string line;
++        for (auto & kv : acc) {
++            if (kv.second >= 256) line += " " + kv.first + "=" + std::to_string(kv.second/256);
++        }
++        fprintf(stderr, "reuse_inputs_prof: us/call:%s\n", line.c_str());
++        acc.clear();
++        n_calls = 0;
++    }
+ 
+     return res;
+ }
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+index 5f158b6..f05e047 100644
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -9,6 +9,11 @@
+ #include <stdexcept>
+ #include <cerrno>
+ #include <algorithm>
++#include <vector>
++#include <atomic>
++#include <condition_variable>
++#include <mutex>
++#include <thread>
+ 
+ #ifdef __has_include
+     #if __has_include(<unistd.h>)
+@@ -1062,6 +1067,92 @@ const bool llama_mlock::SUPPORTED = true;
+ const bool llama_mlock::SUPPORTED = false;
+ #endif
+ 
++#if !defined(_WIN32) && (defined(__linux__) || defined(__APPLE__))
++// workers for llama_prefetch: job k of a round goes to worker k-1, the caller takes job 0
++namespace {
++struct prefetch_pool {
++    std::vector<std::thread> threads;
++    std::mutex               mtx;
++    std::condition_variable  cv;
++    const llama_memory_range * ranges = nullptr;
++    size_t                   n_ranges = 0;
++    int                      n_jobs   = 0;
++    int64_t                  round    = 0;
++    std::atomic<int>         n_left{0};
++    bool                     stop     = false;
++
++    explicit prefetch_pool(int n) {
++        for (int i = 1; i < n; ++i) {
++            threads.emplace_back([this, i] { work(i); });
++        }
++    }
++    ~prefetch_pool() {
++        {
++            std::lock_guard<std::mutex> lock(mtx);
++            stop = true;
++        }
++        cv.notify_all();
++        for (auto & t : threads) {
++            t.join();
++        }
++    }
++    void job(int k) const {
++        for (size_t i = k; i < n_ranges; i += n_jobs) {
++            (void) madvise(const_cast<void *>(ranges[i].addr), ranges[i].size, MADV_WILLNEED);
++        }
++    }
++    void work(int k) {
++        int64_t seen = 0;
++        for (;;) {
++            {
++                std::unique_lock<std::mutex> lock(mtx);
++                cv.wait(lock, [&] { return stop || round != seen; });
++                if (stop) {
++                    return;
++                }
++                seen = round;
++            }
++            if (k < n_jobs) {
++                job(k);
++                n_left.fetch_sub(1, std::memory_order_acq_rel);
++            }
++        }
++    }
++    void run(const llama_memory_ranges & mr) {
++        const int n = (int) threads.size() + 1;
++        {
++            std::lock_guard<std::mutex> lock(mtx);
++            ranges   = mr.data();
++            n_ranges = mr.size();
++            n_jobs   = (int) std::min<size_t>(n, mr.size());
++            n_left.store(n_jobs - 1);
++            round++;
++        }
++        cv.notify_all();
++        job(0);
++        while (n_left.load(std::memory_order_acquire) > 0) {
++            std::this_thread::yield();
++        }
++    }
++};
++}
++
++static bool llama_prefetch_parallel(const llama_memory_ranges & mr) {
++    static const int n_threads = [] {
++        const char * env = getenv("LLAMA_PREFETCH_THREADS");
++        return env != nullptr ? atoi(env) : 0;
++    }();
++    if (n_threads <= 1 || mr.size() < 2) {
++        return false;
++    }
++    static prefetch_pool pool(n_threads);
++    static std::mutex    run_mtx; // one round at a time
++    std::lock_guard<std::mutex> lock(run_mtx);
++    pool.run(mr);
++    return true;
++}
++#endif
++
+ void llama_prefetch(llama_memory_ranges mr) {
+ #if defined(__linux__) || defined(__APPLE__) || (defined(_WIN32) && _WIN32_WINNT >= 0x602)
+     if (mr.empty()) {
+@@ -1126,6 +1217,12 @@ void llama_prefetch(llama_memory_ranges mr) {
+                 llama_format_win_err(GetLastError()).c_str());
+     }
+ #else
++    // each madvise(MADV_WILLNEED) of pages that are not in the page cache allocates them and submits their reads, ~9 us of the
++    // calling thread per range: the ~50 scattered rows of a decode ubatch cost ~0.4 ms while the device waits.
++    // LLAMA_PREFETCH_THREADS=n splits the ranges over n threads (this one included) and waits for all of them; 0 or 1: one thread
++    if (llama_prefetch_parallel(mr)) {
++        return;
++    }
+     for (const auto & range : mr) {
+         // TODO: in a follow-up, use posix_madvise(.., POSIX_MADV_WILLNEED) to match the rest of this file
+         if (madvise(const_cast<void *>(range.addr), range.size, MADV_WILLNEED) != 0) {
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index 873a571..1dc719c 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -2220,8 +2220,18 @@ struct llama_moe_cache::impl {
+ 
+     // true if these threads leave CPUs to the device backend, which spins on one of its threads while it waits for serve():
+     // with all the CPUs in use by the threads of the context, that thread would slow them down a lot
++    // std::thread::hardware_concurrency() reads /sys/devices/system/cpu/online on each call (~2.5 us): the input of each group asks
++    // for it in can_reuse, ~0.1 ms of host time per ubatch while the device waits. Read once; LLAMA_MOE_HWC_CACHE=0 reads it each time
++    static int32_t n_cpus() {
++        static const bool cache = [] {
++            const char * env = getenv("LLAMA_MOE_HWC_CACHE");
++            return env == nullptr || atoi(env) != 0;
++        }();
++        static const int32_t n = (int32_t) std::thread::hardware_concurrency();
++        return cache ? n : (int32_t) std::thread::hardware_concurrency();
++    }
+     static bool host_threads_spare(const llama_cparams & cparams, int64_t n_tokens) {
+-        return host_threads(cparams, n_tokens) + 2 <= (int32_t) std::thread::hardware_concurrency();
++        return host_threads(cparams, n_tokens) + 2 <= n_cpus();
+     }
+ 
+     // the CPU part of layer il for the tokens of selected: the chain that build gives for the experts of the host, copied once
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index 9814ea5..5e6ac0d 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1766,6 +1766,9 @@ void llm_graph_input_qwen4exp_ple::set_input(const llama_ubatch * ubatch) {
+         GGML_ASSERT(ubatch->n_seq_id[i] == 1 && "PLE n-gram embeddings do not support tokens shared by multiple sequences");
+     }
+ 
++    static const bool iprof = getenv("LLAMA_INPUT_PROF") != nullptr && n_tokens <= 8;
++    static int64_t ip_n = 0, ip_prev = 0, ip_hash = 0, ip_pf = 0, ip_set = 0;
++    int64_t ip0 = iprof ? ggml_time_us() : 0, ip1 = 0, ip2 = 0, ip3 = 0;
+     if (mctx) {
+         // predecessors come from the KV cells (ext.tok); apply_ubatch() already stored this ubatch, so its own tokens count too
+         mctx->get_prev_tokens(*ubatch, n_prev, prev);
+@@ -1783,6 +1786,7 @@ void llm_graph_input_qwen4exp_ple::set_input(const llama_ubatch * ubatch) {
+         }
+     }
+ 
++    if (iprof) ip1 = ggml_time_us();
+     for (int64_t i = 0; i < n_tokens; ++i) {
+         // an EOS in the window resets everything at or before it
+         // a missing predecessor (before the sequence start, or no cached cell) reads as EOS
+@@ -1811,6 +1815,7 @@ void llm_graph_input_qwen4exp_ple::set_input(const llama_ubatch * ubatch) {
+         }
+     }
+ 
++    if (iprof) ip2 = ggml_time_us();
+     {
+         ggml_tensor * ple = model.per_layer_tok_embd;
+ 
+@@ -1820,7 +1825,16 @@ void llm_graph_input_qwen4exp_ple::set_input(const llama_ubatch * ubatch) {
+         }
+     }
+ 
++    if (iprof) ip3 = ggml_time_us();
+     ggml_backend_tensor_set(rows, idx.data(), 0, idx.size()*ggml_element_size(rows));
++    if (iprof) {
++        ip_prev += ip1 - ip0; ip_hash += ip2 - ip1; ip_pf += ip3 - ip2; ip_set += ggml_time_us() - ip3;
++        if (++ip_n == 256) {
++            fprintf(stderr, "ple_prof: us/call prev %.1f hash %.1f prefetch %.1f (%d) tensor_set %.1f\n", ip_prev/256.0, ip_hash/256.0, ip_pf/256.0,
++                (int) model.can_prefetch.count(model.per_layer_tok_embd), ip_set/256.0);
++            ip_n = ip_prev = ip_hash = ip_pf = ip_set = 0;
++        }
++    }
+ }
+ 
+ // Read a conv history out of its own recurrent row and write the new tail back.
+-- 
+2.56.1
+
