@@ -776,3 +776,19 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Tras un arranque en frío el swap empieza en ~0 y al fijar el modelo ~1,5-2 GiB del escritorio pasan a zram (el
   valor normal de régimen es ~2,0-2,1 GiB). memwatch abortaba por "swap +1500 MiB". Ahora exige además que el swap
   pase de SWAPOK (2800 MiB). Era también la causa de los 2 arranques muertos del agente de prefill 9.
+
+## 2026-12-30 00:40 — Atención dispersa (kv-0001, fusionada en nemochonk-int) ACEPTADA para 65K → R18-C65K(-R20)
+
+- agent.sh C A C A a 290 W, decodificación a 48K / 52K / 57K / 61K: R17-C65K 85,6 / 85,6 / 82,8 / 84,7 y 85,1 /
+  84,4 / 82,8 / 82,7; R18-C65K (`LLAMA_ATTN_TOPK_SPARSE=1`) 89,1 / 86,6 / 87,4 / 87,6 y 88,0 / 87,3 / — (+3 tok/s).
+  AGENT_OK en las tres completas. lpc.py (16K, prompts ≤ 15,6K): 0,0000. runq a 16K: R17-PF9 91,16 / 94,05,
+  R18-SPARSE 90,16 / 91,88 (¿−1,7 %?, dentro del ruido pero las dos parejas a la baja): NO se activa en la config de
+  16K; best-config.json sigue siendo R17-PF9.
+- El cuarto brazo murió por memwatch: MemAvailable 3326 → 3799 → 2373 → 1701 MiB a lo largo de la tanda (el
+  escritorio pesa ~1 GiB más que ayer: Chrome, otra sesión de Claude, Folio). R=20 GiB fijados
+  (traces/*-IQ2_S-R20.txt, `quantlists.py 20000 6144 IQ2_S-R20 traces/all-train.trace`): MemAvailable mín. 5,3-5,4
+  frente a 4,5 GiB en la misma tanda; decodificación igual (88,0-88,7 a 48-61K); prefill de lo nuevo −4-5 % (1155-1160
+  frente a 1210 a 48K). `pi-nemochonk` pasa a R18-C65K-R20 (margen de RAM antes que 4 % de prefill).
+- Temperatura de la 3080 en agent.sh (LACT): 290 W y ventilador automático: núcleo 87, punto caliente 104, VRAM
+  102 °C. 260 W + curva (45:35 %, 60:55 %, 70:75 %, 78:90 %, 84:100 %; 3340 rpm máx.): 80 / 95 / 93 °C, misma
+  velocidad. Queda puesto 260 W + curva. La RX sigue en 97-98 °C en esta prueba.

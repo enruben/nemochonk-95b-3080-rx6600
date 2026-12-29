@@ -56,7 +56,8 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
 - **MEJOR desde el 30-12 02:40: `configs/R17-PF9.json`** (= best-config.json; GATE_OK) = R16-UB2K +
   `LLAMA_PREFILL_RX_XFER=1`: prefill 1511-1694 en gate, decodificación sin cambio, bit a bit idéntico. Con 65K de
-  contexto: `configs/R17-C65K.json` (la que usa `pi-nemochonk`; AGENT_OK). Control: R16-UB2K.
+  contexto: `configs/R18-C65K-R20.json` (la que usa `pi-nemochonk`; AGENT_OK): atención dispersa (+3 tok/s a
+  48-61K) y 20 GiB fijados en vez de 21 (margen de RAM). 3080 a 260 W + curva de ventilador por LACT. Control: R16-UB2K.
 - Anterior: `configs/R16-UB2K.json` (GATE_OK) = R15-PF6 + `-ub 2048` +
   `LLAMA_PREFILL_RX=2048` + `GGML_ALLOC_PAD_EXPS_MIB=660` (660 = mayor tensor de expertos de IQ2_S; recalcular con
   otra cuantización): prefill 1350-1497 en gate, decodificación 91-94, VRAM 3080 máx. 9643 MiB. Control: R15-PF6.
