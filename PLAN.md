@@ -209,3 +209,17 @@ las esperas a la CPU y las lecturas frías; el cómputo de la 3080 (~11 ms con l
 | R2-I-T-off2 | 54,50 (51,5 54,0 61,5 62,3 49,1 55,0) | 330 | control |
 En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los controles de la 3080 sola dan aquí 54,5-54,9 frente a
 57,3 de la tanda anterior: hay deriva entre tandas (otros agentes compilando y midiendo entre brazos); comparar solo dentro de la tanda.
+
+## 2026-12-29 01:00 — Camino rápido de serve() en CPU: ACEPTADO (+8,7 %)
+
+- Motor `nemochonk-opt` 1b877a5. `LLAMA_MOE_SERVE_FAST=1` (apagado por defecto): equipo propio de hilos con espera
+  activa, un trabajo por llamada sin OpenMP, cadena elemental solo en las filas de expertos. Bit a bit idéntico
+  (check.sh 4×320 iguales, |Δlogprob| = 0; memcmp de 8192 llamadas sin diferencias).
+- Perfil previo: 55-75 µs fijos por llamada + 85-105 µs por experto, ~19 llamadas por token. El coste fijo era la
+  cadena relu_clamp (7 nodos con barrera OpenMP, tanhf sobre filas vacías). Microbench: 4,5-5 GB/s por núcleo,
+  35 GB/s a 10 hilos; el cuello es cómputo, no RAM (datos en caché: +2-5 %). 12 hilos el óptimo, SMT empeora.
+- T2 (reparto A, runq C A B C A): control R2-F-rowwarp-pin 57,22 / 56,73; R2-C-fast-cs65-pin 62,18 / 61,83;
+  solo share 0,65 sin FAST 57,77. Prefill 4K sin cambio (681-686). MemAvailable mín. 1,9 GiB.
+- Rechazados (ruido): SHARE_ROUND, FAST_THREADS 8/12, afinidad por núcleo físico, SERVE_THREADS=12.
+- No hecho: kernels AVX2 estilo ik_llama.cpp (estimado −0,3 a −0,5 ms), reparto adaptativo por capa (−0,2 a −0,4).
+- Nueva mejor config del reparto A: `configs/R2-C-fast-cs65-pin.json` (62,0 tok/s).
