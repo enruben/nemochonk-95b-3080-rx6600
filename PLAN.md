@@ -458,3 +458,16 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   (configs/R9-SKIPRX-P256.json, R9-SKIPRX-P512.json, creadas y sin medir). check.sh no pasado (el cambio no toca
   el cálculo). best-config.json sigue en R8-BEST hasta aclarar el prefill.
 - PAUSA: el usuario reinicia para revisar la RAM en la BIOS.
+
+## 2026-12-29 12:25 — Prefill 4 (rama nemochonk-pf4, SIN fusionar, cerrado a medias por la pausa)
+
+- Presupuesto por ubatch de 1024 en régimen (R8-BEST): muro 1,06-1,13 s = ~38-40 ms por capa MoE. Subida PCIe a la
+  3080 ~21 ms/capa (55 %; ~11,9 GiB fijada + 0,53 no fijada + 3,9 GiB de copias desde la caché, ~21 GB/s); cómputo
+  de la 3080 ~16,5 ms/capa; RX 16-18 ms en paralelo, la 3080 solo la espera 0,3-0,9 ms/capa: YA NO es crítica.
+  Subida y cómputo van en serie en el mismo stream. Techo si se solapan: ~0,6 s por ubatch, ~1700 tok/s; exige
+  búferes compactos de expertos (~522 MiB por tensor no caben con 9783 de 10240 MiB).
+- `LLAMA_PREFILL_CPU=R` (pf4-0001, apagado): la CPU calcula los expertos con ≤R filas que no están en RX ni caché.
+  T1 de una sola corrida (pp.py 4K, 2.ª pasada; control 800 tok/s): R=4 927; R=8 842 (8 hilos) / 889 (12 hilos);
+  R=16 721 (la CPU no llega). SIN VALIDAR: sin C A C, sin runq, sin check.sh (cambia la numérica), sin gate.
+- Siguiente: C A C de R=4 y R=6 con 12 hilos tras fusionar nemochonk-int (WILLNEED_SKIP_RX); coste de las ~5000
+  copias de ceros por ubatch; búferes compactos para solapar subida y cómputo.
