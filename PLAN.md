@@ -274,3 +274,24 @@ En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los con
 - Hecho con la descarga de IQ2_S en marcha (script que vacía su página caché cada 20 s): el control repite 62,0 →
   sin interferencia. La descarga fue a 5 MiB/s durante las medidas.
 - Mejor sin pérdida: empate 3080 sola + RX (62,4-63,3; prefill 333) y reparto A (62,0-62,4; prefill 668).
+
+## 2026-12-29 04:45 — Reordenar el grafo: rutas MoE antes del bloque de atención (LLAMA_NEMO_MOE_FIRST=2): ACEPTADO
+
+- Motor `nemochonk-gpu` 08cddd6, fusionado en nemochonk-int. Solo grafos de 1 token. Bit a bit idéntico (check.sh).
+- Perfil de R4-M3-S1 (16,14 ms): cómputo 3080 9,60 (2104 lanzamientos; elementales 2,00, expertos 1,95, proyecciones
+  de atención/SSM 1,90, compartido 0,72, cabeza 0,60 = ya al ancho de banda, FFN densa 0,48, attn_output 0,45, caché
+  0,43, hc 0,36); espera a la CPU 3,73; espera a subidas 1,63; host ~1,18. La CPU trabaja 7,2 ms/token.
+- Las rutas de expertos solo leen la salida de la capa anterior: se adelantan enrutado + llamada al host + expertos
+  en caché, y el bloque de atención/SSM se calcula mientras la CPU resuelve los fallos.
+- T1 en caliente (un servidor, knob): 15,5 → 13,0-13,3 ms (call-wait 3,3 → 1,5; fill-wait 1,55 → 0,9).
+- T2 (C A C): R4-M3-S1 61,3 / R5-G-MF2 66,87 / R4-M3-S1 57,7; gana en los 6 prompts. Prefill igual (332).
+- Rechazados: MOE_FIRST=1, ROWWARP_PASSES=4, share 0,65 / 0,35 encima de MF2.
+- Queda (muro ~13,0): expertos en GPU 1,95 vs ~0,7 de techo; proyecciones 1,90 vs ~1,3; esperas ~2,4.
+
+## 2026-12-29 — INCIDENTE: OOM global, cayó la sesión de escritorio del usuario
+
+- 02:54-03:58: 7 episodios de OOM del kernel causados por servidores del agente de prefill (worktree nemo-pf2,
+  21,5 GiB anónimos fijados + búferes de prefill). El kernel mató quickshell, pipewire, gnome-keyring y otros: la
+  sesión de Hyprland cayó al greeter. memwatch abortó a 419 MiB libres pero el proceso quedó 9 min sin liberar.
+- Remedio: start.sh lanza el servidor en un cgroup propio (systemd-run --user --scope, MemoryMax 28G,
+  MemorySwapMax 2G) con oom_score_adj 1000: si se pasa, muere solo el servidor. Agente avisado y con reglas nuevas.
