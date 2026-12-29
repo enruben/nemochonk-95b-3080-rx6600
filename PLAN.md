@@ -621,3 +621,18 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   margen (671 MiB) queda para el intento de ubatch de 2048.
 - Curva de ventilador de la RX (LACT, por el canal del servicio, sin root): 45 °C 20 %, 55 30 %, 65 45 %, 75 60 %,
   82 70 %, 88 100 % (temperatura de borde). Con ella la RX llega a 93 °C de unión en las puertas. Persistente.
+
+## 2026-12-29 20:30 — Prefill 6 (pf6-0001, fusionado en nemochonk-int) ACEPTADO → MEJOR CONFIG R15-PF6
+
+- Los expertos en la 3080 son IQ2_S solo en 18 de 56 tensores (IQ3_XXS 15, IQ2_XS 10, IQ2_XXS 7, IQ3_S 5, IQ1_M 1);
+  up K=768 → 4096, down K=4096 → 768. Por ubatch de 1024: 403 expertos tocados por capa, 25,4 columnas de media,
+  muy sesgado (34 % con 0-7, cola de más de 96). El kernel de referencia (≤8 columnas) no encaja: no portado.
+- `GGML_CUDA_MMQ_IDS_BUCKETS=1` (+ `_STREAMS=2`, `_WAVES=8`): teselas que empiezan en cada experto y se agrupan por
+  ancho (8…128) en un MMQ por ancho; para todos los tipos IQ; salida idéntica bit a bit (test-backend-ops
+  1798/1798). Microbanco: up IQ2_S 3,418 → 2,654 ms (−22 %), down 3,552 → 2,964 (−17 %). J fijo distinto: sin ganancia.
+- T1 del agente (C A C A C): 4K 982 / 1025 / 1006 / 1033 / 994; 15K 1018 / 1047 / 1033 / 1052 / 1019 (+3,5 / +2,5 %).
+- Mi validación (binario pf6): gate R14-PF5 1239 / 1251 / 1263 / 1235 frente a R15-PF6 1271 / 1293 / 1294 / 1263
+  (+2,7 %), ambas GATE_OK, VRAM 9569 / 9573 MiB. runq C A C A: prefill_4096 1067 / 1100 / 1046 / 1109;
+  decodificación 90,48 / 91,28 / 90,72 / 93,53. RX 93-96 °C con la curva silenciosa.
+- MemAvailable mínima 3883 MiB en la puerta (va bajando: 5,4 → 4,3 → 3,9 GiB a lo largo del día; suelo 3 GiB).
+- Siguiente en esa partida: descuantizar una vez por experto y fila y reutilizarlo en todas sus columnas; RELU² 15 ms.

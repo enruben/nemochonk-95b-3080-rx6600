@@ -54,7 +54,11 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 29-12 18:10: `configs/R14-PF5.json`** (= best-config.json; GATE_OK) = R13-DEC2 +
+- **MEJOR desde el 29-12 20:30: `configs/R15-PF6.json`** (= best-config.json; GATE_OK) = R14-PF5 +
+  `GGML_CUDA_MMQ_IDS_BUCKETS=1 GGML_CUDA_MMQ_IDS_STREAMS=2 GGML_CUDA_MMQ_IDS_WAVES=8` (teselas de expertos por ancho,
+  bit a bit idéntico): prefill 1263-1294 en gate, 1100-1109 en runq. Control: R14-PF5 (1235-1263 / 1046-1067).
+  Ruido de runq entre pasadas idénticas: ±2 tok/s; no decidir con una pareja suelta. Caché >5000 MiB: rechazada.
+- Anterior: `configs/R14-PF5.json` (GATE_OK) = R13-DEC2 +
   `LLAMA_PREFILL_MOE_FIRST=1 LLAMA_PREFILL_SKIP3080=1 GGML_CUDA_MMQ_IQ1M=1`: prefill 1226-1259 en gate (1075-1080 en
   runq), decodificación 93-94, VRAM 3080 máx. 9569 MiB (188 MiB libres nuevos). Control: R13-DEC2.
 - Anterior: `configs/R13-DEC2.json` (GATE_OK) = R12-PFCPU +
