@@ -9,6 +9,9 @@ BIN=$HOME/src/llama.cpp-nemo/build/bin/llama-server
 BIN="${BIN/#\~\//$HOME/}"; args=(); for a in "$@"; do args+=("${a/#\~\//$HOME/}"); done; set -- "${args[@]}"
 cd "$W"; ./stop.sh
 export GGML_VK_AMD_PSTATE=${GGML_VK_AMD_PSTATE:-peak}
+# No gdb backtrace on abort: attaching gdb to a process with 21 GiB pinned ate ~5 GiB of RAM in seconds and was what caused the
+# global OOMs of 2026-12-29 (the abort itself was usually a VRAM allocation failure).
+export GGML_NO_BACKTRACE=${GGML_NO_BACKTRACE:-1}
 M=$HOME/models/nemochonk-nano-95b-a7b
 # Memory fence: the server runs in its own cgroup scope with a hard limit (NEMO_MEMMAX, default 28G of 31 GiB) and the
 # highest OOM score, so that running out of memory kills only the server, never the desktop session (it happened: 2026-12-29).
