@@ -94,3 +94,24 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - `GGML_VK_AMD_PSTATE=peak` obligatorio si la RX calcula (start.sh lo pone).
 - Descartado en Qwen4 y no repetir sin razón nueva: prefetch de expertos por predicción, RX con expertos intercalados,
   hilos/afinidad de serve(), omitir fallos de peso bajo. MTP aquí: rechazado (aceptación 47,5 %, se come la caché).
+
+## DÓNDE LO DEJAMOS (29-12, 12:30; pausa para revisar la RAM en la BIOS)
+
+Nada en marcha: sin servidores, GPU libre, ramas del motor limpias. Retomar por este orden:
+
+1. **Si cambió algo de la RAM en la BIOS:** repetir el control (`./runq.sh R8-BEST R8-BEST`) antes de comparar nada;
+   las cifras anteriores dejan de ser referencia. Anotar los tiempos nuevos en PLAN.md.
+2. **Candidata `configs/R9-SKIPRX.json`** (= R8-BEST + `LLAMA_MOE_WILLNEED_SKIP_RX=1`): decodificación 80 → 87,6
+   tok/s, sesión larga 91, GATE_OK. Falta aclarar por qué prefill_4096 de runq baja de 745 a 643. Probar
+   `./runq.sh R8-BEST R9-SKIPRX-P256 R9-SKIPRX-P512 R9-SKIPRX R8-BEST` (umbral `LLAMA_PREFILL_RX` más bajo; hipótesis
+   sin comprobar: el último ubatch de 737 tokens no usa la RX). Si se arregla: gate y pasar a best-config.json.
+3. **Prefill 4** (rama `nemochonk-pf4`, worktree `~/src/llama.cpp-nemo-pf4`, SIN fusionar ni validar):
+   `LLAMA_PREFILL_CPU=4` dio 927 frente a 800 tok/s en una corrida. Fusionar antes nemochonk-int en esa rama, luego
+   C A C con R=4 y R=6 (12 hilos), check.sh (cambia la numérica), runq y gate. Ver la entrada de las 12:25 en PLAN.md.
+4. Vía grande de prefill: solapar subida PCIe y cómputo de la 3080 con búferes compactos de expertos (techo ~1700).
+5. Rechazado, no repetir: especulación por n-gramas, sembrar la caché tras el prefill, orden de filas en la RX,
+   módulo gpu-unlock (solo acelera FP16; nuestra carga usa kernels de enteros; riesgo con dos GPU).
+
+Binario integrado `~/src/llama.cpp-nemo-int` (rama nemochonk-int, 928ae80) incluye todo salvo pf4, spec y k.
+Scripts temporales de la sesión (ppl3.sh, neutral.txt, scripts de agentes): copia en `~/.cache/nemochonk-scratch`.
+`~/.cache/nemochonk-route/base.kld` (4,5 GB) se puede borrar.
