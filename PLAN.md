@@ -223,3 +223,17 @@ En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los con
 - Rechazados (ruido): SHARE_ROUND, FAST_THREADS 8/12, afinidad por núcleo físico, SERVE_THREADS=12.
 - No hecho: kernels AVX2 estilo ik_llama.cpp (estimado −0,3 a −0,5 ms), reparto adaptativo por capa (−0,2 a −0,4).
 - Nueva mejor config del reparto A: `configs/R2-C-fast-cs65-pin.json` (62,0 tok/s).
+
+## 2026-12-29 01:45 — RX como segundo fondo de expertos (sobre 3080 sola): PROMETE, pendiente de repetir
+
+- Motor `nemochonk-rx` (commit rx-0001). `LLAMA_MOE_RX_LIST=traces/rx-cold-6144.txt`: 6 GiB de los expertos fríos más
+  usados residen en la RX, que calcula esos fallos en vez de la CPU.
+- Suelo del salto medido: Vulkan directo 43-61 µs; camino ggml asíncrono 77 µs (K=1) a 103 µs (K=3); cómputo
+  ~12 µs por experto. Equilibrio en ~250 µs. La API síncrona (258-300 µs) y la lectura por BAR (306 µs) no valen.
+- T0 (tools/rxsim.py): frío estático 6 GiB N=1 predice +1,9 ms/token; LRU dinámica +2,15 (no implementada).
+  Variantes exclusivas (RX con los más calientes) pierden.
+- T1: A 17,08-17,32 ms/token frente a C 18,03-20,87 (C muy variable por la página caché).
+- T2: R3-RX-C1 53,95 / R3-RX-A6 59,75 / R3-RX-C2 54,31 tok/s. OJO: dispersión por muestra 47-63 en los tres
+  brazos (los máximos de los controles superan a los del candidato); la mediana gana pero hay que repetir en
+  máquina tranquila. Prefill igual (runq 327-334; pp.sh 182-184). Greedy equivalente (solo empates).
+- RX a 94 °C y 97 W (espera activa). Sin ROWWARP ni SERVE_FAST: falta la combinación.
