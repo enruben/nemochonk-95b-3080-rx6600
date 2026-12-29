@@ -54,7 +54,10 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 29-12 17:00: `configs/R13-DEC2.json`** (= best-config.json; GATE_OK) = R12-PFCPU +
+- **MEJOR desde el 29-12 18:10: `configs/R14-PF5.json`** (= best-config.json; GATE_OK) = R13-DEC2 +
+  `LLAMA_PREFILL_MOE_FIRST=1 LLAMA_PREFILL_SKIP3080=1 GGML_CUDA_MMQ_IQ1M=1`: prefill 1226-1259 en gate (1075-1080 en
+  runq), decodificación 93-94, VRAM 3080 máx. 9569 MiB (188 MiB libres nuevos). Control: R13-DEC2.
+- Anterior: `configs/R13-DEC2.json` (GATE_OK) = R12-PFCPU +
   `LLAMA_NEMO_HC_ORDER=1 GGML_CUDA_FUSE_HC=2` (unión de hyper-connections fundida): 92,6-93,7 tok/s en runq.
   Control: R12-PFCPU (89,4-90,6).
 - Anterior: `configs/R12-PFCPU.json` (GATE_OK) = R11-SSMF +
@@ -121,6 +124,6 @@ Nada en marcha: sin servidores, GPU libre, ramas del motor limpias. Retomar por 
 5. Rechazado, no repetir: especulación por n-gramas, sembrar la caché tras el prefill, orden de filas en la RX,
    módulo gpu-unlock (solo acelera FP16; nuestra carga usa kernels de enteros; riesgo con dos GPU).
 
-Binario integrado `~/src/llama.cpp-nemo-int` (rama nemochonk-int, 928ae80) incluye todo salvo spec y k (d38d093).
+Binario integrado `~/src/llama.cpp-nemo-int` (rama nemochonk-int, 928ae80) incluye todo salvo spec y k.
 Scripts temporales de la sesión (ppl3.sh, neutral.txt, scripts de agentes): copia en `~/.cache/nemochonk-scratch`.
 `~/.cache/nemochonk-route/base.kld` (4,5 GB) se puede borrar.

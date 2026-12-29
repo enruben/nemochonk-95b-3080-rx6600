@@ -588,3 +588,23 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - gate R13-DEC2 (binario dec2): GATE_OK; prefill 574 / 1116 / 1134 / 1091 / 1112; sesión 85-96,9; VRAM 9757 MiB.
 - Fusionado en nemochonk-int. Sin verificar: `LLAMA_NEMO_HC_ORDER=1` solo, bit a bit frente a sin él.
 - Quedan sin fundir 28 hc_ffn_mix de capas MoE y la segunda lectura: ≤0,1 ms.
+
+## 2026-12-29 18:10 — Prefill 5 (pf5-0001, fusionado en nemochonk-int) ACEPTADO → MEJOR CONFIG R14-PF5
+
+- Perfil de cómputo de la 3080 por ubatch de 1024 (~450 ms de ~1,1 s; subidas PCIe ~500 ms): expertos MUL_MAT_ID
+  144 ms (MMQ entero con mma int8, 22-26 TOPS); up IQ1_M de una capa 20 ms (iba por cuBLAS tras descuantizar);
+  núcleo SSM 63; proyecciones ~57; elementales ~87 (RELU² 15 sobre los 10240 huecos); hc 20; atención 17;
+  compartido 17; espera a RX/CPU 71 ms.
+- La RX estaba en el camino crítico: su trabajo por capa (~20 ms) solo se solapaba con ~17 ms de la 3080.
+  `LLAMA_PREFILL_MOE_FIRST=1`: con más de 8 tokens, router + subidas + matmuls de expertos antes del bloque de
+  atención/SSM; la suma con las filas de la RX, el compartido y la suma final, después. Mismas operaciones.
+  `LLAMA_PREFILL_SKIP3080=1`: la 3080 no multiplica los huecos de RX/CPU (18-24 % de las filas).
+  `GGML_CUDA_MMQ_IQ1M=1`: IQ1_M por MMQ (test-backend-ops 57/57).
+- T1 del agente (sobre R12): controles 917-940; MOE_FIRST + SKIP + IQ1M 1000-1006 a 4K y 1025-1031 a 15K.
+- Mi validación (binario int, sobre R13-DEC2): PPL 4,1329 → 4,1348 (±0,088). runq C A C A: decodificación 92,47 /
+  94,06 / 93,16 / 92,92; prefill_4096 976 / 1080 / 995 / 1075 (+9 %). gate, misma sesión: R13-DEC2 prefill 1121 /
+  1138 / 1087 / 1118, VRAM 9757 MiB; R14-PF5 1242 / 1258 / 1259 / 1226 (+11,6 %), VRAM 9569 MiB; sesiones 91,8 →
+  94,9 y 92,7 → 93,8; ambas GATE_OK; RX 89-90 °C; MemAvailable mín. 4106 / 4628 MiB.
+- Sin medir: cada interruptor por separado en T2. Siguiente con techo: kernel de expertos tipo "descuantizar a
+  registros + mma" (~144 ms frente a ~50 de suelo, ~9 % del ubatch), ahora que la RX no absorbe el ahorro; usar
+  los 188 MiB de VRAM liberados para la caché de expertos.

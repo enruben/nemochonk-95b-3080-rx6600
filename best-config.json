@@ -1,5 +1,5 @@
 {
- "name": "R13-DEC2",
+ "name": "R14-PF5",
  "base_url": "http://127.0.0.1:8089",
  "model": "nemochonk",
  "launch": [
@@ -18,6 +18,9 @@
   "LLAMA_PREFILL_CPU=6",
   "LLAMA_PREFILL_CPU_THREADS=12",
   "LLAMA_PREFILL_NOZERO=1",
+  "LLAMA_PREFILL_MOE_FIRST=1",
+  "LLAMA_PREFILL_SKIP3080=1",
+  "GGML_CUDA_MMQ_IQ1M=1",
   "GGML_NO_BACKTRACE=1",
   "LLAMA_PREFILL_RX_MM=1",
   "LLAMA_PREFILL_RX_CHUNK=4096",
@@ -26,7 +29,7 @@
   "LLAMA_NEMO_HC_ORDER=1",
   "GGML_CUDA_FUSE_HC=2",
   "./start.sh",
-  "R13-DEC2",
+  "R14-PF5",
   "--bin",
   "~/src/llama.cpp-nemo-int/build/bin/llama-server",
   "--",

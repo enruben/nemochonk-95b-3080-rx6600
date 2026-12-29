@@ -1,0 +1,224 @@
+0.00.276.580 I srv  llama_server: initializing ...
+0.00.276.590 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.277.620 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.280.971 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.642.127 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.21.068.438 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.21.068.557 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 18.73 s
+0.21.106.204 W init_prefill_rx: prefill no zeroing of host experts: 1
+0.21.106.318 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
+0.21.106.402 W init_prefill_rx: prefill RX on: ubatches of 9 to 1024 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 30.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.32.738.623 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 11.63 s
+0.32.774.596 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.774.779 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.774.951 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.775.127 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.775.413 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.775.594 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.775.763 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.775.940 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.776.186 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.776.398 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.776.622 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.776.840 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.777.134 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.777.314 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.777.488 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.805.352 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 1024, rows 10240)
+0.32.844.758 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.33.045.889 I cmn          init: llama threadpool init, n_threads = 10
+0.33.660.678 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.33.660.705 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.33.660.752 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.33.664.342 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.33.664.383 I srv  server_run_i: model loaded
+0.33.664.684 I srv  server_on_li: listening on http://localhost:8089
+0.34.467.908 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.34.467.999 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.35.831.105 I slot print_timing: id  0 | task 0 | prompt eval time =    1363.08 ms /   512 tokens (    2.66 ms per token,   375.62 tokens per second)
+0.35.831.110 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.35.831.111 I slot print_timing: id  0 | task 0 |       total time =    1363.08 ms /   513 tokens
+0.35.831.113 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.35.831.113 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.35.831.171 I slot      release: id  0 | task 0 | stop processing: n_tokens = 512, truncated = 0
+0.35.833.028 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 512, t_last = 9350780863
+0.35.833.069 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 1242.7, RX ms/job 23.94 (deferred wait), device wait ms/job 7.21 (28 waits)
+prefill_cpu: experts/layer 94.4, rows/layer 286.0, CPU ms/layer 18.07
+prefill_rx: 28 layer jobs, rows/job 2562.2, RX ms/job 24.11 (deferred wait), device wait ms/job 4.72 (28 waits)
+prefill_cpu: experts/layer 71.1, rows/layer 214.0, CPU ms/layer 14.38
+prefill_rx: 28 layer jobs, rows/job 2534.3, RX ms/job 21.74 (deferred wait), device wait ms/job 2.70 (28 waits)
+prefill_cpu: experts/layer 70.9, rows/layer 208.3, CPU ms/layer 14.46
+0.39.169.641 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.34 s / 919.52 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2300.0, RX ms/job 20.29 (deferred wait), device wait ms/job 1.59 (28 waits)
+prefill_cpu: experts/layer 65.8, rows/layer 193.5, CPU ms/layer 13.04
+0.40.289.156 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.46 s / 918.31 tokens per second
+0.40.421.962 I slot print_timing: id  0 | task 3 | prompt eval time =    4588.88 ms /  4096 tokens (    1.12 ms per token,   892.59 tokens per second)
+0.40.421.965 I slot print_timing: id  0 | task 3 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.40.421.966 I slot print_timing: id  0 | task 3 |       total time =    4588.88 ms /  4097 tokens
+0.40.421.967 I slot print_timing: id  0 | task 3 |    graphs reused =          1
+0.40.421.967 I slot print_timing: id  0 | task 3 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.40.422.157 I slot      release: id  0 | task 3 | stop processing: n_tokens = 4096, truncated = 0
+0.40.424.262 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 9355371850
+0.40.424.299 I slot launch_slot_: id  0 | task 8 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 2178.6, RX ms/job 19.95 (deferred wait), device wait ms/job 0.54 (28 waits)
+prefill_cpu: experts/layer 73.0, rows/layer 225.5, CPU ms/layer 14.68
+prefill_rx: 28 layer jobs, rows/job 2588.2, RX ms/job 22.31 (deferred wait), device wait ms/job 2.37 (28 waits)
+prefill_cpu: experts/layer 75.0, rows/layer 221.5, CPU ms/layer 15.25
+prefill_rx: 28 layer jobs, rows/job 2313.8, RX ms/job 20.46 (deferred wait), device wait ms/job 1.77 (28 waits)
+prefill_cpu: experts/layer 67.8, rows/layer 205.1, CPU ms/layer 14.09
+0.43.572.739 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.15 s / 974.46 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1921.7, RX ms/job 18.54 (deferred wait), device wait ms/job 0.42 (28 waits)
+prefill_cpu: experts/layer 69.0, rows/layer 205.2, CPU ms/layer 13.39
+0.44.686.590 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.26 s / 960.06 tokens per second
+0.44.788.081 I slot print_timing: id  0 | task 8 | prompt eval time =    4363.77 ms /  4096 tokens (    1.07 ms per token,   938.64 tokens per second)
+0.44.788.085 I slot print_timing: id  0 | task 8 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.44.788.086 I slot print_timing: id  0 | task 8 |       total time =    4363.77 ms /  4097 tokens
+0.44.788.086 I slot print_timing: id  0 | task 8 |    graphs reused =          1
+0.44.788.087 I slot print_timing: id  0 | task 8 |   graph reallocs =          4    /     0        (same size) / (changed size)
+0.44.788.270 I slot      release: id  0 | task 8 | stop processing: n_tokens = 4096, truncated = 0
+0.44.790.010 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 9359737963
+0.44.790.044 I slot launch_slot_: id  0 | task 13 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 2288.4, RX ms/job 20.43 (deferred wait), device wait ms/job 0.97 (28 waits)
+prefill_cpu: experts/layer 68.0, rows/layer 202.1, CPU ms/layer 13.67
+prefill_rx: 28 layer jobs, rows/job 2229.2, RX ms/job 20.61 (deferred wait), device wait ms/job 0.88 (28 waits)
+prefill_cpu: experts/layer 74.6, rows/layer 228.5, CPU ms/layer 15.13
+prefill_rx: 28 layer jobs, rows/job 2041.2, RX ms/job 19.11 (deferred wait), device wait ms/job 0.86 (28 waits)
+prefill_cpu: experts/layer 64.5, rows/layer 194.8, CPU ms/layer 13.14
+0.47.976.040 I slot print_timing: id  0 | task 13 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.19 s / 962.98 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2623.4, RX ms/job 22.82 (deferred wait), device wait ms/job 2.81 (28 waits)
+prefill_cpu: experts/layer 76.7, rows/layer 230.5, CPU ms/layer 15.57
+0.49.046.851 I slot print_timing: id  0 | task 13 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.26 s / 961.30 tokens per second
+0.49.155.163 I slot print_timing: id  0 | task 13 | prompt eval time =    4365.10 ms /  4096 tokens (    1.07 ms per token,   938.35 tokens per second)
+0.49.155.166 I slot print_timing: id  0 | task 13 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.49.155.167 I slot print_timing: id  0 | task 13 |       total time =    4365.10 ms /  4097 tokens
+0.49.155.168 I slot print_timing: id  0 | task 13 |    graphs reused =          1
+0.49.155.168 I slot print_timing: id  0 | task 13 |   graph reallocs =          6    /     0        (same size) / (changed size)
+0.49.155.373 I slot      release: id  0 | task 13 | stop processing: n_tokens = 4096, truncated = 0
+0.49.157.161 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 9364105065
+0.49.157.202 I slot launch_slot_: id  0 | task 18 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 2305.5, RX ms/job 20.40 (deferred wait), device wait ms/job 1.76 (28 waits)
+prefill_cpu: experts/layer 69.7, rows/layer 213.8, CPU ms/layer 14.18
+prefill_rx: 28 layer jobs, rows/job 2555.4, RX ms/job 23.14 (deferred wait), device wait ms/job 2.20 (28 waits)
+prefill_cpu: experts/layer 74.3, rows/layer 228.2, CPU ms/layer 15.74
+prefill_rx: 28 layer jobs, rows/job 2397.7, RX ms/job 30.49 (deferred wait), device wait ms/job 10.60 (28 waits)
+prefill_cpu: experts/layer 73.6, rows/layer 230.4, CPU ms/layer 15.47
+0.52.610.783 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.45 s / 888.38 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2680.3, RX ms/job 23.44 (deferred wait), device wait ms/job 3.42 (28 waits)
+prefill_cpu: experts/layer 80.1, rows/layer 240.5, CPU ms/layer 15.97
+0.53.802.723 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.65 s / 880.86 tokens per second
+0.53.894.444 I slot print_timing: id  0 | task 18 | prompt eval time =    4737.23 ms /  4096 tokens (    1.16 ms per token,   864.64 tokens per second)
+0.53.894.447 I slot print_timing: id  0 | task 18 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.53.894.447 I slot print_timing: id  0 | task 18 |       total time =    4737.23 ms /  4097 tokens
+0.53.894.448 I slot print_timing: id  0 | task 18 |    graphs reused =          1
+0.53.894.448 I slot print_timing: id  0 | task 18 |   graph reallocs =          8    /     0        (same size) / (changed size)
+0.53.894.627 I slot      release: id  0 | task 18 | stop processing: n_tokens = 4096, truncated = 0
+0.53.896.610 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 9368844320
+0.53.896.648 I slot launch_slot_: id  0 | task 23 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 2628.0, RX ms/job 25.47 (deferred wait), device wait ms/job 5.27 (28 waits)
+prefill_cpu: experts/layer 75.1, rows/layer 228.0, CPU ms/layer 15.40
+prefill_rx: 28 layer jobs, rows/job 2514.7, RX ms/job 22.66 (deferred wait), device wait ms/job 2.47 (28 waits)
+prefill_cpu: experts/layer 77.0, rows/layer 230.2, CPU ms/layer 15.71
+prefill_rx: 28 layer jobs, rows/job 2720.5, RX ms/job 23.53 (deferred wait), device wait ms/job 3.12 (28 waits)
+prefill_cpu: experts/layer 77.6, rows/layer 238.6, CPU ms/layer 16.28
+0.57.056.387 I slot print_timing: id  0 | task 23 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.16 s / 970.98 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2255.4, RX ms/job 20.63 (deferred wait), device wait ms/job 1.39 (28 waits)
+prefill_cpu: experts/layer 74.6, rows/layer 228.2, CPU ms/layer 15.23
+0.58.092.851 I slot print_timing: id  0 | task 23 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.20 s / 975.18 tokens per second
+0.58.181.023 I slot print_timing: id  0 | task 23 | prompt eval time =    4284.36 ms /  4096 tokens (    1.05 ms per token,   956.04 tokens per second)
+0.58.181.026 I slot print_timing: id  0 | task 23 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.58.181.027 I slot print_timing: id  0 | task 23 |       total time =    4284.36 ms /  4097 tokens
+0.58.181.028 I slot print_timing: id  0 | task 23 |    graphs reused =          1
+0.58.181.028 I slot print_timing: id  0 | task 23 |   graph reallocs =         10    /     0        (same size) / (changed size)
+0.58.181.236 I slot      release: id  0 | task 23 | stop processing: n_tokens = 4096, truncated = 0
+0.58.185.453 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 9373130929
+0.58.185.500 I slot launch_slot_: id  0 | task 28 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 1783.1, RX ms/job 17.74 (deferred wait), device wait ms/job 0.48 (28 waits)
+prefill_cpu: experts/layer 71.5, rows/layer 215.5, CPU ms/layer 14.12
+prefill_rx: 28 layer jobs, rows/job 2329.9, RX ms/job 20.85 (deferred wait), device wait ms/job 1.66 (28 waits)
+prefill_cpu: experts/layer 71.6, rows/layer 214.9, CPU ms/layer 14.25
+prefill_rx: 28 layer jobs, rows/job 2059.4, RX ms/job 19.19 (deferred wait), device wait ms/job 0.39 (28 waits)
+prefill_cpu: experts/layer 73.7, rows/layer 225.3, CPU ms/layer 14.39
+prefill_rx: 28 layer jobs, rows/job 2089.9, RX ms/job 19.21 (deferred wait), device wait ms/job 0.77 (28 waits)
+prefill_cpu: experts/layer 67.0, rows/layer 200.8, CPU ms/layer 13.51
+1.02.412.385 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =   4096, progress = 0.27, t =   4.23 s / 969.05 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2603.0, RX ms/job 23.02 (deferred wait), device wait ms/job 2.71 (28 waits)
+prefill_cpu: experts/layer 76.8, rows/layer 229.5, CPU ms/layer 15.79
+prefill_rx: 28 layer jobs, rows/job 2370.2, RX ms/job 21.34 (deferred wait), device wait ms/job 1.85 (28 waits)
+prefill_cpu: experts/layer 73.4, rows/layer 222.8, CPU ms/layer 14.62
+1.04.632.610 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =   6144, progress = 0.41, t =   6.45 s / 952.99 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2731.3, RX ms/job 23.28 (deferred wait), device wait ms/job 3.46 (28 waits)
+prefill_cpu: experts/layer 77.1, rows/layer 235.8, CPU ms/layer 15.69
+prefill_rx: 28 layer jobs, rows/job 2399.1, RX ms/job 21.33 (deferred wait), device wait ms/job 1.68 (28 waits)
+prefill_cpu: experts/layer 73.8, rows/layer 224.6, CPU ms/layer 15.06
+1.06.774.493 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =   8192, progress = 0.55, t =   8.59 s / 953.80 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1559.5, RX ms/job 16.01 (deferred wait), device wait ms/job 0.43 (28 waits)
+prefill_cpu: experts/layer 75.1, rows/layer 226.0, CPU ms/layer 13.70
+prefill_rx: 28 layer jobs, rows/job 3033.1, RX ms/job 32.82 (deferred wait), device wait ms/job 12.56 (28 waits)
+prefill_cpu: experts/layer 80.6, rows/layer 242.1, CPU ms/layer 17.21
+1.09.173.579 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =  10240, progress = 0.68, t =  10.99 s / 931.93 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2530.2, RX ms/job 21.82 (deferred wait), device wait ms/job 2.46 (28 waits)
+prefill_cpu: experts/layer 75.4, rows/layer 225.5, CPU ms/layer 14.99
+prefill_rx: 28 layer jobs, rows/job 1383.5, RX ms/job 15.16 (deferred wait), device wait ms/job 0.18 (28 waits)
+prefill_cpu: experts/layer 68.9, rows/layer 202.9, CPU ms/layer 13.12
+1.11.206.702 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =  12288, progress = 0.82, t =  13.02 s / 943.70 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1325.2, RX ms/job 14.89 (deferred wait), device wait ms/job 0.07 (28 waits)
+prefill_cpu: experts/layer 67.4, rows/layer 203.9, CPU ms/layer 12.77
+prefill_rx: 28 layer jobs, rows/job 2066.2, RX ms/job 19.08 (deferred wait), device wait ms/job 0.79 (28 waits)
+prefill_cpu: experts/layer 74.8, rows/layer 225.7, CPU ms/layer 13.96
+1.13.123.005 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =  13972, progress = 0.93, t =  14.94 s / 935.37 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1529.5, RX ms/job 18.69 (deferred wait), device wait ms/job 1.07 (28 waits)
+prefill_cpu: experts/layer 84.6, rows/layer 243.4, CPU ms/layer 16.01
+1.14.208.246 I slot print_timing: id  0 | task 28 | prompt processing, n_tokens =  14996, progress = 1.00, t =  16.02 s / 935.92 tokens per second
+1.14.308.367 I slot print_timing: id  0 | task 28 | prompt eval time =   16122.85 ms / 15000 tokens (    1.07 ms per token,   930.36 tokens per second)
+1.14.308.370 I slot print_timing: id  0 | task 28 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.14.308.371 I slot print_timing: id  0 | task 28 |       total time =   16122.85 ms / 15001 tokens
+1.14.308.371 I slot print_timing: id  0 | task 28 |    graphs reused =          1
+1.14.308.372 I slot print_timing: id  0 | task 28 |   graph reallocs =         22    /     0        (same size) / (changed size)
+1.14.308.850 I slot      release: id  0 | task 28 | stop processing: n_tokens = 15000, truncated = 0
+1.14.312.968 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 15000, t_last = 9389258544
+1.14.313.011 I slot launch_slot_: id  0 | task 38 | processing task, is_child = 0
+prefill_rx: 28 layer jobs, rows/job 2301.5, RX ms/job 20.93 (deferred wait), device wait ms/job 1.84 (28 waits)
+prefill_cpu: experts/layer 78.5, rows/layer 229.6, CPU ms/layer 15.07
+prefill_rx: 28 layer jobs, rows/job 2546.7, RX ms/job 22.73 (deferred wait), device wait ms/job 2.07 (28 waits)
+prefill_cpu: experts/layer 78.2, rows/layer 234.2, CPU ms/layer 16.09
+prefill_rx: 28 layer jobs, rows/job 1946.1, RX ms/job 18.61 (deferred wait), device wait ms/job 0.86 (28 waits)
+prefill_cpu: experts/layer 76.2, rows/layer 225.2, CPU ms/layer 14.57
+prefill_rx: 28 layer jobs, rows/job 2550.8, RX ms/job 22.81 (deferred wait), device wait ms/job 2.50 (28 waits)
+prefill_cpu: experts/layer 77.4, rows/layer 231.0, CPU ms/layer 15.59
+1.18.518.196 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =   4096, progress = 0.27, t =   4.21 s / 974.04 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2710.4, RX ms/job 23.28 (deferred wait), device wait ms/job 4.00 (28 waits)
+prefill_cpu: experts/layer 79.7, rows/layer 234.5, CPU ms/layer 15.64
+prefill_rx: 28 layer jobs, rows/job 1726.0, RX ms/job 17.24 (deferred wait), device wait ms/job 0.44 (28 waits)
+prefill_cpu: experts/layer 70.6, rows/layer 215.7, CPU ms/layer 13.74
+1.20.497.933 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =   6144, progress = 0.41, t =   6.18 s / 993.40 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1239.1, RX ms/job 14.72 (deferred wait), device wait ms/job 0.03 (28 waits)
+prefill_cpu: experts/layer 68.5, rows/layer 204.6, CPU ms/layer 13.03
+prefill_rx: 28 layer jobs, rows/job 1822.8, RX ms/job 18.38 (deferred wait), device wait ms/job 0.28 (28 waits)
+prefill_cpu: experts/layer 70.0, rows/layer 213.8, CPU ms/layer 13.87
+1.22.624.933 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =   8192, progress = 0.55, t =   8.31 s / 985.58 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2321.5, RX ms/job 21.68 (deferred wait), device wait ms/job 3.13 (28 waits)
+prefill_cpu: experts/layer 74.4, rows/layer 216.5, CPU ms/layer 14.45
+prefill_rx: 28 layer jobs, rows/job 2296.2, RX ms/job 21.00 (deferred wait), device wait ms/job 1.85 (28 waits)
+prefill_cpu: experts/layer 79.9, rows/layer 234.6, CPU ms/layer 15.38
+1.24.711.620 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =  10240, progress = 0.68, t =  10.40 s / 984.75 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2198.5, RX ms/job 20.13 (deferred wait), device wait ms/job 1.57 (28 waits)
+prefill_cpu: experts/layer 75.2, rows/layer 222.7, CPU ms/layer 14.44
+prefill_rx: 28 layer jobs, rows/job 2414.9, RX ms/job 21.14 (deferred wait), device wait ms/job 1.99 (28 waits)
+prefill_cpu: experts/layer 80.4, rows/layer 232.7, CPU ms/layer 14.60
+1.26.822.802 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =  12288, progress = 0.82, t =  12.51 s / 982.27 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2255.4, RX ms/job 21.85 (deferred wait), device wait ms/job 2.14 (28 waits)
+prefill_cpu: experts/layer 78.1, rows/layer 226.7, CPU ms/layer 15.72
+prefill_rx: 28 layer jobs, rows/job 2092.5, RX ms/job 18.82 (deferred wait), device wait ms/job 1.35 (28 waits)
+prefill_cpu: experts/layer 75.7, rows/layer 226.4, CPU ms/layer 13.55
+1.28.681.707 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =  13972, progress = 0.93, t =  14.37 s / 972.40 tokens per second
+prefill_rx: 28 layer jobs, rows/job 1599.0, RX ms/job 18.60 (deferred wait), device wait ms/job 0.97 (28 waits)
+prefill_cpu: experts/layer 87.8, rows/layer 251.4, CPU ms/layer 16.37
+1.29.745.085 I slot print_timing: id  0 | task 38 | prompt processing, n_tokens =  14996, progress = 1.00, t =  15.43 s / 971.74 tokens per second
+1.29.833.478 I slot print_timing: id  0 | task 38 | prompt eval time =   15520.45 ms / 15000 tokens (    1.03 ms per token,   966.47 tokens per second)
+1.29.833.482 I slot print_timing: id  0 | task 38 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.29.833.483 I slot print_timing: id  0 | task 38 |       total time =   15520.45 ms / 15001 tokens
+1.29.833.483 I slot print_timing: id  0 | task 38 |    graphs reused =          1
+1.29.833.484 I slot print_timing: id  0 | task 38 |   graph reallocs =         34    /     0        (same size) / (changed size)
+1.29.833.969 I slot      release: id  0 | task 38 | stop processing: n_tokens = 15000, truncated = 0
+1.29.850.551 I srv    operator(): operator(): cleaning up before exit...
