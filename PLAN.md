@@ -770,3 +770,9 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   320 W: 1331 / 1551 / 1682 / 1598, sesión 78,2 → 66,8 (GATE_FAIL por deriva −14,6 %, GTT de la RX 548 MiB: sin
   explicar, repetir), media 211 W. runq a 260 W: 91,75. 290 W no medido (apagado del usuario).
 - Queda puesto 290 W en LACT. Pendiente: repetir 320 frente a 260/290 con máximos de VRAM y decidir.
+
+## 2026-12-30 — `pi-nemochonk` no arrancaba tras reiniciar: memwatch (corregido)
+
+- Tras un arranque en frío el swap empieza en ~0 y al fijar el modelo ~1,5-2 GiB del escritorio pasan a zram (el
+  valor normal de régimen es ~2,0-2,1 GiB). memwatch abortaba por "swap +1500 MiB". Ahora exige además que el swap
+  pase de SWAPOK (2800 MiB). Era también la causa de los 2 arranques muertos del agente de prefill 9.

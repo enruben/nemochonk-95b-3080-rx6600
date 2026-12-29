@@ -1,6 +1,47 @@
-0.00.379.889 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
-0.00.379.969 I srv  llama_server: initializing ...
-0.00.379.978 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
-0.00.381.023 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-0.00.386.438 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
-0.00.755.296 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.00.385.264 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.385.346 I srv  llama_server: initializing ...
+0.00.385.356 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.386.384 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.391.586 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.748.882 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.15.789.134 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.15.789.243 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 13.71 s
+0.15.813.125 W init_prefill_rx: prefill no zeroing of host experts: 1
+0.15.813.222 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
+0.15.814.034 W init_prefill_rx: LLAMA_PREFILL_RX_XFER: 18.0 MiB pinned for the RX
+0.15.814.105 W init_prefill_rx: prefill RX on: ubatches of 9 to 2048 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 60.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.24.545.754 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 8.73 s
+0.24.545.934 W impl: 7.35 GiB of unpinned mmap'd host experts, 6.44 GiB of memory available, direct I/O off
+0.24.548.056 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.548.238 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.548.405 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.548.578 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.548.838 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.549.006 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.549.170 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.549.345 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.549.586 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.549.800 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.549.972 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.550.148 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.550.382 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.550.550 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.550.716 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.594.872 W build_prefill_rx_add: LLAMA_PREFILL_SKIP3080: 2 MUL_MAT_ID tagged in layer 3 (down ffn_moe_down-3, up ffn_moe_up-3)
+0.24.594.882 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 2048, rows 20480)
+0.25.409.907 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.588.590 I cmn          init: llama threadpool init, n_threads = 10
+0.26.956.868 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+0.26.957.274 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.26.957.321 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.26.989.925 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.26.989.964 I srv  server_run_i: model loaded
+0.26.991.026 I srv  server_on_li: listening on http://localhost:8089
+0.27.972.258 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.27.972.344 I slot launch_slot_: id  0 | task 1 | processing task, is_child = 0
+0.31.783.069 I slot print_timing: id  0 | task 1 | prompt eval time =    2941.91 ms /    22 tokens (  133.72 ms per token,     7.48 tokens per second)
+0.31.783.073 I slot print_timing: id  0 | task 1 |        eval time =     868.79 ms /    60 tokens (   14.73 ms per token,    67.91 tokens per second)
+0.31.783.074 I slot print_timing: id  0 | task 1 |       total time =    3810.70 ms /    82 tokens
+0.31.783.077 I slot print_timing: id  0 | task 1 |    graphs reused =         59
+0.31.783.077 I slot print_timing: id  0 | task 1 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.31.783.104 I slot      release: id  0 | task 1 | stop processing: n_tokens = 81, truncated = 0
