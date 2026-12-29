@@ -1,0 +1,122 @@
+0.00.327.874 I srv  llama_server: initializing ...
+0.00.327.886 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.328.932 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.332.498 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.702.381 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.16.526.279 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.16.526.385 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 13.75 s
+0.16.533.275 W init_prefill_rx: prefill RX on: ubatches of 9 to 512 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 256 rows, 15.0 MiB of host rows
+0.25.468.267 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 8.93 s
+0.25.469.092 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.469.274 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.469.442 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.469.613 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.469.865 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.470.034 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.470.201 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.470.375 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.470.613 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.470.820 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.470.994 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.471.168 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.471.406 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.471.575 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.471.743 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.502.214 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 512, rows 5120)
+0.25.529.642 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.25.741.856 I cmn          init: llama threadpool init, n_threads = 10
+0.26.379.171 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.26.379.193 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.26.379.230 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.26.383.753 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.26.383.796 I srv  server_run_i: model loaded
+0.26.384.723 I srv  server_on_li: listening on http://localhost:8089
+0.27.326.590 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.27.326.616 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+pp_prof: n 508 reused 0 | us: since_last 0 apply 73 build+alloc 2474 set_inputs 1591 compute 3499413
+prefill_up: n 508 copies 56 | MiB: used 17044 rx 3247 cache 3598 pinned 14774 unpinned 445 | ms: ids_sync 4.0 callback 2561.3
+pp_prof: decode n 508 | us: since_last_exit 0 pre_loop 223 loop 3503579
+0.30.830.629 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    508, progress = 0.99, t =   3.50 s / 144.98 tokens per second
+0.31.077.821 I slot print_timing: id  0 | task 0 | prompt eval time =    3751.18 ms /   512 tokens (    7.33 ms per token,   136.49 tokens per second)
+0.31.077.825 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.31.077.826 I slot print_timing: id  0 | task 0 |       total time =    3751.18 ms /   513 tokens
+0.31.077.828 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.31.077.828 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.31.077.873 I slot      release: id  0 | task 0 | stop processing: n_tokens = 512, truncated = 0
+0.31.081.408 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 512, t_last = 235471933068
+0.31.081.433 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0
+pp_prof: n 512 reused 0 | us: since_last 255212 apply 96 build+alloc 2431 set_inputs 1561 compute 1643669
+prefill_up: n 512 copies 56 | MiB: used 17516 rx 3489 cache 3728 pinned 9782 unpinned 519 | ms: ids_sync 3.3 callback 1160.8
+pp_prof: n 512 reused 0 | us: since_last 483 apply 120 build+alloc 11209 set_inputs 337 compute 1192280
+prefill_up: n 512 copies 56 | MiB: used 16893 rx 3206 cache 3636 pinned 9719 unpinned 335 | ms: ids_sync 3.1 callback 591.4
+pp_prof: n 512 reused 0 | us: since_last 26 apply 113 build+alloc 11888 set_inputs 400 compute 1143566
+prefill_up: n 512 copies 56 | MiB: used 17451 rx 3234 cache 3763 pinned 10090 unpinned 368 | ms: ids_sync 3.1 callback 561.5
+pp_prof: n 512 reused 0 | us: since_last 24 apply 95 build+alloc 2904 set_inputs 455 compute 1127326
+prefill_up: n 512 copies 56 | MiB: used 17362 rx 3376 cache 3691 pinned 9838 unpinned 459 | ms: ids_sync 3.1 callback 642.8
+pp_prof: decode n 2048 | us: since_last_exit 254374 pre_loop 808 loop 5139007
+0.36.224.828 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   2048, progress = 0.50, t =   5.14 s / 398.18 tokens per second
+pp_prof: n 512 reused 0 | us: since_last 1040 apply 90 build+alloc 11230 set_inputs 427 compute 1158647
+prefill_up: n 512 copies 56 | MiB: used 17374 rx 3237 cache 3704 pinned 9997 unpinned 438 | ms: ids_sync 3.1 callback 568.9
+pp_prof: n 512 reused 0 | us: since_last 25 apply 158 build+alloc 50387 set_inputs 498 compute 1073213
+prefill_up: n 512 copies 56 | MiB: used 18125 rx 3283 cache 3879 pinned 10553 unpinned 413 | ms: ids_sync 3.0 callback 473.1
+pp_prof: n 508 reused 0 | us: since_last 25 apply 107 build+alloc 51527 set_inputs 483 compute 1091710
+prefill_up: n 508 copies 56 | MiB: used 18269 rx 3454 cache 3824 pinned 10574 unpinned 420 | ms: ids_sync 3.1 callback 504.1
+pp_prof: decode n 1532 | us: since_last_exit 369 pre_loop 645 loop 3438551
+0.39.664.394 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   3580, progress = 0.87, t =   8.58 s / 417.11 tokens per second
+pp_prof: n 512 reused 0 | us: since_last 45900 apply 88 build+alloc 38221 set_inputs 567 compute 1103606
+prefill_up: n 512 copies 56 | MiB: used 19559 rx 3592 cache 4029 pinned 11497 unpinned 444 | ms: ids_sync 3.0 callback 486.8
+pp_prof: decode n 512 | us: since_last_exit 45627 pre_loop 244 loop 1142508
+0.40.852.765 I slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   4092, progress = 1.00, t =   9.77 s / 418.78 tokens per second
+0.40.993.618 I slot print_timing: id  0 | task 3 | prompt eval time =    9912.17 ms /  4096 tokens (    2.42 ms per token,   413.23 tokens per second)
+0.40.993.624 I slot print_timing: id  0 | task 3 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.40.993.625 I slot print_timing: id  0 | task 3 |       total time =    9912.17 ms /  4097 tokens
+0.40.993.625 I slot print_timing: id  0 | task 3 |    graphs reused =          1
+0.40.993.626 I slot print_timing: id  0 | task 3 |   graph reallocs =          6    /     0        (same size) / (changed size)
+0.40.993.783 I slot      release: id  0 | task 3 | stop processing: n_tokens = 4096, truncated = 0
+0.40.996.735 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 235481848980
+0.40.996.753 I slot launch_slot_: id  0 | task 8 | processing task, is_child = 0
+pp_prof: n 512 reused 0 | us: since_last 152136 apply 74 build+alloc 2446 set_inputs 1542 compute 934541
+prefill_up: n 512 copies 56 | MiB: used 17834 rx 3352 cache 3878 pinned 10199 unpinned 408 | ms: ids_sync 3.0 callback 492.4
+pp_prof: n 512 reused 0 | us: since_last 35 apply 153 build+alloc 14846 set_inputs 335 compute 952799
+prefill_up: n 512 copies 56 | MiB: used 17099 rx 3272 cache 3757 pinned 9625 unpinned 448 | ms: ids_sync 3.0 callback 527.5
+pp_prof: n 512 reused 0 | us: since_last 24 apply 116 build+alloc 11805 set_inputs 368 compute 938455
+prefill_up: n 512 copies 56 | MiB: used 17342 rx 3195 cache 3786 pinned 9933 unpinned 430 | ms: ids_sync 3.0 callback 482.2
+pp_prof: n 512 reused 0 | us: since_last 22 apply 94 build+alloc 2709 set_inputs 429 compute 876819
+prefill_up: n 512 copies 56 | MiB: used 17786 rx 3161 cache 3884 pinned 10371 unpinned 373 | ms: ids_sync 2.9 callback 415.0
+pp_prof: decode n 2048 | us: since_last_exit 151304 pre_loop 804 loop 3737640
+0.44.742.539 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   2048, progress = 0.50, t =   3.75 s / 546.75 tokens per second
+pp_prof: n 512 reused 0 | us: since_last 1270 apply 85 build+alloc 12456 set_inputs 421 compute 915325
+prefill_up: n 512 copies 56 | MiB: used 18385 rx 3499 cache 3893 pinned 10573 unpinned 424 | ms: ids_sync 3.0 callback 439.3
+pp_prof: n 512 reused 0 | us: since_last 23 apply 94 build+alloc 2721 set_inputs 492 compute 884972
+prefill_up: n 512 copies 56 | MiB: used 19380 rx 3581 cache 4072 pinned 11286 unpinned 444 | ms: ids_sync 3.0 callback 416.1
+pp_prof: n 508 reused 0 | us: since_last 26 apply 123 build+alloc 12338 set_inputs 502 compute 1018140
+prefill_up: n 508 copies 56 | MiB: used 18511 rx 3326 cache 4001 pinned 10807 unpinned 380 | ms: ids_sync 3.0 callback 429.7
+pp_prof: decode n 1532 | us: since_last_exit 427 pre_loop 812 loop 2847747
+0.47.591.524 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   3580, progress = 0.87, t =   6.59 s / 542.86 tokens per second
+pp_prof: n 512 reused 0 | us: since_last 52473 apply 90 build+alloc 2340 set_inputs 555 compute 1032048
+prefill_up: n 512 copies 56 | MiB: used 18859 rx 3573 cache 3984 pinned 10789 unpinned 515 | ms: ids_sync 3.0 callback 519.5
+pp_prof: decode n 512 | us: since_last_exit 52186 pre_loop 254 loop 1035056
+0.48.678.990 I slot print_timing: id  0 | task 8 | prompt processing, n_tokens =   4092, progress = 1.00, t =   7.68 s / 532.66 tokens per second
+0.48.839.386 I slot print_timing: id  0 | task 8 | prompt eval time =    7842.62 ms /  4096 tokens (    1.91 ms per token,   522.27 tokens per second)
+0.48.839.391 I slot print_timing: id  0 | task 8 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.48.839.392 I slot print_timing: id  0 | task 8 |       total time =    7842.62 ms /  4097 tokens
+0.48.839.393 I slot print_timing: id  0 | task 8 |    graphs reused =          1
+0.48.839.393 I slot print_timing: id  0 | task 8 |   graph reallocs =         12    /     0        (same size) / (changed size)
+0.48.839.553 I slot      release: id  0 | task 8 | stop processing: n_tokens = 4096, truncated = 0
+0.48.883.815 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4096, t_last = 235489694749
+0.48.883.835 I slot launch_slot_: id  0 | task 13 | processing task, is_child = 0
+pp_prof: n 33 reused 0 | us: since_last 212356 apply 9 build+alloc 2623 set_inputs 1247 compute 504428
+prefill_up: n 33 copies 56 | MiB: used 7118 rx 1035 cache 1661 pinned 4294 unpinned 131 | ms: ids_sync 0.5 callback 285.6
+pp_prof: decode n 33 | us: since_last_exit 212277 pre_loop 52 loop 508331
+0.51.383.379 I slot print_timing: id  0 | task 13 | prompt eval time =     634.27 ms /    37 tokens (   17.14 ms per token,    58.34 tokens per second)
+0.51.383.383 I slot print_timing: id  0 | task 13 |        eval time =    1865.27 ms /   128 tokens (   14.69 ms per token,    68.09 tokens per second)
+0.51.383.384 I slot print_timing: id  0 | task 13 |       total time =    2499.53 ms /   165 tokens
+0.51.383.384 I slot print_timing: id  0 | task 13 |    graphs reused =        127
+0.51.383.385 I slot print_timing: id  0 | task 13 |   graph reallocs =         12    /     0        (same size) / (changed size)
+0.51.383.400 I slot      release: id  0 | task 13 | stop processing: n_tokens = 164, truncated = 0
+0.51.393.930 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.226
+0.51.393.954 I slot launch_slot_: id  0 | task 143 | processing task, is_child = 0
+0.51.503.672 E CUDA error: out of memory
+0.51.503.674 E   current device: 0, in function ggml_cuda_graph_launch_chunk at ~/src/llama.cpp-nemo-pf3/ggml/src/ggml-cuda/ggml-cuda.cu:2690
+0.51.503.675 E   cudaGraphInstantiate(&graph->instances[idx].handle, cuda_graph, nullptr, nullptr, 0)
+~/src/llama.cpp-nemo-pf3/ggml/src/ggml-cuda/ggml-cuda.cu:116: CUDA error

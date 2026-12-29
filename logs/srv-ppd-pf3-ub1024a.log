@@ -1,0 +1,39 @@
+0.00.341.746 I srv  llama_server: initializing ...
+0.00.341.756 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.342.835 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.346.404 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.750.467 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.17.383.630 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.17.383.819 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 15.29 s
+0.17.398.522 W init_prefill_rx: prefill RX on: ubatches of 9 to 1024 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 256 rows, 30.0 MiB of host rows
+0.27.736.814 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 10.34 s
+0.27.737.912 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.738.101 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.738.266 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.738.441 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.738.707 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.738.882 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.739.078 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.739.284 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.739.583 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.739.811 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.739.981 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.740.154 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.740.394 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.740.561 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.740.725 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.776.174 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 1024, rows 10240)
+0.27.819.987 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.28.033.698 I cmn          init: llama threadpool init, n_threads = 10
+0.28.709.227 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.28.710.008 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.28.710.068 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.28.720.046 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.28.720.083 I srv  server_run_i: model loaded
+0.28.721.280 I srv  server_on_li: listening on http://localhost:8089
+0.29.426.907 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.29.426.943 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.29.663.423 E CUDA error: out of memory
+0.29.663.435 E   current device: 0, in function cublas_handle at ~/src/llama.cpp-nemo-int/ggml/src/ggml-cuda/common-context.cuh:271
+0.29.663.435 E   cudaMalloc(&cublas_workspaces[device][curr_stream_no], cublas_workspace_sizes[device])
+~/src/llama.cpp-nemo-int/ggml/src/ggml-cuda/ggml-cuda.cu:116: CUDA error

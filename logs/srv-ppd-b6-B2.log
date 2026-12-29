@@ -1,0 +1,77 @@
+0.00.251.869 I srv  llama_server: initializing ...
+0.00.251.882 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.252.940 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.256.580 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.636.228 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.17.809.144 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.17.809.267 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 15.19 s
+0.17.816.225 W init_prefill_rx: prefill RX on: ubatches of 9 to 512 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 256 rows, 15.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.24.468.052 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 6.65 s
+0.24.469.078 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.469.272 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.469.444 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.469.619 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.469.868 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.470.037 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.470.208 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.470.381 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.470.608 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.470.808 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.470.976 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.471.146 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.471.394 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.471.558 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.471.721 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.522.020 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 512, rows 5120)
+0.24.577.360 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.24.790.029 I cmn          init: llama threadpool init, n_threads = 10
+0.25.851.251 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.25.851.270 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.25.852.057 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.25.857.158 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.25.857.201 I srv  server_run_i: model loaded
+0.25.858.205 I srv  server_on_li: listening on http://localhost:8089
+0.26.346.531 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.26.346.558 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.29.895.358 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    508, progress = 0.99, t =   3.55 s / 143.15 tokens per second
+0.30.239.378 I slot print_timing: id  0 | task 0 | prompt eval time =    3892.57 ms /   512 tokens (    7.60 ms per token,   131.53 tokens per second)
+0.30.239.381 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.30.239.382 I slot print_timing: id  0 | task 0 |       total time =    3892.57 ms /   513 tokens
+0.30.239.384 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.30.239.385 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.30.239.431 I slot      release: id  0 | task 0 | stop processing: n_tokens = 512, truncated = 0
+0.30.243.413 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 512, t_last = 238472651250
+0.30.243.438 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0
+prefill_rx: 64 layer jobs, rows/job 1146.2, RX ms/job 19.22 (deferred wait)
+0.33.369.910 I slot print_timing: id  0 | task 3 | prompt eval time =    3126.45 ms /  1024 tokens (    3.05 ms per token,   327.53 tokens per second)
+0.33.369.913 I slot print_timing: id  0 | task 3 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.33.369.913 I slot print_timing: id  0 | task 3 |       total time =    3126.45 ms /  1025 tokens
+0.33.369.914 I slot print_timing: id  0 | task 3 |    graphs reused =          1
+0.33.369.914 I slot print_timing: id  0 | task 3 |   graph reallocs =          1    /     0        (same size) / (changed size)
+0.33.369.974 I slot      release: id  0 | task 3 | stop processing: n_tokens = 1024, truncated = 0
+0.33.371.674 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1024, t_last = 238475781794
+0.33.371.694 I slot launch_slot_: id  0 | task 7 | processing task, is_child = 0
+prefill_rx: 128 layer jobs, rows/job 1239.2, RX ms/job 20.32 (deferred wait)
+prefill_rx: 192 layer jobs, rows/job 1259.7, RX ms/job 20.79 (deferred wait)
+0.37.595.274 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   2048, progress = 0.50, t =   4.22 s / 484.90 tokens per second
+0.39.932.169 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 1408.27 MiB on device 0: cudaMalloc failed: out of memory
+0.39.932.938 E ggml_gallocr_reserve_n_impl: failed to allocate CUDA0 buffer of size 1476680832
+0.39.932.940 E ggml_backend_sched_alloc_splits: failed to reserve graph buffers
+0.39.932.941 E process_ubatch: failed to allocate graph
+0.39.934.551 W decode: removing memory module entries for seq_id = 0, pos = [3072, +inf)
+0.39.934.591 E srv        decode: Compute error. off = 0, n_batch = 2048, ret = -2
+0.39.935.385 E srv    send_error: task id = 7, error: Compute error.
+0.39.935.392 I slot      release: id  0 | task 7 | stop processing: n_tokens = 3580, truncated = 0
+0.39.936.434 W srv          stop: cancel task, id_task = 7
+0.39.939.154 E srv  update_slots: decode() failed: Compute error.
+0.40.222.156 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = 238482347210
+0.40.222.192 I slot launch_slot_: id  0 | task 11 | processing task, is_child = 0
+prefill_rx: 256 layer jobs, rows/job 1218.7, RX ms/job 20.10 (deferred wait)
+prefill_rx: 320 layer jobs, rows/job 1194.6, RX ms/job 19.68 (deferred wait)
+0.44.447.934 I slot print_timing: id  0 | task 11 | prompt processing, n_tokens =   2048, progress = 0.50, t =   4.23 s / 484.65 tokens per second
+prefill_rx: 384 layer jobs, rows/job 1177.4, RX ms/job 19.40 (deferred wait)
+0.47.744.013 I slot print_timing: id  0 | task 11 | prompt processing, n_tokens =   3580, progress = 0.87, t =   7.52 s / 475.95 tokens per second
+prefill_rx: 448 layer jobs, rows/job 1191.4, RX ms/job 19.62 (deferred wait)
+0.48.828.918 I slot print_timing: id  0 | task 11 | prompt processing, n_tokens =   4092, progress = 1.00, t =   8.61 s / 475.44 tokens per second
+~/src/llama.cpp-nemo-pf3/ggml/src/ggml-cuda/ggml-cuda.cu:116: CUDA error
+0.49.270.792 

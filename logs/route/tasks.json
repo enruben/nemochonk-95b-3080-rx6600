@@ -1,0 +1,712 @@
+{
+ "1:exact": {
+  "smoke": [
+   {
+    "q": "What is heavier, a kilogram of feathers or a kilogram of iron? Answer briefly and explain.",
+    "a": "Neither. Both have a mass of **1 kilogram**, so they weigh the same under the same gravity. The feathers simply take up much more space.",
+    "ok": true
+   },
+   {
+    "q": "If I have 3 apples and eat one, then buy 5 more, how many apples do I have? Show the steps.",
+    "a": "1. Start with **3 apples**.\n2. Eat one: **3 − 1 = 2 apples**.\n3. Buy 5 more: **2 + 5 = 7 apples**.\n\n**You have 7 apples.**",
+    "ok": true
+   },
+   {
+    "q": "¿Cuál es la capital de Australia y por qué no es Sídney?",
+    "a": "La capital de Australia es **Canberra**, no Sídney.\n\nSe eligió como **compromiso entre Sídney y Melbourne**, las dos grandes ciudades rivales, para que ninguna tuviera que ser la capital federal. Canberra fue planificada como ciudad capital y se convirtió oficialmente en la capital en **1913**.\n\nSídney es la ciudad más poblada de Australia y un importante centro económico y turístico, pero **ser la ciudad más grande no implica ser la capital**.",
+    "ok": true
+   },
+   {
+    "q": "A train leaves at 14:40 and the trip takes 2 hours and 35 minutes. At what time does it arrive?",
+    "a": "The train arrives at **17:15 (5:15 PM)**.",
+    "ok": true
+   },
+   {
+    "q": "Write a Python function that returns the n-th Fibonacci number iteratively, with a short docstring.",
+    "a": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"Return the n-th Fibonacci number, with F(0) = 0 and F(1) = 1.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+    "ok": null
+   }
+  ],
+  "tasks": [
+   {
+    "q": "What is 347 * 29?",
+    "got": "10063",
+    "ok": true
+   },
+   {
+    "q": "What is 2**20 - 1000?",
+    "got": "1047576",
+    "ok": true
+   },
+   {
+    "q": "What is 15% of 840?",
+    "got": "126",
+    "ok": true
+   },
+   {
+    "q": "A shop sells pens at 3 for 2 euros. How many euros do 27 pens cost?",
+    "got": "18",
+    "ok": true
+   },
+   {
+    "q": "What is the sum of the integers from 1 to 250?",
+    "got": "31375",
+    "ok": true
+   },
+   {
+    "q": "How many seconds are there in 3.5 hours?",
+    "got": "12600",
+    "ok": true
+   },
+   {
+    "q": "Un tren recorre 180 km en 2 horas y 15 minutos. ¿Cuál es su velocidad media en km/h?",
+    "got": "80 km/h",
+    "ok": true
+   },
+   {
+    "q": "What is the remainder of 2024 divided by 37?",
+    "got": "26",
+    "ok": true
+   },
+   {
+    "q": "Alice is twice as old as Bob. In 10 years the sum of their ages will be 62. How old is Alice now?",
+    "got": "28",
+    "ok": true
+   },
+   {
+    "q": "A rectangle has perimeter 46 and area 120. What is the length of its longer side?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "If 5 machines make 5 widgets in 5 minutes, how many minutes do 100 machines need to make 100 widgets?",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "q": "How many prime numbers are there between 1 and 50?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "Tom is taller than Ann. Ann is taller than Joe. Who is the shortest? Answer with the name only.",
+    "got": "Joe",
+    "ok": true
+   },
+   {
+    "q": "Si hoy es miércoles, ¿qué día de la semana será dentro de 10 días? Responde solo con el día.",
+    "got": "sábado",
+    "ok": true
+   },
+   {
+    "q": "Which word does not belong: apple, banana, carrot, cherry? Answer with the word only.",
+    "got": "carrot",
+    "ok": true
+   },
+   {
+    "q": "is_palindrome(s)",
+    "got": "```python\ndef is_palindrome(s):\n    filtered = ''.join(char.casefold() for char in s if char.isalnum())\n    return filtered == filtered[::-1]\n```",
+    "ok": true
+   },
+   {
+    "q": "gcd(a, b)",
+    "got": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n```",
+    "ok": true
+   },
+   {
+    "q": "flatten(xs)",
+    "got": "```python\ndef flatten(xs):\n    result = []\n    for x in xs:\n        if isinstance(x, list):\n            result.extend(flatten(x))\n        else:\n            result.append(x)\n    return result\n```",
+    "ok": true
+   },
+   {
+    "q": "roman(n)",
+    "got": ", \"D\"), (400, \"CD\"),\n        (100, \"C\"), (90, \"XC\"), (50, \"L\"), (40, \"XL\"),\n        (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\"),\n    )\n\n    result = []\n    for value, numeral in values:\n        count, n = divmod(n, value)\n        result.append(numeral * count)\n\n    return \"\".join(result)\n```",
+    "ok": true
+   },
+   {
+    "q": "word_count(text)",
+    "got": "```python\nimport re\nfrom collections import Counter\n\ndef word_count(text):\n    return dict(Counter(re.findall(r\"[a-z]+\", text)))\n```",
+    "ok": false
+   },
+   {
+    "q": "merge_intervals(iv)",
+    "got": "vals = sorted((list(interval) for interval in iv), key=lambda x: x[0])\n    merged = [intervals[0]]\n\n    for start, end in intervals[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n\n    return merged\n```",
+    "ok": true
+   },
+   {
+    "q": "binary_search(xs, x)",
+    "got": "```python\ndef binary_search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == x:\n            return mid\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```",
+    "ok": true
+   }
+  ],
+  "score": "smoke 4/4 auto-checked, tasks 21/22"
+ },
+ "2:bias=0.0537": {
+  "smoke": [
+   {
+    "q": "What is heavier, a kilogram of feathers or a kilogram of iron? Answer briefly and explain.",
+    "a": "Neither. Both have a mass of **1 kilogram**, so they weigh the same under the same gravity. Only their density differs—iron is much denser than feathers.",
+    "ok": true
+   },
+   {
+    "q": "If I have 3 apples and eat one, then buy 5 more, how many apples do I have? Show the steps.",
+    "a": "1. Start with **3 apples**.\n2. Eat one: **3 − 1 = 2 apples**.\n3. Buy 5 more: **2 + 5 = 7 apples**.\n\nYou have **7 apples**.",
+    "ok": true
+   },
+   {
+    "q": "¿Cuál es la capital de Australia y por qué no es Sídney?",
+    "a": "La capital de Australia es **Canberra**, no Sídney.\n\nLa razón es histórica: cuando Australia se federó en 1901, **Sídney y Melbourne** competían por ser la capital. Para resolver el conflicto, se eligió una ciudad nueva como compromiso. Canberra fue seleccionada en 1908 y se convirtió en capital en 1913.\n\nSídney sigue siendo **la ciudad más grande de Australia** y un importante centro económico y cultural, pero no su capital.",
+    "ok": true
+   },
+   {
+    "q": "A train leaves at 14:40 and the trip takes 2 hours and 35 minutes. At what time does it arrive?",
+    "a": "The train arrives at **17:15 (5:15 PM)**.",
+    "ok": true
+   },
+   {
+    "q": "Write a Python function that returns the n-th Fibonacci number iteratively, with a short docstring.",
+    "a": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"Return the nth Fibonacci number, with F(0) = 0 and F(1) = 1.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+    "ok": null
+   }
+  ],
+  "tasks": [
+   {
+    "q": "What is 347 * 29?",
+    "got": "10063",
+    "ok": true
+   },
+   {
+    "q": "What is 2**20 - 1000?",
+    "got": "1047576",
+    "ok": true
+   },
+   {
+    "q": "What is 15% of 840?",
+    "got": "126",
+    "ok": true
+   },
+   {
+    "q": "A shop sells pens at 3 for 2 euros. How many euros do 27 pens cost?",
+    "got": "18",
+    "ok": true
+   },
+   {
+    "q": "What is the sum of the integers from 1 to 250?",
+    "got": "31375",
+    "ok": true
+   },
+   {
+    "q": "How many seconds are there in 3.5 hours?",
+    "got": "12600",
+    "ok": true
+   },
+   {
+    "q": "Un tren recorre 180 km en 2 horas y 15 minutos. ¿Cuál es su velocidad media en km/h?",
+    "got": "80 km/h",
+    "ok": true
+   },
+   {
+    "q": "What is the remainder of 2024 divided by 37?",
+    "got": "26",
+    "ok": true
+   },
+   {
+    "q": "Alice is twice as old as Bob. In 10 years the sum of their ages will be 62. How old is Alice now?",
+    "got": "28",
+    "ok": true
+   },
+   {
+    "q": "A rectangle has perimeter 46 and area 120. What is the length of its longer side?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "If 5 machines make 5 widgets in 5 minutes, how many minutes do 100 machines need to make 100 widgets?",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "q": "How many prime numbers are there between 1 and 50?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "Tom is taller than Ann. Ann is taller than Joe. Who is the shortest? Answer with the name only.",
+    "got": "Joe",
+    "ok": true
+   },
+   {
+    "q": "Si hoy es miércoles, ¿qué día de la semana será dentro de 10 días? Responde solo con el día.",
+    "got": "sábado",
+    "ok": true
+   },
+   {
+    "q": "Which word does not belong: apple, banana, carrot, cherry? Answer with the word only.",
+    "got": "carrot",
+    "ok": true
+   },
+   {
+    "q": "is_palindrome(s)",
+    "got": "```python\ndef is_palindrome(s):\n    filtered = ''.join(ch for ch in s if ch.isalnum()).casefold()\n    return filtered == filtered[::-1]\n```",
+    "ok": true
+   },
+   {
+    "q": "gcd(a, b)",
+    "got": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n```",
+    "ok": true
+   },
+   {
+    "q": "flatten(xs)",
+    "got": "```python\ndef flatten(xs):\n    result = []\n    for x in xs:\n        if isinstance(x, list):\n            result.extend(flatten(x))\n        else:\n            result.append(x)\n    return result\n```",
+    "ok": true
+   },
+   {
+    "q": "roman(n)",
+    "got": "500, \"D\"), (400, \"CD\"),\n        (100, \"C\"), (90, \"XC\"), (50, \"L\"), (40, \"XL\"),\n        (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\")\n    ]\n    result = []\n    for value, numeral in values:\n        count, n = divmod(n, value)\n        result.append(numeral * count)\n    return \"\".join(result)\n```",
+    "ok": true
+   },
+   {
+    "q": "word_count(text)",
+    "got": "```python\nimport re\nfrom collections import Counter\n\ndef word_count(text):\n    return dict(Counter(re.findall(r\"[a-z]+\", text)))\n```",
+    "ok": false
+   },
+   {
+    "q": "merge_intervals(iv)",
+    "got": "       return []\n\n    intervals = sorted((start, end) for start, end in iv)\n    merged = []\n\n    for start, end in intervals:\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n\n    return merged\n```",
+    "ok": true
+   },
+   {
+    "q": "binary_search(xs, x)",
+    "got": "```python\ndef binary_search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == x:\n            return mid\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```",
+    "ok": true
+   }
+  ],
+  "score": "smoke 4/4 auto-checked, tasks 21/22"
+ },
+ "3:bias=0.1073": {
+  "smoke": [
+   {
+    "q": "What is heavier, a kilogram of feathers or a kilogram of iron? Answer briefly and explain.",
+    "a": "Neither. Both have a mass of **1 kilogram**, so they weigh the same under the same gravity. Only their density differs—iron is much denser than feathers.",
+    "ok": true
+   },
+   {
+    "q": "If I have 3 apples and eat one, then buy 5 more, how many apples do I have? Show the steps.",
+    "a": "1. Start with **3 apples**.\n2. Eat one: **3 − 1 = 2 apples**.\n3. Buy 5 more: **2 + 5 = 7 apples**.\n\nYou have **7 apples**.",
+    "ok": true
+   },
+   {
+    "q": "¿Cuál es la capital de Australia y por qué no es Sídney?",
+    "a": "La capital de Australia es **Canberra**, no Sídney.\n\nCuando Australia se federó en 1901, **Sídney y Melbourne** competían como posibles capitales. Para evitar que una de las dos dominara el país, se eligió **Canberra**, en el Territorio de la Capital Australiana, como ubicación de compromiso. Melbourne sirvió como sede temporal del gobierno hasta 1927.\n\nSídney es la **ciudad más grande** de Australia, pero eso no determina cuál es su capital.",
+    "ok": true
+   },
+   {
+    "q": "A train leaves at 14:40 and the trip takes 2 hours and 35 minutes. At what time does it arrive?",
+    "a": "The train arrives at **17:15 (5:15 PM)**.",
+    "ok": true
+   },
+   {
+    "q": "Write a Python function that returns the n-th Fibonacci number iteratively, with a short docstring.",
+    "a": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"Return the n-th Fibonacci number, with F(0) = 0 and F(1) = 1.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+    "ok": null
+   }
+  ],
+  "tasks": [
+   {
+    "q": "What is 347 * 29?",
+    "got": "10063",
+    "ok": true
+   },
+   {
+    "q": "What is 2**20 - 1000?",
+    "got": "1047576",
+    "ok": true
+   },
+   {
+    "q": "What is 15% of 840?",
+    "got": "126",
+    "ok": true
+   },
+   {
+    "q": "A shop sells pens at 3 for 2 euros. How many euros do 27 pens cost?",
+    "got": "18",
+    "ok": true
+   },
+   {
+    "q": "What is the sum of the integers from 1 to 250?",
+    "got": "31375",
+    "ok": true
+   },
+   {
+    "q": "How many seconds are there in 3.5 hours?",
+    "got": "12600",
+    "ok": true
+   },
+   {
+    "q": "Un tren recorre 180 km en 2 horas y 15 minutos. ¿Cuál es su velocidad media en km/h?",
+    "got": "80 km/h",
+    "ok": true
+   },
+   {
+    "q": "What is the remainder of 2024 divided by 37?",
+    "got": "26",
+    "ok": true
+   },
+   {
+    "q": "Alice is twice as old as Bob. In 10 years the sum of their ages will be 62. How old is Alice now?",
+    "got": "28",
+    "ok": true
+   },
+   {
+    "q": "A rectangle has perimeter 46 and area 120. What is the length of its longer side?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "If 5 machines make 5 widgets in 5 minutes, how many minutes do 100 machines need to make 100 widgets?",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "q": "How many prime numbers are there between 1 and 50?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "Tom is taller than Ann. Ann is taller than Joe. Who is the shortest? Answer with the name only.",
+    "got": "Joe",
+    "ok": true
+   },
+   {
+    "q": "Si hoy es miércoles, ¿qué día de la semana será dentro de 10 días? Responde solo con el día.",
+    "got": "sábado",
+    "ok": true
+   },
+   {
+    "q": "Which word does not belong: apple, banana, carrot, cherry? Answer with the word only.",
+    "got": "carrot",
+    "ok": true
+   },
+   {
+    "q": "is_palindrome(s)",
+    "got": "```python\ndef is_palindrome(s):\n    filtered = ''.join(char for char in s.casefold() if char.isalnum())\n    return filtered == filtered[::-1]\n```",
+    "ok": true
+   },
+   {
+    "q": "gcd(a, b)",
+    "got": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n```",
+    "ok": true
+   },
+   {
+    "q": "flatten(xs)",
+    "got": "```python\ndef flatten(xs):\n    result = []\n    stack = list(reversed(xs))\n    while stack:\n        x = stack.pop()\n        if isinstance(x, list):\n            stack.extend(reversed(x))\n        else:\n            result.append(x)\n    return result\n```",
+    "ok": true
+   },
+   {
+    "q": "roman(n)",
+    "got": "500, \"D\"), (400, \"CD\"),\n        (100, \"C\"), (90, \"XC\"), (50, \"L\"), (40, \"XL\"),\n        (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\")\n    ]\n    result = []\n    for value, numeral in values:\n        count, n = divmod(n, value)\n        result.append(numeral * count)\n    return \"\".join(result)\n```",
+    "ok": true
+   },
+   {
+    "q": "word_count(text)",
+    "got": "```python\nimport re\nfrom collections import Counter\n\ndef word_count(text):\n    return dict(Counter(re.findall(r\"[a-z]+\", text)))\n```",
+    "ok": false
+   },
+   {
+    "q": "merge_intervals(iv)",
+    "got": "intervals(iv):\n    intervals = sorted(iv, key=lambda interval: interval[0])\n    merged = []\n\n    for start, end in intervals:\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n\n    return merged\n```",
+    "ok": true
+   },
+   {
+    "q": "binary_search(xs, x)",
+    "got": "```python\ndef binary_search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == x:\n            return mid\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```",
+    "ok": true
+   }
+  ],
+  "score": "smoke 4/4 auto-checked, tasks 21/22"
+ },
+ "4:tau=6": {
+  "smoke": [
+   {
+    "q": "What is heavier, a kilogram of feathers or a kilogram of iron? Answer briefly and explain.",
+    "a": "Neither. Both have a mass of **1 kilogram**, so they weigh the same under the same gravity. Only their density differs—iron is much denser than feathers.",
+    "ok": true
+   },
+   {
+    "q": "If I have 3 apples and eat one, then buy 5 more, how many apples do I have? Show the steps.",
+    "a": "1. Start with **3 apples**.\n2. Eat one: **3 − 1 = 2 apples**.\n3. Buy 5 more: **2 + 5 = 7 apples**.\n\nYou have **7 apples**.",
+    "ok": true
+   },
+   {
+    "q": "¿Cuál es la capital de Australia y por qué no es Sídney?",
+    "a": "La capital de Australia es **Canberra**, no Sídney.\n\nLa elección se debe a una rivalidad histórica entre **Sídney**, capital del estado de Nueva Gales del Sur, y **Melbourne**, capital de Victoria. Cuando Australia se unificó en 1901, ambos querían ser la capital federal. Como compromiso, se decidió crear una ciudad nueva en Nueva Gales del Sur, pero suficientemente alejada de Sídney: **Canberra**, que se construyó como capital y sede del Parlamento.\n\nSídney sigue siendo la ciudad más grande y una de las más importantes del país, pero no la capital política.",
+    "ok": true
+   },
+   {
+    "q": "A train leaves at 14:40 and the trip takes 2 hours and 35 minutes. At what time does it arrive?",
+    "a": "The train arrives at **17:15 (5:15 PM)**.",
+    "ok": true
+   },
+   {
+    "q": "Write a Python function that returns the n-th Fibonacci number iteratively, with a short docstring.",
+    "a": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"Return the nth Fibonacci number, with F(0) = 0 and F(1) = 1.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+    "ok": null
+   }
+  ],
+  "tasks": [
+   {
+    "q": "What is 347 * 29?",
+    "got": "10063",
+    "ok": true
+   },
+   {
+    "q": "What is 2**20 - 1000?",
+    "got": "1047576",
+    "ok": true
+   },
+   {
+    "q": "What is 15% of 840?",
+    "got": "126",
+    "ok": true
+   },
+   {
+    "q": "A shop sells pens at 3 for 2 euros. How many euros do 27 pens cost?",
+    "got": "18",
+    "ok": true
+   },
+   {
+    "q": "What is the sum of the integers from 1 to 250?",
+    "got": "31375",
+    "ok": true
+   },
+   {
+    "q": "How many seconds are there in 3.5 hours?",
+    "got": "12600",
+    "ok": true
+   },
+   {
+    "q": "Un tren recorre 180 km en 2 horas y 15 minutos. ¿Cuál es su velocidad media en km/h?",
+    "got": "80 km/h",
+    "ok": true
+   },
+   {
+    "q": "What is the remainder of 2024 divided by 37?",
+    "got": "26",
+    "ok": true
+   },
+   {
+    "q": "Alice is twice as old as Bob. In 10 years the sum of their ages will be 62. How old is Alice now?",
+    "got": "28",
+    "ok": true
+   },
+   {
+    "q": "A rectangle has perimeter 46 and area 120. What is the length of its longer side?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "If 5 machines make 5 widgets in 5 minutes, how many minutes do 100 machines need to make 100 widgets?",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "q": "How many prime numbers are there between 1 and 50?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "Tom is taller than Ann. Ann is taller than Joe. Who is the shortest? Answer with the name only.",
+    "got": "Joe",
+    "ok": true
+   },
+   {
+    "q": "Si hoy es miércoles, ¿qué día de la semana será dentro de 10 días? Responde solo con el día.",
+    "got": "sábado",
+    "ok": true
+   },
+   {
+    "q": "Which word does not belong: apple, banana, carrot, cherry? Answer with the word only.",
+    "got": "carrot",
+    "ok": true
+   },
+   {
+    "q": "is_palindrome(s)",
+    "got": "```python\ndef is_palindrome(s):\n    filtered = ''.join(char.casefold() for char in s if char.isalnum())\n    return filtered == filtered[::-1]\n```",
+    "ok": true
+   },
+   {
+    "q": "gcd(a, b)",
+    "got": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n```",
+    "ok": true
+   },
+   {
+    "q": "flatten(xs)",
+    "got": "```python\ndef flatten(xs):\n    result = []\n    for x in xs:\n        if isinstance(x, list):\n            result.extend(flatten(x))\n        else:\n            result.append(x)\n    return result\n```",
+    "ok": true
+   },
+   {
+    "q": "roman(n)",
+    "got": "C\"),\n        (50, \"L\"),\n        (40, \"XL\"),\n        (10, \"X\"),\n        (9, \"IX\"),\n        (5, \"V\"),\n        (4, \"IV\"),\n        (1, \"I\"),\n    )\n\n    result = []\n    for value, numeral in values:\n        count, n = divmod(n, value)\n        result.append(numeral * count)\n\n    return \"\".join(result)\n```",
+    "ok": true
+   },
+   {
+    "q": "word_count(text)",
+    "got": "```python\nimport re\nfrom collections import Counter\n\ndef word_count(text):\n    return dict(Counter(re.findall(r\"[a-z]+\", text)))\n```",
+    "ok": false
+   },
+   {
+    "q": "merge_intervals(iv)",
+    "got": "[]\n\n    intervals = sorted(iv, key=lambda interval: interval[0])\n    merged = [list(intervals[0])]\n\n    for start, end in intervals[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n\n    return merged\n```",
+    "ok": true
+   },
+   {
+    "q": "binary_search(xs, x)",
+    "got": "```python\ndef binary_search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == x:\n            return mid\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```",
+    "ok": true
+   }
+  ],
+  "score": "smoke 4/4 auto-checked, tasks 21/22"
+ },
+ "5:exact": {
+  "smoke": [
+   {
+    "q": "What is heavier, a kilogram of feathers or a kilogram of iron? Answer briefly and explain.",
+    "a": "Neither. Both have a mass of **1 kilogram**, so they weigh the same under the same gravity. Only their density differs—iron is much denser than feathers.",
+    "ok": true
+   },
+   {
+    "q": "If I have 3 apples and eat one, then buy 5 more, how many apples do I have? Show the steps.",
+    "a": "1. Start with **3 apples**.\n2. Eat one: **3 − 1 = 2 apples**.\n3. Buy 5 more: **2 + 5 = 7 apples**.\n\n**You have 7 apples.**",
+    "ok": true
+   },
+   {
+    "q": "¿Cuál es la capital de Australia y por qué no es Sídney?",
+    "a": "La capital de Australia es **Canberra**, no Sídney.\n\nSe eligió Canberra como **compromiso entre Sídney y Melbourne**, las dos principales ciudades rivales, para que ninguna tuviera que ser la capital federal. Canberra fue planificada y se convirtió en la capital a comienzos del siglo XX.\n\nSídney es la ciudad más poblada y uno de los principales centros económicos del país, pero eso no la convierte en capital.",
+    "ok": true
+   },
+   {
+    "q": "A train leaves at 14:40 and the trip takes 2 hours and 35 minutes. At what time does it arrive?",
+    "a": "The train arrives at **17:15 (5:15 PM)**.",
+    "ok": true
+   },
+   {
+    "q": "Write a Python function that returns the n-th Fibonacci number iteratively, with a short docstring.",
+    "a": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"Return the n-th Fibonacci number, with F(0) = 0 and F(1) = 1.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+    "ok": null
+   }
+  ],
+  "tasks": [
+   {
+    "q": "What is 347 * 29?",
+    "got": "10063",
+    "ok": true
+   },
+   {
+    "q": "What is 2**20 - 1000?",
+    "got": "1047576",
+    "ok": true
+   },
+   {
+    "q": "What is 15% of 840?",
+    "got": "126",
+    "ok": true
+   },
+   {
+    "q": "A shop sells pens at 3 for 2 euros. How many euros do 27 pens cost?",
+    "got": "18",
+    "ok": true
+   },
+   {
+    "q": "What is the sum of the integers from 1 to 250?",
+    "got": "31375",
+    "ok": true
+   },
+   {
+    "q": "How many seconds are there in 3.5 hours?",
+    "got": "12600",
+    "ok": true
+   },
+   {
+    "q": "Un tren recorre 180 km en 2 horas y 15 minutos. ¿Cuál es su velocidad media en km/h?",
+    "got": "80 km/h",
+    "ok": true
+   },
+   {
+    "q": "What is the remainder of 2024 divided by 37?",
+    "got": "26",
+    "ok": true
+   },
+   {
+    "q": "Alice is twice as old as Bob. In 10 years the sum of their ages will be 62. How old is Alice now?",
+    "got": "28",
+    "ok": true
+   },
+   {
+    "q": "A rectangle has perimeter 46 and area 120. What is the length of its longer side?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "If 5 machines make 5 widgets in 5 minutes, how many minutes do 100 machines need to make 100 widgets?",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "q": "How many prime numbers are there between 1 and 50?",
+    "got": "15",
+    "ok": true
+   },
+   {
+    "q": "Tom is taller than Ann. Ann is taller than Joe. Who is the shortest? Answer with the name only.",
+    "got": "Joe",
+    "ok": true
+   },
+   {
+    "q": "Si hoy es miércoles, ¿qué día de la semana será dentro de 10 días? Responde solo con el día.",
+    "got": "sábado",
+    "ok": true
+   },
+   {
+    "q": "Which word does not belong: apple, banana, carrot, cherry? Answer with the word only.",
+    "got": "carrot",
+    "ok": true
+   },
+   {
+    "q": "is_palindrome(s)",
+    "got": "```python\ndef is_palindrome(s):\n    filtered = ''.join(ch for ch in s if ch.isalnum()).casefold()\n    return filtered == filtered[::-1]\n```",
+    "ok": true
+   },
+   {
+    "q": "gcd(a, b)",
+    "got": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n```",
+    "ok": true
+   },
+   {
+    "q": "flatten(xs)",
+    "got": "```python\ndef flatten(xs):\n    result = []\n    for x in xs:\n        if isinstance(x, list):\n            result.extend(flatten(x))\n        else:\n            result.append(x)\n    return result\n```",
+    "ok": true
+   },
+   {
+    "q": "roman(n)",
+    "got": ", symbol in (\n        (1000, \"M\"), (900, \"CM\"), (500, \"D\"), (400, \"CD\"),\n        (100, \"C\"), (90, \"XC\"), (50, \"L\"), (40, \"XL\"),\n        (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\")\n    ):\n        count, n = divmod(n, value)\n        result.append(symbol * count)\n\n    return \"\".join(result)\n```",
+    "ok": true
+   },
+   {
+    "q": "word_count(text)",
+    "got": "```python\nimport re\nfrom collections import Counter\n\ndef word_count(text):\n    return dict(Counter(re.findall(r\"[a-z]+\", text)))\n```",
+    "ok": false
+   },
+   {
+    "q": "merge_intervals(iv)",
+    "got": "       return []\n\n    intervals = sorted((start, end) for start, end in iv)\n    merged = []\n\n    for start, end in intervals:\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n\n    return merged\n```",
+    "ok": true
+   },
+   {
+    "q": "binary_search(xs, x)",
+    "got": "```python\ndef binary_search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == x:\n            return mid\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```",
+    "ok": true
+   }
+  ],
+  "score": "smoke 4/4 auto-checked, tasks 21/22"
+ }
+}

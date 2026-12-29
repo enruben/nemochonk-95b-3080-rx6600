@@ -1,0 +1,82 @@
+0.00.740.830 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.14.401.771 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 11.76 s
+0.14.402.385 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.402.575 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.402.745 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.402.919 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.403.162 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.403.330 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.403.493 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.403.672 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.403.904 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.404.105 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.404.276 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.404.451 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.404.693 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.404.861 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.405.025 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.14.645.564 I cmn          init: llama threadpool init, n_threads = 10
+0.14.840.845 I 
+0.14.840.912 I system_info: n_threads = 10 (n_threads_batch = 10) / 24 | CUDA : ARCHS = 860 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | Vulkan : CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.14.947.666 I kl_divergence: computing over 17 chunks, n_ctx=1024, batch_size=4, n_seq=1
+0.25.484.456 I kl_divergence: 10.54 seconds per pass - ETA 2.98 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       1.9134 ±    0.1142       0.06769 ±    0.01530       0.07324 ±    0.00539    10.438 ±  0.539 %    87.671 ±  1.456 %
+   2       2.0406 ±    0.0963       0.06262 ±    0.01298       0.06887 ±    0.00348    10.143 ±  0.392 %    88.650 ±  0.993 %
+   3       1.9860 ±    0.0739       0.06125 ±    0.01005       0.06376 ±    0.00273    10.163 ±  0.342 %    89.367 ±  0.788 %
+   4       2.0094 ±    0.0642       0.05959 ±    0.00813       0.06112 ±    0.00233     9.829 ±  0.293 %    89.432 ±  0.680 %
+   5       1.8929 ±    0.0495       0.05549 ±    0.00679       0.05673 ±    0.00199     9.578 ±  0.257 %    89.706 ±  0.601 %
+   6       2.1525 ±    0.0606       0.04574 ±    0.00661       0.05885 ±    0.00230     9.077 ±  0.238 %    89.824 ±  0.546 %
+   7       2.4623 ±    0.0731       0.04439 ±    0.00663       0.06646 ±    0.00277     9.000 ±  0.252 %    89.824 ±  0.506 %
+   8       2.7246 ±    0.0817       0.04349 ±    0.00645       0.06756 ±    0.00266     8.829 ±  0.249 %    89.750 ±  0.474 %
+   9       2.7852 ±    0.0802       0.04559 ±    0.00619       0.06672 ±    0.00245     8.567 ±  0.231 %    90.085 ±  0.441 %
+  10       2.7146 ±    0.0732       0.04064 ±    0.00572       0.06494 ±    0.00229     8.329 ±  0.219 %    90.352 ±  0.413 %
+  11       2.5852 ±    0.0651       0.03669 ±    0.00534       0.06188 ±    0.00214     8.128 ±  0.207 %    90.856 ±  0.384 %
+  12       2.4995 ±    0.0597       0.03449 ±    0.00506       0.05997 ±    0.00201     7.972 ±  0.198 %    91.226 ±  0.361 %
+  13       2.5158 ±    0.0582       0.03311 ±    0.00479       0.05931 ±    0.00191     7.782 ±  0.189 %    91.450 ±  0.343 %
+  14       2.5554 ±    0.0574       0.03717 ±    0.00514       0.07055 ±    0.00251     8.601 ±  0.243 %    91.096 ±  0.337 %
+  15       2.5808 ±    0.0568       0.03982 ±    0.00509       0.07529 ±    0.00252     8.993 ±  0.238 %    91.102 ±  0.325 %
+  16       2.5582 ±    0.0547       0.04222 ±    0.00507       0.07825 ±    0.00253     9.362 ±  0.243 %    91.096 ±  0.315 %
+  17       2.5231 ±    0.0519       0.04113 ±    0.00516       0.08638 ±    0.00286    10.055 ±  0.257 %    90.998 ±  0.307 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   2.523058 ±   0.051895
+Mean PPL(base)                :   2.421381 ±   0.048345
+Cor(ln(PPL(Q)), ln(PPL(base))):  96.80%
+Mean ln(PPL(Q)/PPL(base))     :   0.041133 ±   0.005162
+Mean PPL(Q)/PPL(base)         :   1.041991 ±   0.005379
+Mean PPL(Q)-PPL(base)         :   0.101677 ±   0.013161
+
+====== KL divergence statistics ======
+Mean    KLD:   0.086375 ±   0.002860
+Maximum KLD:   6.120535
+99.9%   KLD:   3.265104
+99.0%   KLD:   1.165986
+95.0%   KLD:   0.378130
+90.0%   KLD:   0.200914
+Median  KLD:   0.011548
+10.0%   KLD:   0.000026
+ 5.0%   KLD:   0.000005
+ 1.0%   KLD:   0.000000
+ 0.1%   KLD:  -0.000001
+Minimum KLD:  -0.000006
+
+====== Token probability statistics ======
+Mean    Δp: -1.062 ± 0.107 %
+Maximum Δp: 97.175%
+99.9%   Δp: 68.932%
+99.0%   Δp: 25.013%
+95.0%   Δp: 10.406%
+90.0%   Δp:  4.975%
+75.0%   Δp:  0.426%
+Median  Δp: -0.002%
+25.0%   Δp: -1.449%
+10.0%   Δp: -8.440%
+ 5.0%   Δp: -15.597%
+ 1.0%   Δp: -38.967%
+ 0.1%   Δp: -77.432%
+Minimum Δp: -94.586%
+RMS Δp    : 10.055 ± 0.257 %
+Same top p: 90.998 ± 0.307 %
+

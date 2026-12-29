@@ -1,0 +1,69 @@
+0.00.404.014 I srv  llama_server: initializing ...
+0.00.404.026 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.405.087 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.413.446 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf'
+moe_cache_stats: group 0 on CUDA0: 1 layers (8..8), 36 slots, 2.11 MiB/expert, in-graph 1
+moe_cache_stats: group 1 on CUDA0: 1 layers (9..9), 36 slots, 1.83 MiB/expert, in-graph 1
+moe_cache_stats: group 2 on CUDA0: 6 layers (10..27), 273 slots, 2.44 MiB/expert, in-graph 1
+moe_cache_stats: group 3 on CUDA0: 2 layers (12..19), 83 slots, 2.30 MiB/expert, in-graph 1
+moe_cache_stats: group 4 on CUDA0: 4 layers (17..25), 178 slots, 2.11 MiB/expert, in-graph 1
+moe_cache_stats: group 5 on CUDA0: 1 layers (18..18), 36 slots, 2.02 MiB/expert, in-graph 1
+moe_cache_stats: group 6 on CUDA0: 2 layers (24..28), 83 slots, 2.25 MiB/expert, in-graph 1
+moe_cache_stats: group 7 on CUDA0: 1 layers (29..29), 36 slots, 1.92 MiB/expert, in-graph 1
+moe_cache_stats: group 8 on CUDA0: 1 layers (30..30), 36 slots, 2.16 MiB/expert, in-graph 1
+0.31.569.451 W llama_route_cfg: LOSSY routing towards cached experts: bias 0.0537 tau 0 knobs - max tokens 8 dump -
+0.31.703.839 I cmn          init: llama threadpool init, n_threads = 10
+0.33.823.165 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.33.823.189 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.33.823.403 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.33.848.369 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.33.848.439 I srv  server_run_i: model loaded
+0.33.849.057 I srv  server_on_li: listening on http://localhost:8089
+0.34.279.149 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.34.279.196 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.38.889.531 I slot print_timing: id  0 | task 0 | prompt eval time =    2484.08 ms /    31 tokens (   80.13 ms per token,    12.48 tokens per second)
+0.38.889.535 I slot print_timing: id  0 | task 0 |        eval time =    2126.20 ms /    64 tokens (   33.75 ms per token,    29.63 tokens per second)
+0.38.889.536 I slot print_timing: id  0 | task 0 |       total time =    4610.28 ms /    95 tokens
+0.38.889.540 I slot print_timing: id  0 | task 0 |    graphs reused =         63
+0.38.889.558 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.38.889.659 I slot      release: id  0 | task 0 | stop processing: n_tokens = 94, truncated = 0
+0.38.893.161 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.359 (> 0.100 thold), f_keep = 0.149
+0.38.893.203 I slot launch_slot_: id  0 | task 66 | processing task, is_child = 0
+hprof: 128 graphs | GPU ms/graph: span 12.222 call-wait 3.315 (18.6 joins, 13.8 > 5us) fill-wait 0.518 (18.6 joins) | all graphs: 1.57/graph, span 15.211, gaps 52.675 (200; before it 35.412, after it 3.888) | host ms/graph: graph_compute 5.229 (201 calls, 4 capt) serve-fn 5.238 (18.6 calls, pickup 0.9 us, gate-self 0) async_serve loop 12.258 (of it fn 4.705)
+token_prof: 128 calls | dec 41.437 sync 6.618 out 0.611 wall 32.855
+0.42.315.161 I slot print_timing: id  0 | task 66 | n_gen =    165, tg =  54.35 t/s, tg_3s =  54.68 t/s
+moe_cache_stats: 128 tok 128 ub 18.02 ms/tok | lookups/tok 190.0 hit 77.47% up/tok 9.09 (19.7 MiB) cpu/tok 33.72 (72.4 MiB) miss 92.1 MiB/tok | g0 L8-8: lk 10.0 hit 65.9% up 0.68 (1.4 MiB) cpu 2.73 (5.8 MiB) | g1 L9-9: lk 10.0 hit 49.4% up 1.02 (1.9 MiB) cpu 4.05 (7.4 MiB) | g2 L10-13: lk 20.0 hit 83.5% up 0.66 (1.6 MiB) cpu 2.63 (6.4 MiB) | g3 L12-19: lk 20.0 hit 72.8% up 1.09 (2.5 MiB) cpu 4.35 (10.0 MiB) | g4 L17-25: lk 40.0 hit 73.8% up 2.10 (4.4 MiB) cpu 8.40 (17.7 MiB) | g5 L18-18: lk 10.0 hit 58.8% up 0.82 (1.7 MiB) cpu 3.30 (6.6 MiB) | g6 L24-28: lk 20.0 hit 75.6% up 0.98 (2.2 MiB) cpu 3.91 (8.8 MiB) | g7 L29-29: lk 10.0 hit 84.8% up 0.30 (0.6 MiB) cpu 1.22 (2.3 MiB) | g8 L30-30: lk 10.0 hit 84.6% up 0.31 (0.7 MiB) cpu 1.23 (2.6 MiB) | g9 L14-27: lk 40.0 hit 92.4% up 1.12 (2.7 MiB) cpu 1.91 (4.7 MiB)
+hprof: 128 graphs | GPU ms/graph: span 10.163 call-wait 2.728 (19.0 joins, 14.3 > 5us) fill-wait 0.131 (19.0 joins) | all graphs: 1.00/graph, span 10.163, gaps 7.866 (128; before it 7.866, after it 0.000) | host ms/graph: graph_compute 0.210 (128 calls, 0 capt) serve-fn 4.386 (19.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 9.979 (of it fn 4.386)
+token_prof: 128 calls | dec 10.624 sync 6.720 out 0.670 wall 18.025
+0.43.964.799 I slot print_timing: id  0 | task 66 | prompt eval time =     404.62 ms /    39 tokens (   10.37 ms per token,    96.39 tokens per second)
+0.43.964.801 I slot print_timing: id  0 | task 66 |        eval time =    4666.94 ms /   256 tokens (   18.30 ms per token,    54.64 tokens per second)
+0.43.964.802 I slot print_timing: id  0 | task 66 |       total time =    5071.56 ms /   295 tokens
+0.43.964.803 I slot print_timing: id  0 | task 66 |    graphs reused =        316
+0.43.964.803 I slot print_timing: id  0 | task 66 |   graph reallocs =          1    /     0        (same size) / (changed size)
+0.43.964.816 I slot      release: id  0 | task 66 | stop processing: n_tokens = 294, truncated = 0
+0.43.966.982 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.412 (> 0.100 thold), f_keep = 0.048
+0.43.967.018 I slot launch_slot_: id  0 | task 324 | processing task, is_child = 0
+moe_cache_stats: 128 tok 125 ub 21.70 ms/tok | lookups/tok 187.0 hit 74.59% up/tok 9.51 (20.6 MiB) cpu/tok 38.02 (82.2 MiB) miss 102.8 MiB/tok | g0 L8-8: lk 9.7 hit 67.1% up 0.64 (1.4 MiB) cpu 2.55 (5.4 MiB) | g1 L9-9: lk 9.7 hit 46.4% up 1.04 (1.9 MiB) cpu 4.16 (7.6 MiB) | g2 L10-13: lk 19.8 hit 83.7% up 0.65 (1.6 MiB) cpu 2.57 (6.3 MiB) | g3 L12-19: lk 19.8 hit 70.2% up 1.18 (2.7 MiB) cpu 4.73 (10.9 MiB) | g4 L17-25: lk 39.6 hit 71.0% up 2.30 (4.8 MiB) cpu 9.22 (19.4 MiB) | g5 L18-18: lk 9.7 hit 58.5% up 0.80 (1.6 MiB) cpu 3.21 (6.5 MiB) | g6 L24-28: lk 19.8 hit 71.1% up 1.14 (2.6 MiB) cpu 4.59 (10.3 MiB) | g7 L29-29: lk 9.7 hit 82.6% up 0.34 (0.6 MiB) cpu 1.35 (2.6 MiB) | g8 L30-30: lk 9.7 hit 78.4% up 0.41 (0.9 MiB) cpu 1.68 (3.6 MiB) | g9 L14-27: lk 39.5 hit 87.4% up 1.01 (2.5 MiB) cpu 3.97 (9.7 MiB)
+hprof: 128 graphs | GPU ms/graph: span 10.449 call-wait 2.810 (18.8 joins, 14.7 > 5us) fill-wait 0.153 (18.8 joins) | all graphs: 1.22/graph, span 10.654, gaps 11.258 (156; before it 7.973, after it 0.188) | host ms/graph: graph_compute 1.096 (156 calls, 6 capt) serve-fn 4.628 (18.8 calls, pickup 0.7 us, gate-self 0) async_serve loop 10.016 (of it fn 4.530)
+token_prof: 128 calls | dec 11.417 sync 6.715 out 0.646 wall 18.770
+0.47.463.784 I slot print_timing: id  0 | task 324 | n_gen =    164, tg =  54.21 t/s, tg_3s =  54.54 t/s
+moe_cache_stats: 128 tok 128 ub 18.27 ms/tok | lookups/tok 190.0 hit 74.00% up/tok 9.88 (21.4 MiB) cpu/tok 39.52 (85.8 MiB) miss 107.3 MiB/tok | g0 L8-8: lk 10.0 hit 65.9% up 0.68 (1.4 MiB) cpu 2.73 (5.8 MiB) | g1 L9-9: lk 10.0 hit 44.6% up 1.11 (2.0 MiB) cpu 4.43 (8.1 MiB) | g2 L10-13: lk 20.0 hit 83.7% up 0.65 (1.6 MiB) cpu 2.62 (6.4 MiB) | g3 L12-19: lk 20.0 hit 69.6% up 1.21 (2.8 MiB) cpu 4.88 (11.2 MiB) | g4 L17-25: lk 40.0 hit 70.6% up 2.34 (4.9 MiB) cpu 9.40 (19.8 MiB) | g5 L18-18: lk 10.0 hit 62.3% up 0.75 (1.5 MiB) cpu 3.02 (6.1 MiB) | g6 L24-28: lk 20.0 hit 68.0% up 1.29 (2.9 MiB) cpu 5.10 (11.5 MiB) | g7 L29-29: lk 10.0 hit 88.7% up 0.23 (0.4 MiB) cpu 0.91 (1.7 MiB) | g8 L30-30: lk 10.0 hit 80.0% up 0.41 (0.9 MiB) cpu 1.59 (3.4 MiB) | g9 L14-27: lk 40.0 hit 84.9% up 1.21 (3.0 MiB) cpu 4.84 (11.8 MiB)
+hprof: 128 graphs | GPU ms/graph: span 10.481 call-wait 2.990 (19.0 joins, 15.7 > 5us) fill-wait 0.175 (19.0 joins) | all graphs: 1.00/graph, span 10.481, gaps 7.855 (128; before it 7.855, after it 0.000) | host ms/graph: graph_compute 0.219 (128 calls, 0 capt) serve-fn 4.893 (19.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 10.288 (of it fn 4.893)
+token_prof: 128 calls | dec 10.947 sync 6.721 out 0.655 wall 18.348
+0.49.089.836 I slot print_timing: id  0 | task 324 | prompt eval time =     489.73 ms /    34 tokens (   14.40 ms per token,    69.43 tokens per second)
+0.49.089.860 I slot print_timing: id  0 | task 324 |        eval time =    4633.07 ms /   256 tokens (   18.17 ms per token,    55.04 tokens per second)
+0.49.089.862 I slot print_timing: id  0 | task 324 |       total time =    5122.80 ms /   290 tokens
+0.49.089.863 I slot print_timing: id  0 | task 324 |    graphs reused =        569
+0.49.089.863 I slot print_timing: id  0 | task 324 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.49.089.885 I slot      release: id  0 | task 324 | stop processing: n_tokens = 289, truncated = 0
+0.49.403.426 I srv    operator(): operator(): cleaning up before exit...
+moe_cache_stats: total g0 384 tok (reported windows): hit 66.29% up/tok 0.67 cpu/tok 2.67
+moe_cache_stats: total g1 384 tok (reported windows): hit 46.79% up/tok 1.05 cpu/tok 4.21
+moe_cache_stats: total g2 384 tok (reported windows): hit 83.64% up/tok 0.65 cpu/tok 2.61
+moe_cache_stats: total g3 384 tok (reported windows): hit 70.85% up/tok 1.16 cpu/tok 4.65
+moe_cache_stats: total g4 384 tok (reported windows): hit 71.79% up/tok 2.25 cpu/tok 9.01
+moe_cache_stats: total g5 384 tok (reported windows): hit 59.92% up/tok 0.79 cpu/tok 3.17
+moe_cache_stats: total g6 384 tok (reported windows): hit 71.58% up/tok 1.14 cpu/tok 4.53
+moe_cache_stats: total g7 384 tok (reported windows): hit 85.37% up/tok 0.29 cpu/tok 1.16
+moe_cache_stats: total g8 384 tok (reported windows): hit 81.03% up/tok 0.38 cpu/tok 1.50
+moe_cache_stats: total g9 384 tok (reported windows): hit 88.24% up/tok 1.11 cpu/tok 3.58
