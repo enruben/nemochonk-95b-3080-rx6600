@@ -437,3 +437,24 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   GTT 60 MiB, RX 93 °C; MemAvailable mín. 5576 MiB.
 - Mejor config: `configs/R8-BEST.json` → best-config.json.
 - Siguientes (agentes en marcha): servidores lentos intermitentes; camino crítico del prefill tras RX_MM.
+
+## 2026-12-29 12:10 — Servidores lentos intermitentes: CAUSA HALLADA; `LLAMA_MOE_WILLNEED_SKIP_RX=1` (candidata R9-SKIPRX)
+
+- Causa: el bucle de `LLAMA_MOE_COLD_WILLNEED` en serve() hacía mincore + madvise(WILLNEED) también de los expertos
+  que calcula la RX desde su copia en VRAM. Sus páginas de fichero no se tocan nunca, el kernel las desaloja, y cada
+  fallo relee ~2 MiB del NVMe (madvise síncrono, ~0,6 ms) que desalojan los expertos fríos de la CPU: vaivén de la
+  caché de páginas de hasta 1,2 GB/s y decodificación a 20-90 ms/token. Depende de la caché de páginas libre
+  (~6,8 GiB), por eso era intermitente (4 de 6 servidores con prefill grande + pausa repetidos).
+- Arreglo (slow-0001, fusionado en nemochonk-int, apagado por defecto): saltar esos expertos. C A C del agente
+  (12 decodificaciones tras prefills de 4K/15K): 21,6-28,3 / 10,9-12,0 / 12,3-19,5 ms/token; disco 702 / 8 / 173 MiB/s.
+- T2 mío (R8-BEST / R9-SKIPRX / R8-BEST, binario int): decodificación 79,95 / 87,63 / 79,3 tok/s (+10 %, y las seis
+  muestras entre 85,5 y 88,7); TTFT 197 / 166 / 203 ms. PERO prefill_4096 de runq 742 / 643 / 748 (−13 %).
+- Puertas T3 (tools/gate.sh R9-SKIPRX 10): GATE_OK; prefill 481 / 1051 / 1066 / 1102 / 1107 (igual o mejor que R8);
+  decodificación tras prefill 74-88 tok/s; sesión 10 × 512: 90,9 → 90,7 tok/s; VRAM 3080 máx. 9783 MiB; RX 86 °C;
+  MemAvailable mín. 5651 MiB.
+- Sin resolver: la bajada de prefill en runq (2785 tokens = 1024 + 1024 + 737). Hipótesis SIN comprobar: el último
+  ubatch queda por debajo del umbral `LLAMA_PREFILL_RX=1024`, la 3080 sube entonces también los expertos de la RX
+  desde páginas de fichero que ahora ya no están en caché. Probar `LLAMA_PREFILL_RX=256/512`
+  (configs/R9-SKIPRX-P256.json, R9-SKIPRX-P512.json, creadas y sin medir). check.sh no pasado (el cambio no toca
+  el cálculo). best-config.json sigue en R8-BEST hasta aclarar el prefill.
+- PAUSA: el usuario reinicia para revisar la RAM en la BIOS.

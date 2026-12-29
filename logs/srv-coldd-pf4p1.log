@@ -1,0 +1,74 @@
+0.00.391.864 I srv  llama_server: initializing ...
+0.00.391.878 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.392.941 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.396.534 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.780.384 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.17.752.342 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.17.752.458 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 15.14 s
+0.17.768.182 W init_prefill_rx: prefill RX on: ubatches of 9 to 1024 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 30.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.26.735.694 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 8.96 s
+0.26.744.766 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.744.952 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.745.122 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.745.295 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.745.551 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.745.719 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.745.926 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.746.103 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.746.338 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.746.505 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.746.672 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.746.843 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.747.076 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.747.242 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.747.416 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.26.780.762 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 1024, rows 10240)
+0.26.868.100 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.066.395 I cmn          init: llama threadpool init, n_threads = 10
+sched_prof: 0x5618321bfd10 nodes 5802 idle_before 248315894321 total 489734 | CUDA0 splits 1 copy 107 compute 486415 | CPU splits 1 copy 1 compute 3211
+0.27.732.634 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.27.732.660 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.27.732.862 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.27.736.263 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.27.736.324 I srv  server_run_i: model loaded
+0.27.736.746 I srv  server_on_li: listening on http://localhost:8089
+0.28.392.226 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.28.392.281 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+sched_prof: 0x5618321bfd10 nodes 5441 idle_before 833235 total 5174213 | CUDA0 splits 57 copy 4399958 compute 515027 | CPU splits 1 copy 0 compute 259222
+pp_prof: n 1024 reused 0 | us: since_last 0 apply 151 build+alloc 2719 set_inputs 2475 compute 5174264
+prefill_up: n 1024 copies 56 | MiB: used 19745 rx 3974 cache 3721 pinned 16158 unpinned 549 | ms: ids_sync 7.5 callback 3568.8
+prefill_rx: 28 layer jobs, rows/job 2616.5, RX ms/job 46.15 (deferred wait), device wait ms/job 13.42 (28 waits)
+sched_prof: 0x5618321bfd10 nodes 5441 idle_before 24529 total 1840436 | CUDA0 splits 57 copy 1543668 compute 37100 | CPU splits 1 copy 0 compute 259664
+pp_prof: n 1024 reused 0 | us: since_last 17 apply 715 build+alloc 22379 set_inputs 1367 compute 1840470
+prefill_up: n 1024 copies 56 | MiB: used 19987 rx 3869 cache 3785 pinned 11821 unpinned 514 | ms: ids_sync 5.9 callback 969.8
+pp_prof: decode n 2048 | us: since_last_exit 0 pre_loop 932 loop 7044570
+0.35.438.931 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.50, t =   7.05 s / 290.64 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2473.5, RX ms/job 17.60 (deferred wait), device wait ms/job 0.44 (28 waits)
+sched_prof: 0x5618321bfd10 nodes 5545 idle_before 67113 total 1658730 | CUDA0 splits 57 copy 1502460 compute 73892 | CPU splits 1 copy 0 compute 82367
+pp_prof: n 1020 reused 0 | us: since_last 969 apply 168 build+alloc 64461 set_inputs 1482 compute 1658774
+prefill_up: n 1020 copies 56 | MiB: used 21045 rx 4092 cache 3910 pinned 12506 unpinned 540 | ms: ids_sync 5.8 callback 928.6
+pp_prof: decode n 1020 | us: since_last_exit 378 pre_loop 573 loop 1724906
+0.37.164.798 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3068, progress = 0.75, t =   8.77 s / 349.73 tokens per second
+prefill_rx: 28 layer jobs, rows/job 2238.9, RX ms/job 16.52 (deferred wait), device wait ms/job 0.32 (28 waits)
+sched_prof: 0x5618321bfd10 nodes 5545 idle_before 112955 total 1484093 | CUDA0 splits 57 copy 1368569 compute 37333 | CPU splits 1 copy 0 compute 78188
+pp_prof: n 1024 reused 0 | us: since_last 69527 apply 185 build+alloc 41593 set_inputs 1605 compute 1484123
+prefill_up: n 1024 copies 56 | MiB: used 20648 rx 3884 cache 3881 pinned 12376 unpinned 510 | ms: ids_sync 5.8 callback 786.5
+pp_prof: decode n 1024 | us: since_last_exit 68994 pre_loop 509 loop 1527519
+0.38.761.782 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4092, progress = 1.00, t =  10.37 s / 394.62 tokens per second
+sched_prof: 0x5618321bfd10 nodes 5906 idle_before 79125 total 354857 | CUDA0 splits 1 copy 33 compute 354817 | CPU splits 1 copy 0 compute 7
+0.39.610.086 I slot print_timing: id  0 | task 0 | prompt eval time =   10806.74 ms /  4096 tokens (    2.64 ms per token,   379.02 tokens per second)
+0.39.610.089 I slot print_timing: id  0 | task 0 |        eval time =     411.03 ms /     8 tokens (   58.72 ms per token,    17.03 tokens per second)
+0.39.610.090 I slot print_timing: id  0 | task 0 |       total time =   11217.77 ms /  4104 tokens
+0.39.610.093 I slot print_timing: id  0 | task 0 |    graphs reused =          7
+0.39.610.094 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.39.610.296 I slot      release: id  0 | task 0 | stop processing: n_tokens = 4103, truncated = 0
+0.39.612.099 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.998
+0.39.612.129 I slot launch_slot_: id  0 | task 12 | processing task, is_child = 0
+0.39.805.100 I slot print_timing: id  0 | task 12 | prompt eval time =      76.33 ms /     4 tokens (   19.08 ms per token,    52.41 tokens per second)
+0.39.805.104 I slot print_timing: id  0 | task 12 |        eval time =     116.62 ms /     8 tokens (   16.66 ms per token,    60.02 tokens per second)
+0.39.805.105 I slot print_timing: id  0 | task 12 |       total time =     192.95 ms /    12 tokens
+0.39.805.105 I slot print_timing: id  0 | task 12 |    graphs reused =         13
+0.39.805.106 I slot print_timing: id  0 | task 12 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.39.805.288 I slot      release: id  0 | task 12 | stop processing: n_tokens = 4103, truncated = 0
+0.39.820.300 I srv    operator(): operator(): cleaning up before exit...
+0.40.275.044 W ~llama_context:      CUDA0 compute buffer size of 1572.0421 MiB, does not match expectation of 1524.0159 MiB

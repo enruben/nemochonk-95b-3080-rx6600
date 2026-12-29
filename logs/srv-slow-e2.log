@@ -1,0 +1,337 @@
+0.00.392.595 I srv  llama_server: initializing ...
+0.00.392.607 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.393.638 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.397.087 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.778.153 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.19.117.816 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.19.117.931 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 16.50 s
+0.19.140.683 W init_prefill_rx: prefill RX on: ubatches of 9 to 1024 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 30.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.27.192.731 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 8.05 s
+0.27.195.790 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.195.972 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.196.149 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.196.325 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.196.565 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.196.740 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.196.904 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.197.076 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.197.346 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.197.515 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.197.684 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.197.861 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.198.098 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.198.266 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.198.441 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.230.017 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 1024, rows 10240)
+0.27.304.445 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.27.501.701 I cmn          init: llama threadpool init, n_threads = 10
+0.28.148.000 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.28.148.746 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.28.149.289 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.28.155.975 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.28.156.011 I srv  server_run_i: model loaded
+0.28.157.336 I srv  server_on_li: listening on http://localhost:8089
+0.29.378.444 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.29.378.470 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.35.902.964 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.50, t =   6.52 s / 313.95 tokens per second
+0.37.481.646 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3068, progress = 0.75, t =   8.10 s / 378.62 tokens per second
+0.38.997.017 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4092, progress = 1.00, t =   9.62 s / 425.43 tokens per second
+0.39.432.277 I slot print_timing: id  0 | task 0 | prompt eval time =   10053.77 ms /  4096 tokens (    2.45 ms per token,   407.41 tokens per second)
+0.39.432.283 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.39.432.284 I slot print_timing: id  0 | task 0 |       total time =   10053.78 ms /  4097 tokens
+0.39.432.286 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.39.432.287 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.39.432.506 I slot      release: id  0 | task 0 | stop processing: n_tokens = 4096, truncated = 0
+0.59.436.985 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+0.59.437.020 I slot launch_slot_: id  0 | task 5 | processing task, is_child = 0
+1.00.772.511 W serve_prof: 1000 calls, misses/call 4.31, us/call 224.5, fit us = -97.6 + 74.6*miss, gap us 1679 | us by misses 1:114(99) 2:119(145) 3:186(203) 4:148(193) 5:142(151) 6:148(69) 7:699(140)
+1.01.858.659 W serve_prof: 1000 calls, misses/call 3.77, us/call 167.8, fit us = 127.4 + 10.7*miss, gap us 918 | us by misses 1:97(28) 2:130(150) 3:162(271) 4:186(280) 5:198(165) 6:160(68) 7:155(38)
+hprof: 128 graphs | GPU ms/graph: span 25.665 call-wait 10.161 (28.0 joins, 16.1 > 5us) fill-wait 0.828 (28.0 joins) | all graphs: 2.78/graph, span 46.141, gaps 222.468 (355; before it 157.942, after it 11.812) | host ms/graph: graph_compute 13.976 (356 calls, 3 capt) serve-fn 18.086 (28.0 calls, pickup 2.5 us, gate-self 1) async_serve loop 39.324 (of it fn 13.294)
+token_prof: 128 calls | dec 9.474 sync 16.929 out 0.508 wall 23.333
+1.02.288.098 W rx_prof: 4000 serve calls (3458 with RX): us/call pre 342.5 (madvise 256.2, 0.53 calls, mincore 7.65 calls) submit 61.4 cpu 115.1 rx-wait 118.5 | host entries/call 3.93, of them on the RX 2.75
+1.02.538.350 I slot print_timing: id  0 | task 5 | n_gen =    161, tg =  53.29 t/s, tg_3s =  53.62 t/s
+1.02.765.849 W serve_prof: 1000 calls, misses/call 3.63, us/call 146.2, fit us = 111.1 + 9.7*miss, gap us 761 | us by misses 1:98(38) 2:114(188) 3:147(285) 4:173(241) 5:145(140) 6:160(69) 7:158(39)
+1.03.582.332 W serve_prof: 1000 calls, misses/call 3.50, us/call 136.8, fit us = 98.4 + 11.0*miss, gap us 680 | us by misses 1:78(65) 2:114(201) 3:142(275) 4:155(227) 5:146(140) 6:155(56) 7:155(36)
+hprof: 128 graphs | GPU ms/graph: span 13.800 call-wait 3.338 (28.0 joins, 12.1 > 5us) fill-wait 0.742 (28.0 joins) | all graphs: 1.00/graph, span 13.800, gaps 0.971 (128; before it 0.971, after it 0.000) | host ms/graph: graph_compute 0.227 (128 calls, 0 capt) serve-fn 8.229 (28.0 calls, pickup 1.8 us, gate-self 0) async_serve loop 13.637 (of it fn 8.229)
+token_prof: 128 calls | dec 0.699 sync 13.629 out 0.443 wall 14.772
+1.03.841.813 I slot print_timing: id  0 | task 5 | prompt eval time =      98.75 ms /     4 tokens (   24.69 ms per token,    40.51 tokens per second)
+1.03.841.817 I slot print_timing: id  0 | task 5 |        eval time =    4306.02 ms /   256 tokens (   16.89 ms per token,    59.22 tokens per second)
+1.03.841.818 I slot print_timing: id  0 | task 5 |       total time =    4404.78 ms /   260 tokens
+1.03.841.819 I slot print_timing: id  0 | task 5 |    graphs reused =        256
+1.03.841.819 I slot print_timing: id  0 | task 5 |   graph reallocs =          2    /     0        (same size) / (changed size)
+1.03.842.037 I slot      release: id  0 | task 5 | stop processing: n_tokens = 4351, truncated = 0
+1.03.844.079 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.941
+1.03.844.103 I slot launch_slot_: id  0 | task 262 | processing task, is_child = 0
+1.04.324.193 W rx_prof: 4000 serve calls (3335 with RX): us/call pre 121.3 (madvise 50.1, 0.11 calls, mincore 6.84 calls) submit 47.8 cpu 81.4 rx-wait 10.8 | host entries/call 3.45, of them on the RX 2.40
+1.04.518.744 W serve_prof: 1000 calls, misses/call 3.58, us/call 123.1, fit us = 37.2 + 24.0*miss, gap us 813 | us by misses 1:78(97) 2:104(187) 3:129(258) 4:123(229) 5:110(124) 6:97(44) 7:273(61)
+1.05.307.738 W serve_prof: 1000 calls, misses/call 3.45, us/call 124.7, fit us = 98.2 + 7.7*miss, gap us 664 | us by misses 1:77(65) 2:106(200) 3:123(282) 4:151(256) 5:145(113) 6:100(52) 7:114(32)
+hprof: 128 graphs | GPU ms/graph: span 11.307 call-wait 1.074 (28.0 joins, 11.1 > 5us) fill-wait 0.457 (28.0 joins) | all graphs: 1.00/graph, span 11.307, gaps 0.888 (128; before it 0.888, after it 0.000) | host ms/graph: graph_compute 0.676 (128 calls, 1 capt) serve-fn 5.658 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 10.797 (of it fn 5.440)
+token_prof: 128 calls | dec 0.821 sync 10.700 out 0.674 wall 12.220
+1.06.003.835 W serve_prof: 1000 calls, misses/call 3.54, us/call 123.9, fit us = 100.2 + 6.7*miss, gap us 572 | us by misses 1:75(54) 2:101(187) 3:130(299) 4:147(230) 5:122(130) 6:125(64) 7:120(36)
+1.06.031.679 W rx_prof: 4000 serve calls (3393 with RX): us/call pre 74.1 (madvise 5.4, 0.02 calls, mincore 6.85 calls) submit 50.7 cpu 67.4 rx-wait 10.4 | host entries/call 3.43, of them on the RX 2.47
+1.06.716.004 W serve_prof: 1000 calls, misses/call 3.49, us/call 125.6, fit us = 97.9 + 7.9*miss, gap us 587 | us by misses 1:78(66) 2:103(185) 3:133(298) 4:138(226) 5:148(133) 6:121(61) 7:110(31)
+hprof: 128 graphs | GPU ms/graph: span 11.334 call-wait 1.021 (28.0 joins, 9.8 > 5us) fill-wait 0.593 (28.0 joins) | all graphs: 1.00/graph, span 11.334, gaps 0.499 (128; before it 0.499, after it 0.000) | host ms/graph: graph_compute 0.172 (128 calls, 0 capt) serve-fn 5.603 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 11.227 (of it fn 5.603)
+token_prof: 128 calls | dec 0.262 sync 11.216 out 0.355 wall 11.826
+1.06.920.188 I slot print_timing: id  0 | task 262 | prompt eval time =      72.92 ms /     4 tokens (   18.23 ms per token,    54.86 tokens per second)
+1.06.920.191 I slot print_timing: id  0 | task 262 |        eval time =    3003.15 ms /   256 tokens (   11.78 ms per token,    84.91 tokens per second)
+1.06.920.192 I slot print_timing: id  0 | task 262 |       total time =    3076.07 ms /   260 tokens
+1.06.920.193 I slot print_timing: id  0 | task 262 |    graphs reused =        510
+1.06.920.193 I slot print_timing: id  0 | task 262 |   graph reallocs =          2    /     0        (same size) / (changed size)
+1.06.920.382 I slot      release: id  0 | task 262 | stop processing: n_tokens = 4351, truncated = 0
+1.06.927.189 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4351, t_last = 248497968105
+1.06.927.212 I slot launch_slot_: id  0 | task 519 | processing task, is_child = 0
+1.11.401.502 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =   4096, progress = 0.27, t =   4.47 s / 915.46 tokens per second
+1.14.223.206 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =   6144, progress = 0.41, t =   7.30 s / 842.11 tokens per second
+1.16.996.439 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =   8192, progress = 0.55, t =  10.07 s / 813.57 tokens per second
+1.19.334.490 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =  10240, progress = 0.68, t =  12.41 s / 825.32 tokens per second
+1.21.671.579 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =  12288, progress = 0.82, t =  14.74 s / 833.41 tokens per second
+1.24.013.693 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =  13972, progress = 0.93, t =  17.09 s / 817.72 tokens per second
+1.25.217.796 I slot print_timing: id  0 | task 519 | prompt processing, n_tokens =  14996, progress = 1.00, t =  18.29 s / 819.88 tokens per second
+1.25.471.487 I slot print_timing: id  0 | task 519 | prompt eval time =   18544.26 ms / 15000 tokens (    1.24 ms per token,   808.88 tokens per second)
+1.25.471.491 I slot print_timing: id  0 | task 519 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.25.471.492 I slot print_timing: id  0 | task 519 |       total time =   18544.26 ms / 15001 tokens
+1.25.471.493 I slot print_timing: id  0 | task 519 |    graphs reused =        510
+1.25.471.494 I slot print_timing: id  0 | task 519 |   graph reallocs =         14    /     0        (same size) / (changed size)
+1.25.472.029 I slot      release: id  0 | task 519 | stop processing: n_tokens = 15000, truncated = 0
+1.45.476.475 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+1.45.476.523 I slot launch_slot_: id  0 | task 529 | processing task, is_child = 0
+1.46.400.114 W serve_prof: 1000 calls, misses/call 3.90, us/call 165.3, fit us = -13.7 + 46.0*miss, gap us 1030 | us by misses 1:82(58) 2:126(173) 3:138(262) 4:164(217) 5:144(135) 6:152(82) 7:481(73)
+1.46.897.098 W rx_prof: 4000 serve calls (3317 with RX): us/call pre 201.9 (madvise 131.9, 0.28 calls, mincore 6.92 calls) submit 52.2 cpu 88.3 rx-wait 18.9 | host entries/call 3.53, of them on the RX 2.41
+1.47.396.956 W serve_prof: 1000 calls, misses/call 3.35, us/call 126.3, fit us = 103.9 + 6.7*miss, gap us 871 | us by misses 1:79(111) 2:118(199) 3:144(259) 4:131(203) 5:138(149) 6:115(51) 7:129(28)
+hprof: 128 graphs | GPU ms/graph: span 17.493 call-wait 6.162 (28.0 joins, 13.4 > 5us) fill-wait 0.631 (28.0 joins) | all graphs: 7.68/graph, span 75.331, gaps 243.502 (983; before it 158.186, after it 0.224) | host ms/graph: graph_compute 7.758 (983 calls, 7 capt) serve-fn 11.528 (28.0 calls, pickup 1.6 us, gate-self 0) async_serve loop 95.764 (of it fn 10.044)
+token_prof: 128 calls | dec 2.992 sync 14.902 out 0.427 wall 16.906
+1.48.533.242 W serve_prof: 1000 calls, misses/call 3.45, us/call 134.0, fit us = 115.3 + 5.4*miss, gap us 1002 | us by misses 1:80(86) 2:119(186) 3:148(288) 4:154(215) 5:142(132) 6:104(58) 7:124(35)
+1.48.638.747 I slot print_timing: id  0 | task 529 | n_gen =    185, tg =  61.14 t/s, tg_3s =  61.47 t/s
+1.49.145.783 W rx_prof: 4000 serve calls (3340 with RX): us/call pre 182.6 (madvise 106.3, 0.23 calls, mincore 6.71 calls) submit 57.6 cpu 71.9 rx-wait 12.6 | host entries/call 3.35, of them on the RX 2.48
+1.49.464.366 W serve_prof: 1000 calls, misses/call 3.49, us/call 135.1, fit us = 76.3 + 16.9*miss, gap us 796 | us by misses 1:78(95) 2:123(197) 3:140(241) 4:148(232) 5:120(126) 6:137(63) 7:247(46)
+hprof: 128 graphs | GPU ms/graph: span 14.481 call-wait 4.134 (28.0 joins, 13.6 > 5us) fill-wait 0.428 (28.0 joins) | all graphs: 1.00/graph, span 14.481, gaps 0.652 (128; before it 0.652, after it 0.000) | host ms/graph: graph_compute 0.223 (128 calls, 0 capt) serve-fn 8.862 (28.0 calls, pickup 0.8 us, gate-self 0) async_serve loop 14.327 (of it fn 8.862)
+token_prof: 128 calls | dec 0.343 sync 14.313 out 0.478 wall 15.183
+1.49.685.560 I slot print_timing: id  0 | task 529 | prompt eval time =     152.56 ms /     4 tokens (   38.14 ms per token,    26.22 tokens per second)
+1.49.685.564 I slot print_timing: id  0 | task 529 |        eval time =    4056.45 ms /   256 tokens (   15.91 ms per token,    62.86 tokens per second)
+1.49.685.564 I slot print_timing: id  0 | task 529 |       total time =    4209.01 ms /   260 tokens
+1.49.685.565 I slot print_timing: id  0 | task 529 |    graphs reused =        764
+1.49.685.566 I slot print_timing: id  0 | task 529 |   graph reallocs =         15    /     0        (same size) / (changed size)
+1.49.686.221 I slot      release: id  0 | task 529 | stop processing: n_tokens = 15255, truncated = 0
+1.49.690.263 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.983
+1.49.690.298 I slot launch_slot_: id  0 | task 786 | processing task, is_child = 0
+1.50.362.272 W serve_prof: 1000 calls, misses/call 3.59, us/call 136.5, fit us = 47.4 + 24.9*miss, gap us 761 | us by misses 1:79(84) 2:111(181) 3:133(240) 4:146(259) 5:131(142) 6:138(46) 7:315(48)
+1.51.077.922 W rx_prof: 4000 serve calls (3333 with RX): us/call pre 92.5 (madvise 23.1, 0.05 calls, mincore 6.62 calls) submit 53.3 cpu 68.4 rx-wait 11.4 | host entries/call 3.34, of them on the RX 2.44
+hprof: 128 graphs | GPU ms/graph: span 11.584 call-wait 1.037 (28.0 joins, 10.7 > 5us) fill-wait 0.416 (28.0 joins) | all graphs: 1.00/graph, span 11.584, gaps 1.136 (128; before it 1.136, after it 0.000) | host ms/graph: graph_compute 0.937 (128 calls, 2 capt) serve-fn 5.610 (28.0 calls, pickup 0.6 us, gate-self 0) async_serve loop 10.921 (of it fn 5.363)
+token_prof: 128 calls | dec 1.238 sync 10.733 out 0.750 wall 12.731
+1.51.277.426 W serve_prof: 1000 calls, misses/call 3.30, us/call 116.6, fit us = 98.1 + 5.6*miss, gap us 799 | us by misses 1:79(118) 2:113(209) 3:125(245) 4:128(215) 5:123(137) 6:112(52) 7:110(24)
+1.52.168.753 W serve_prof: 1000 calls, misses/call 3.79, us/call 139.1, fit us = 120.6 + 4.9*miss, gap us 752 | us by misses 1:77(64) 2:117(152) 3:151(244) 4:161(242) 5:136(148) 6:143(87) 7:125(63)
+1.52.768.494 I slot print_timing: id  0 | task 786 | n_gen =    230, tg =  76.11 t/s, tg_3s =  76.44 t/s
+1.52.937.943 W serve_prof: 1000 calls, misses/call 3.62, us/call 131.3, fit us = 107.5 + 6.6*miss, gap us 638 | us by misses 1:80(52) 2:112(192) 3:134(267) 4:149(239) 5:143(148) 6:124(47) 7:129(55)
+hprof: 128 graphs | GPU ms/graph: span 13.252 call-wait 2.653 (28.0 joins, 11.7 > 5us) fill-wait 0.599 (28.0 joins) | all graphs: 1.00/graph, span 13.252, gaps 0.723 (128; before it 0.723, after it 0.000) | host ms/graph: graph_compute 0.203 (128 calls, 0 capt) serve-fn 7.513 (28.0 calls, pickup 1.1 us, gate-self 0) async_serve loop 13.118 (of it fn 7.513)
+token_prof: 128 calls | dec 0.443 sync 13.104 out 0.428 wall 13.977
+1.53.080.182 W rx_prof: 4000 serve calls (3316 with RX): us/call pre 124.9 (madvise 51.3, 0.10 calls, mincore 7.02 calls) submit 48.6 cpu 79.1 rx-wait 11.4 | host entries/call 3.51, of them on the RX 2.46
+1.53.103.766 I slot print_timing: id  0 | task 786 | prompt eval time =      69.34 ms /     4 tokens (   17.34 ms per token,    57.68 tokens per second)
+1.53.103.769 I slot print_timing: id  0 | task 786 |        eval time =    3344.11 ms /   256 tokens (   13.11 ms per token,    76.25 tokens per second)
+1.53.103.770 I slot print_timing: id  0 | task 786 |       total time =    3413.45 ms /   260 tokens
+1.53.103.770 I slot print_timing: id  0 | task 786 |    graphs reused =       1017
+1.53.103.771 I slot print_timing: id  0 | task 786 |   graph reallocs =         16    /     0        (same size) / (changed size)
+1.53.104.460 I slot      release: id  0 | task 786 | stop processing: n_tokens = 15255, truncated = 0
+1.53.107.343 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 15255, t_last = 248544152183
+1.53.107.365 I slot launch_slot_: id  0 | task 1043 | processing task, is_child = 0
+1.56.359.022 I slot print_timing: id  0 | task 1043 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.25 s / 943.53 tokens per second
+1.57.533.990 I slot print_timing: id  0 | task 1043 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.43 s / 924.42 tokens per second
+1.57.660.464 I slot print_timing: id  0 | task 1043 | prompt eval time =    4553.08 ms /  4096 tokens (    1.11 ms per token,   899.61 tokens per second)
+1.57.660.467 I slot print_timing: id  0 | task 1043 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+1.57.660.468 I slot print_timing: id  0 | task 1043 |       total time =    4553.08 ms /  4097 tokens
+1.57.660.468 I slot print_timing: id  0 | task 1043 |    graphs reused =       1017
+1.57.660.469 I slot print_timing: id  0 | task 1043 |   graph reallocs =         18    /     0        (same size) / (changed size)
+1.57.660.627 I slot      release: id  0 | task 1043 | stop processing: n_tokens = 4096, truncated = 0
+2.17.662.926 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+2.17.662.954 I slot launch_slot_: id  0 | task 1048 | processing task, is_child = 0
+2.18.489.021 W serve_prof: 1000 calls, misses/call 4.24, us/call 156.7, fit us = 20.2 + 32.2*miss, gap us 844 | us by misses 1:78(57) 2:112(130) 3:149(220) 4:163(245) 5:135(147) 6:114(94) 7:323(107)
+2.19.363.205 W serve_prof: 1000 calls, misses/call 3.72, us/call 125.3, fit us = 122.6 + 0.7*miss, gap us 749 | us by misses 1:78(70) 2:114(148) 3:144(244) 4:141(244) 5:120(166) 6:104(91) 7:109(37)
+hprof: 128 graphs | GPU ms/graph: span 13.791 call-wait 2.936 (28.0 joins, 14.6 > 5us) fill-wait 0.712 (28.0 joins) | all graphs: 2.78/graph, span 28.572, gaps 177.633 (356; before it 157.621, after it 0.163) | host ms/graph: graph_compute 2.552 (356 calls, 2 capt) serve-fn 8.078 (28.0 calls, pickup 1.3 us, gate-self 0) async_serve loop 33.228 (of it fn 7.611)
+token_prof: 128 calls | dec 1.646 sync 12.454 out 0.426 wall 14.108
+2.19.694.776 W rx_prof: 4000 serve calls (3401 with RX): us/call pre 141.1 (madvise 50.6, 0.11 calls, mincore 7.92 calls) submit 56.6 cpu 78.1 rx-wait 13.9 | host entries/call 4.04, of them on the RX 3.02
+2.20.231.317 W serve_prof: 1000 calls, misses/call 3.71, us/call 117.8, fit us = 100.4 + 4.7*miss, gap us 750 | us by misses 1:78(83) 2:107(199) 3:134(195) 4:127(208) 5:115(163) 6:116(89) 7:133(63)
+2.20.758.372 I slot print_timing: id  0 | task 1048 | n_gen =    228, tg =  75.57 t/s, tg_3s =  75.90 t/s
+2.20.990.591 W serve_prof: 1000 calls, misses/call 3.64, us/call 123.0, fit us = 118.8 + 1.2*miss, gap us 636 | us by misses 1:81(67) 2:110(170) 3:142(270) 4:133(218) 5:117(151) 6:108(81) 7:114(43)
+hprof: 128 graphs | GPU ms/graph: span 11.880 call-wait 1.717 (28.0 joins, 13.5 > 5us) fill-wait 0.472 (28.0 joins) | all graphs: 1.00/graph, span 11.880, gaps 0.617 (128; before it 0.617, after it 0.000) | host ms/graph: graph_compute 0.225 (128 calls, 0 capt) serve-fn 6.401 (28.0 calls, pickup 0.7 us, gate-self 0) async_serve loop 11.717 (of it fn 6.401)
+token_prof: 128 calls | dec 0.313 sync 11.709 out 0.475 wall 12.509
+2.21.102.696 I slot print_timing: id  0 | task 1048 | prompt eval time =      91.41 ms /     4 tokens (   22.85 ms per token,    43.76 tokens per second)
+2.21.102.701 I slot print_timing: id  0 | task 1048 |        eval time =    3348.32 ms /   256 tokens (   13.13 ms per token,    76.16 tokens per second)
+2.21.102.702 I slot print_timing: id  0 | task 1048 |       total time =    3439.73 ms /   260 tokens
+2.21.102.703 I slot print_timing: id  0 | task 1048 |    graphs reused =       1272
+2.21.102.703 I slot print_timing: id  0 | task 1048 |   graph reallocs =         18    /     0        (same size) / (changed size)
+2.21.102.904 I slot      release: id  0 | task 1048 | stop processing: n_tokens = 4351, truncated = 0
+2.21.104.520 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.941
+2.21.104.539 I slot launch_slot_: id  0 | task 1305 | processing task, is_child = 0
+2.21.583.288 W rx_prof: 4000 serve calls (3399 with RX): us/call pre 99.7 (madvise 13.8, 0.04 calls, mincore 7.36 calls) submit 56.0 cpu 66.9 rx-wait 12.4 | host entries/call 3.72, of them on the RX 2.81
+2.22.062.078 W serve_prof: 1000 calls, misses/call 3.84, us/call 123.3, fit us = 76.8 + 12.1*miss, gap us 948 | us by misses 1:84(94) 2:112(168) 3:140(199) 4:123(221) 5:112(137) 6:100(114) 7:223(67)
+hprof: 128 graphs | GPU ms/graph: span 11.825 call-wait 1.599 (28.0 joins, 14.2 > 5us) fill-wait 0.419 (28.0 joins) | all graphs: 1.00/graph, span 11.825, gaps 1.018 (128; before it 1.018, after it 0.000) | host ms/graph: graph_compute 0.729 (128 calls, 1 capt) serve-fn 6.333 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 11.278 (of it fn 6.124)
+token_prof: 128 calls | dec 0.887 sync 11.180 out 0.777 wall 12.833
+2.22.897.115 W serve_prof: 1000 calls, misses/call 3.75, us/call 126.9, fit us = 99.4 + 7.3*miss, gap us 708 | us by misses 1:79(56) 2:110(172) 3:142(249) 4:137(211) 5:113(177) 6:116(89) 7:192(46)
+2.23.385.820 W rx_prof: 4000 serve calls (3437 with RX): us/call pre 92.6 (madvise 7.8, 0.02 calls, mincore 7.34 calls) submit 62.8 cpu 59.3 rx-wait 10.6 | host entries/call 3.67, of them on the RX 2.88
+2.23.778.438 W serve_prof: 1000 calls, misses/call 3.59, us/call 122.4, fit us = 109.6 + 3.6*miss, gap us 759 | us by misses 1:79(95) 2:123(176) 3:135(233) 4:123(223) 5:138(144) 6:109(79) 7:120(50)
+2.24.177.029 I slot print_timing: id  0 | task 1305 | n_gen =    246, tg =  81.59 t/s, tg_3s =  81.93 t/s
+hprof: 128 graphs | GPU ms/graph: span 11.533 call-wait 1.477 (28.0 joins, 12.8 > 5us) fill-wait 0.389 (28.0 joins) | all graphs: 1.00/graph, span 11.533, gaps 0.611 (128; before it 0.611, after it 0.000) | host ms/graph: graph_compute 0.211 (128 calls, 0 capt) serve-fn 6.034 (28.0 calls, pickup 0.8 us, gate-self 0) async_serve loop 11.384 (of it fn 6.034)
+token_prof: 128 calls | dec 0.290 sync 11.376 out 0.478 wall 12.151
+2.24.299.580 I slot print_timing: id  0 | task 1305 | prompt eval time =      69.81 ms /     4 tokens (   17.45 ms per token,    57.30 tokens per second)
+2.24.299.582 I slot print_timing: id  0 | task 1305 |        eval time =    3125.22 ms /   256 tokens (   12.26 ms per token,    81.59 tokens per second)
+2.24.299.583 I slot print_timing: id  0 | task 1305 |       total time =    3195.03 ms /   260 tokens
+2.24.299.584 I slot print_timing: id  0 | task 1305 |    graphs reused =       1526
+2.24.299.584 I slot print_timing: id  0 | task 1305 |   graph reallocs =         18    /     0        (same size) / (changed size)
+2.24.299.740 I slot      release: id  0 | task 1305 | stop processing: n_tokens = 4351, truncated = 0
+2.24.303.931 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4351, t_last = 248575347462
+2.24.303.964 I slot launch_slot_: id  0 | task 1562 | processing task, is_child = 0
+2.28.737.405 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =   4096, progress = 0.27, t =   4.43 s / 923.90 tokens per second
+2.30.919.805 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =   6144, progress = 0.41, t =   6.62 s / 928.69 tokens per second
+2.33.133.556 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =   8192, progress = 0.55, t =   8.83 s / 927.79 tokens per second
+2.35.328.964 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =  10240, progress = 0.68, t =  11.02 s / 928.80 tokens per second
+2.37.530.598 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =  12288, progress = 0.82, t =  13.23 s / 929.04 tokens per second
+2.39.576.736 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =  13972, progress = 0.93, t =  15.27 s / 914.83 tokens per second
+2.40.873.520 I slot print_timing: id  0 | task 1562 | prompt processing, n_tokens =  14996, progress = 1.00, t =  16.57 s / 905.03 tokens per second
+2.41.053.834 I slot print_timing: id  0 | task 1562 | prompt eval time =   16749.85 ms / 15000 tokens (    1.12 ms per token,   895.53 tokens per second)
+2.41.053.838 I slot print_timing: id  0 | task 1562 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+2.41.053.838 I slot print_timing: id  0 | task 1562 |       total time =   16749.85 ms / 15001 tokens
+2.41.053.839 I slot print_timing: id  0 | task 1562 |    graphs reused =       1526
+2.41.053.840 I slot print_timing: id  0 | task 1562 |   graph reallocs =         30    /     0        (same size) / (changed size)
+2.41.054.299 I slot      release: id  0 | task 1562 | stop processing: n_tokens = 15000, truncated = 0
+3.01.059.254 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+3.01.059.299 I slot launch_slot_: id  0 | task 1572 | processing task, is_child = 0
+3.01.421.744 W serve_prof: 1000 calls, misses/call 3.83, us/call 161.2, fit us = -40.9 + 52.7*miss, gap us 782 | us by misses 1:82(65) 2:112(187) 3:140(256) 4:154(221) 5:146(126) 6:126(75) 7:531(70)
+3.02.433.252 W serve_prof: 1000 calls, misses/call 3.40, us/call 158.2, fit us = 94.6 + 18.7*miss, gap us 853 | us by misses 1:89(76) 2:121(213) 3:160(281) 4:183(225) 5:213(124) 6:142(48) 7:195(33)
+3.02.487.883 W rx_prof: 4000 serve calls (3225 with RX): us/call pre 199.0 (madvise 124.8, 0.26 calls, mincore 6.93 calls) submit 44.8 cpu 98.5 rx-wait 11.9 | host entries/call 3.51, of them on the RX 2.29
+hprof: 128 graphs | GPU ms/graph: span 17.698 call-wait 6.103 (28.0 joins, 12.8 > 5us) fill-wait 0.962 (28.0 joins) | all graphs: 7.68/graph, span 74.942, gaps 230.345 (983; before it 157.903, after it 0.149) | host ms/graph: graph_compute 6.903 (983 calls, 7 capt) serve-fn 11.502 (28.0 calls, pickup 2.5 us, gate-self 0) async_serve loop 96.412 (of it fn 10.560)
+token_prof: 128 calls | dec 2.524 sync 15.669 out 0.517 wall 17.937
+3.03.416.666 W serve_prof: 1000 calls, misses/call 3.49, us/call 146.6, fit us = 105.5 + 11.8*miss, gap us 837 | us by misses 1:84(75) 2:117(193) 3:149(293) 4:184(217) 5:157(116) 6:140(56) 7:162(50)
+3.04.156.664 I slot print_timing: id  0 | task 1572 | n_gen =    175, tg =  57.87 t/s, tg_3s =  58.20 t/s
+3.04.296.307 W serve_prof: 1000 calls, misses/call 3.57, us/call 148.6, fit us = 105.0 + 12.2*miss, gap us 731 | us by misses 1:83(53) 2:112(173) 3:151(279) 4:175(271) 5:171(126) 6:140(70) 7:146(28)
+3.04.729.558 W rx_prof: 4000 serve calls (3260 with RX): us/call pre 170.7 (madvise 96.2, 0.20 calls, mincore 6.77 calls) submit 47.8 cpu 87.5 rx-wait 11.2 | host entries/call 3.38, of them on the RX 2.27
+3.05.189.386 W serve_prof: 1000 calls, misses/call 3.56, us/call 137.5, fit us = 101.7 + 10.1*miss, gap us 756 | us by misses 1:83(63) 2:104(167) 3:139(314) 4:173(224) 5:140(125) 6:130(65) 7:154(42)
+hprof: 128 graphs | GPU ms/graph: span 13.831 call-wait 3.114 (28.0 joins, 12.7 > 5us) fill-wait 0.735 (28.0 joins) | all graphs: 1.00/graph, span 13.831, gaps 0.810 (128; before it 0.810, after it 0.000) | host ms/graph: graph_compute 0.231 (128 calls, 0 capt) serve-fn 8.096 (28.0 calls, pickup 1.3 us, gate-self 0) async_serve loop 13.668 (of it fn 8.096)
+token_prof: 128 calls | dec 0.506 sync 13.654 out 0.480 wall 14.647
+3.05.274.013 I slot print_timing: id  0 | task 1572 | prompt eval time =      90.44 ms /     4 tokens (   22.61 ms per token,    44.23 tokens per second)
+3.05.274.016 I slot print_timing: id  0 | task 1572 |        eval time =    4124.25 ms /   256 tokens (   16.17 ms per token,    61.83 tokens per second)
+3.05.274.016 I slot print_timing: id  0 | task 1572 |       total time =    4214.70 ms /   260 tokens
+3.05.274.017 I slot print_timing: id  0 | task 1572 |    graphs reused =       1780
+3.05.274.018 I slot print_timing: id  0 | task 1572 |   graph reallocs =         31    /     0        (same size) / (changed size)
+3.05.274.484 I slot      release: id  0 | task 1572 | stop processing: n_tokens = 15255, truncated = 0
+3.05.279.000 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.983
+3.05.279.026 I slot launch_slot_: id  0 | task 1829 | processing task, is_child = 0
+3.06.027.973 W serve_prof: 1000 calls, misses/call 3.38, us/call 151.3, fit us = 36.4 + 34.0*miss, gap us 687 | us by misses 1:121(92) 2:109(223) 3:142(278) 4:169(214) 5:157(109) 6:164(49) 7:424(35)
+3.06.732.888 W rx_prof: 4000 serve calls (3235 with RX): us/call pre 96.6 (madvise 29.0, 0.07 calls, mincore 6.60 calls) submit 46.8 cpu 84.9 rx-wait 10.0 | host entries/call 3.32, of them on the RX 2.21
+3.06.846.026 W serve_prof: 1000 calls, misses/call 3.34, us/call 134.7, fit us = 90.2 + 13.3*miss, gap us 683 | us by misses 1:78(78) 2:105(224) 3:143(300) 4:164(207) 5:147(102) 6:143(52) 7:158(37)
+hprof: 128 graphs | GPU ms/graph: span 12.461 call-wait 1.480 (28.0 joins, 9.7 > 5us) fill-wait 0.662 (28.0 joins) | all graphs: 1.00/graph, span 12.461, gaps 1.059 (128; before it 1.059, after it 0.000) | host ms/graph: graph_compute 1.031 (128 calls, 2 capt) serve-fn 6.255 (28.0 calls, pickup 0.8 us, gate-self 0) async_serve loop 11.749 (of it fn 5.953)
+token_prof: 128 calls | dec 1.286 sync 11.515 out 0.719 wall 13.521
+3.07.595.267 W serve_prof: 1000 calls, misses/call 3.53, us/call 133.3, fit us = 104.3 + 8.2*miss, gap us 616 | us by misses 1:80(56) 2:108(202) 3:140(275) 4:155(243) 5:149(121) 6:127(64) 7:125(39)
+3.08.354.299 I slot print_timing: id  0 | task 1829 | n_gen =    233, tg =  77.33 t/s, tg_3s =  77.66 t/s
+3.08.516.104 W serve_prof: 1000 calls, misses/call 3.49, us/call 132.3, fit us = 107.9 + 7.0*miss, gap us 789 | us by misses 1:82(74) 2:112(206) 3:138(279) 4:164(209) 5:135(120) 6:130(71) 7:123(41)
+hprof: 128 graphs | GPU ms/graph: span 12.213 call-wait 1.642 (28.0 joins, 11.4 > 5us) fill-wait 0.587 (28.0 joins) | all graphs: 1.00/graph, span 12.213, gaps 0.662 (128; before it 0.662, after it 0.000) | host ms/graph: graph_compute 0.208 (128 calls, 0 capt) serve-fn 6.411 (28.0 calls, pickup 0.6 us, gate-self 0) async_serve loop 12.073 (of it fn 6.411)
+token_prof: 128 calls | dec 0.364 sync 12.059 out 0.452 wall 12.871
+3.08.601.182 W rx_prof: 4000 serve calls (3301 with RX): us/call pre 95.0 (madvise 23.0, 0.05 calls, mincore 6.78 calls) submit 51.0 cpu 74.9 rx-wait 10.0 | host entries/call 3.39, of them on the RX 2.37
+3.08.638.963 I slot print_timing: id  0 | task 1829 | prompt eval time =      75.18 ms /     4 tokens (   18.80 ms per token,    53.21 tokens per second)
+3.08.638.966 I slot print_timing: id  0 | task 1829 |        eval time =    3284.74 ms /   256 tokens (   12.88 ms per token,    77.63 tokens per second)
+3.08.638.967 I slot print_timing: id  0 | task 1829 |       total time =    3359.92 ms /   260 tokens
+3.08.638.967 I slot print_timing: id  0 | task 1829 |    graphs reused =       2033
+3.08.638.968 I slot print_timing: id  0 | task 1829 |   graph reallocs =         32    /     0        (same size) / (changed size)
+3.08.639.593 I slot      release: id  0 | task 1829 | stop processing: n_tokens = 15255, truncated = 0
+3.08.642.830 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 15255, t_last = 248619687316
+3.08.642.854 I slot launch_slot_: id  0 | task 2086 | processing task, is_child = 0
+3.12.103.457 I slot print_timing: id  0 | task 2086 | prompt processing, n_tokens =   3068, progress = 0.75, t =   3.46 s / 886.56 tokens per second
+3.13.207.982 I slot print_timing: id  0 | task 2086 | prompt processing, n_tokens =   4092, progress = 1.00, t =   4.57 s / 896.37 tokens per second
+3.13.332.483 I slot print_timing: id  0 | task 2086 | prompt eval time =    4689.61 ms /  4096 tokens (    1.14 ms per token,   873.42 tokens per second)
+3.13.332.486 I slot print_timing: id  0 | task 2086 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+3.13.332.486 I slot print_timing: id  0 | task 2086 |       total time =    4689.61 ms /  4097 tokens
+3.13.332.487 I slot print_timing: id  0 | task 2086 |    graphs reused =       2033
+3.13.332.487 I slot print_timing: id  0 | task 2086 |   graph reallocs =         34    /     0        (same size) / (changed size)
+3.13.332.638 I slot      release: id  0 | task 2086 | stop processing: n_tokens = 4096, truncated = 0
+3.33.335.069 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+3.33.335.100 I slot launch_slot_: id  0 | task 2091 | processing task, is_child = 0
+3.34.152.533 W serve_prof: 1000 calls, misses/call 4.15, us/call 170.2, fit us = -6.2 + 42.5*miss, gap us 761 | us by misses 1:90(36) 2:126(133) 3:152(234) 4:172(257) 5:144(155) 6:142(90) 7:370(95)
+3.34.969.205 W serve_prof: 1000 calls, misses/call 3.74, us/call 133.0, fit us = 122.1 + 2.9*miss, gap us 684 | us by misses 1:79(53) 2:116(142) 3:142(254) 4:151(250) 5:139(205) 6:102(68) 7:110(28)
+hprof: 128 graphs | GPU ms/graph: span 14.462 call-wait 3.483 (28.0 joins, 14.1 > 5us) fill-wait 0.850 (28.0 joins) | all graphs: 2.78/graph, span 30.511, gaps 177.605 (356; before it 157.736, after it 0.167) | host ms/graph: graph_compute 2.514 (356 calls, 2 capt) serve-fn 8.660 (28.0 calls, pickup 1.3 us, gate-self 0) async_serve loop 35.453 (of it fn 8.217)
+token_prof: 128 calls | dec 1.588 sync 13.155 out 0.490 wall 14.855
+3.35.468.514 W rx_prof: 4000 serve calls (3323 with RX): us/call pre 154.2 (madvise 71.6, 0.16 calls, mincore 7.52 calls) submit 45.4 cpu 94.3 rx-wait 14.9 | host entries/call 3.84, of them on the RX 2.64
+3.35.672.149 W serve_prof: 1000 calls, misses/call 3.46, us/call 125.8, fit us = 97.6 + 8.2*miss, gap us 577 | us by misses 1:77(87) 2:106(177) 3:133(267) 4:153(246) 5:122(137) 6:118(63) 7:138(23)
+3.36.380.165 W serve_prof: 1000 calls, misses/call 3.69, us/call 130.8, fit us = 109.3 + 5.8*miss, gap us 577 | us by misses 1:75(41) 2:109(174) 3:133(254) 4:153(255) 5:139(176) 6:106(67) 7:128(33)
+3.36.456.621 I slot print_timing: id  0 | task 2091 | n_gen =    216, tg =  71.36 t/s, tg_3s =  71.69 t/s
+hprof: 128 graphs | GPU ms/graph: span 13.086 call-wait 2.596 (28.0 joins, 13.1 > 5us) fill-wait 0.723 (28.0 joins) | all graphs: 1.00/graph, span 13.086, gaps 0.693 (128; before it 0.693, after it 0.000) | host ms/graph: graph_compute 0.195 (128 calls, 0 capt) serve-fn 7.499 (28.0 calls, pickup 1.2 us, gate-self 0) async_serve loop 12.952 (of it fn 7.499)
+token_prof: 128 calls | dec 0.429 sync 12.944 out 0.405 wall 13.767
+3.37.067.253 I slot print_timing: id  0 | task 2091 | prompt eval time =     108.49 ms /     4 tokens (   27.12 ms per token,    36.87 tokens per second)
+3.37.067.256 I slot print_timing: id  0 | task 2091 |        eval time =    3623.64 ms /   256 tokens (   14.21 ms per token,    70.37 tokens per second)
+3.37.067.257 I slot print_timing: id  0 | task 2091 |       total time =    3732.14 ms /   260 tokens
+3.37.067.257 I slot print_timing: id  0 | task 2091 |    graphs reused =       2288
+3.37.067.257 I slot print_timing: id  0 | task 2091 |   graph reallocs =         34    /     0        (same size) / (changed size)
+3.37.067.418 I slot      release: id  0 | task 2091 | stop processing: n_tokens = 4351, truncated = 0
+3.37.069.310 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.941
+3.37.069.330 I slot launch_slot_: id  0 | task 2348 | processing task, is_child = 0
+3.37.265.454 W serve_prof: 1000 calls, misses/call 4.37, us/call 145.0, fit us = 75.4 + 15.9*miss, gap us 740 | us by misses 1:82(31) 2:119(123) 3:152(198) 4:147(226) 5:149(162) 6:112(128) 7:197(132)
+3.37.552.273 W rx_prof: 4000 serve calls (3310 with RX): us/call pre 136.1 (madvise 53.8, 0.12 calls, mincore 7.55 calls) submit 41.3 cpu 89.5 rx-wait 13.9 | host entries/call 3.82, of them on the RX 2.59
+3.38.045.336 W serve_prof: 1000 calls, misses/call 3.74, us/call 122.1, fit us = 119.4 + 0.7*miss, gap us 658 | us by misses 1:77(63) 2:111(154) 3:140(248) 4:137(247) 5:108(155) 6:113(82) 7:108(51)
+hprof: 128 graphs | GPU ms/graph: span 12.694 call-wait 2.231 (28.0 joins, 13.1 > 5us) fill-wait 0.587 (28.0 joins) | all graphs: 1.00/graph, span 12.694, gaps 0.903 (128; before it 0.903, after it 0.000) | host ms/graph: graph_compute 0.719 (128 calls, 1 capt) serve-fn 7.101 (28.0 calls, pickup 1.0 us, gate-self 0) async_serve loop 12.149 (of it fn 6.865)
+token_prof: 128 calls | dec 0.869 sync 12.044 out 0.684 wall 13.610
+3.38.797.829 W serve_prof: 1000 calls, misses/call 3.55, us/call 122.9, fit us = 104.6 + 5.1*miss, gap us 630 | us by misses 1:77(68) 2:102(179) 3:135(254) 4:144(253) 5:118(162) 6:115(57) 7:107(27)
+3.39.390.881 W rx_prof: 4000 serve calls (3273 with RX): us/call pre 103.4 (madvise 31.3, 0.08 calls, mincore 6.91 calls) submit 43.1 cpu 79.2 rx-wait 11.1 | host entries/call 3.45, of them on the RX 2.35
+3.39.486.293 W serve_prof: 1000 calls, misses/call 3.46, us/call 127.1, fit us = 101.2 + 7.5*miss, gap us 561 | us by misses 1:81(72) 2:111(193) 3:131(282) 4:150(233) 5:134(138) 6:114(57) 7:131(25)
+3.40.144.061 I slot print_timing: id  0 | task 2348 | n_gen =    231, tg =  76.63 t/s, tg_3s =  76.96 t/s
+3.40.272.421 W serve_prof: 1000 calls, misses/call 4.24, us/call 129.0, fit us = 133.9 + -1.2*miss, gap us 657 | us by misses 1:79(29) 2:115(120) 3:145(207) 4:150(240) 5:113(180) 6:113(129) 7:125(95)
+hprof: 128 graphs | GPU ms/graph: span 12.580 call-wait 2.217 (28.0 joins, 13.1 > 5us) fill-wait 0.636 (28.0 joins) | all graphs: 1.00/graph, span 12.580, gaps 0.534 (128; before it 0.534, after it 0.000) | host ms/graph: graph_compute 0.190 (128 calls, 0 capt) serve-fn 7.088 (28.0 calls, pickup 0.8 us, gate-self 0) async_serve loop 12.451 (of it fn 7.088)
+token_prof: 128 calls | dec 0.266 sync 12.442 out 0.406 wall 13.110
+3.40.479.617 I slot print_timing: id  0 | task 2348 | prompt eval time =      73.20 ms /     4 tokens (   18.30 ms per token,    54.65 tokens per second)
+3.40.479.620 I slot print_timing: id  0 | task 2348 |        eval time =    3337.08 ms /   256 tokens (   13.09 ms per token,    76.41 tokens per second)
+3.40.479.620 I slot print_timing: id  0 | task 2348 |       total time =    3410.28 ms /   260 tokens
+3.40.479.621 I slot print_timing: id  0 | task 2348 |    graphs reused =       2542
+3.40.479.621 I slot print_timing: id  0 | task 2348 |   graph reallocs =         34    /     0        (same size) / (changed size)
+3.40.479.776 I slot      release: id  0 | task 2348 | stop processing: n_tokens = 4351, truncated = 0
+3.40.485.270 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4351, t_last = 248651527498
+3.40.485.300 I slot launch_slot_: id  0 | task 2605 | processing task, is_child = 0
+3.44.887.073 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =   4096, progress = 0.27, t =   4.40 s / 930.54 tokens per second
+3.47.084.695 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =   6144, progress = 0.41, t =   6.60 s / 931.00 tokens per second
+3.49.236.616 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =   8192, progress = 0.55, t =   8.75 s / 936.09 tokens per second
+3.51.433.523 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =  10240, progress = 0.68, t =  10.95 s / 935.31 tokens per second
+3.53.693.368 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =  12288, progress = 0.82, t =  13.21 s / 930.35 tokens per second
+3.55.702.488 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =  13972, progress = 0.93, t =  15.22 s / 918.17 tokens per second
+3.56.927.850 I slot print_timing: id  0 | task 2605 | prompt processing, n_tokens =  14996, progress = 1.00, t =  16.44 s / 912.03 tokens per second
+3.57.062.562 I slot print_timing: id  0 | task 2605 | prompt eval time =   16577.24 ms / 15000 tokens (    1.11 ms per token,   904.85 tokens per second)
+3.57.062.565 I slot print_timing: id  0 | task 2605 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+3.57.062.566 I slot print_timing: id  0 | task 2605 |       total time =   16577.24 ms / 15001 tokens
+3.57.062.567 I slot print_timing: id  0 | task 2605 |    graphs reused =       2542
+3.57.062.567 I slot print_timing: id  0 | task 2605 |   graph reallocs =         46    /     0        (same size) / (changed size)
+3.57.063.014 I slot      release: id  0 | task 2605 | stop processing: n_tokens = 15000, truncated = 0
+4.17.069.010 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+4.17.069.052 I slot launch_slot_: id  0 | task 2615 | processing task, is_child = 0
+4.17.793.122 W serve_prof: 1000 calls, misses/call 3.86, us/call 175.3, fit us = -19.4 + 50.4*miss, gap us 749 | us by misses 1:88(57) 2:114(154) 3:158(291) 4:181(230) 5:162(118) 6:155(82) 7:493(68)
+4.18.227.860 W rx_prof: 4000 serve calls (3271 with RX): us/call pre 169.7 (madvise 89.9, 0.20 calls, mincore 7.46 calls) submit 43.1 cpu 98.9 rx-wait 13.0 | host entries/call 3.78, of them on the RX 2.50
+4.18.679.679 W serve_prof: 1000 calls, misses/call 3.49, us/call 147.0, fit us = 116.5 + 8.8*miss, gap us 740 | us by misses 1:87(67) 2:114(190) 3:156(296) 4:173(229) 5:180(119) 6:127(63) 7:114(36)
+hprof: 128 graphs | GPU ms/graph: span 15.712 call-wait 4.103 (28.0 joins, 11.8 > 5us) fill-wait 1.043 (28.0 joins) | all graphs: 7.68/graph, span 72.650, gaps 229.721 (983; before it 157.951, after it 0.169) | host ms/graph: graph_compute 6.307 (983 calls, 7 capt) serve-fn 9.444 (28.0 calls, pickup 1.4 us, gate-self 0) async_serve loop 94.534 (of it fn 8.858)
+token_prof: 128 calls | dec 2.047 sync 14.088 out 0.457 wall 16.117
+4.19.525.350 W serve_prof: 1000 calls, misses/call 3.40, us/call 141.7, fit us = 112.2 + 8.7*miss, gap us 704 | us by misses 1:81(68) 2:114(230) 3:149(282) 4:181(224) 5:152(100) 6:137(57) 7:110(39)
+4.20.195.401 I slot print_timing: id  0 | task 2615 | n_gen =    194, tg =  64.04 t/s, tg_3s =  64.37 t/s
+4.20.356.913 W serve_prof: 1000 calls, misses/call 3.49, us/call 139.0, fit us = 115.6 + 6.7*miss, gap us 693 | us by misses 1:82(70) 2:119(194) 3:151(290) 4:158(233) 5:146(109) 6:124(62) 7:139(42)
+4.20.413.571 W rx_prof: 4000 serve calls (3210 with RX): us/call pre 156.3 (madvise 85.9, 0.19 calls, mincore 6.54 calls) submit 42.1 cpu 91.0 rx-wait 11.6 | host entries/call 3.27, of them on the RX 2.11
+hprof: 128 graphs | GPU ms/graph: span 13.829 call-wait 3.228 (28.0 joins, 12.1 > 5us) fill-wait 0.593 (28.0 joins) | all graphs: 1.00/graph, span 13.829, gaps 0.691 (128; before it 0.691, after it 0.000) | host ms/graph: graph_compute 0.249 (128 calls, 0 capt) serve-fn 8.052 (28.0 calls, pickup 1.5 us, gate-self 0) async_serve loop 13.653 (of it fn 8.052)
+token_prof: 128 calls | dec 0.380 sync 13.639 out 0.501 wall 14.518
+4.21.079.145 I slot print_timing: id  0 | task 2615 | prompt eval time =     112.53 ms /     4 tokens (   28.13 ms per token,    35.54 tokens per second)
+4.21.079.149 I slot print_timing: id  0 | task 2615 |        eval time =    3897.53 ms /   256 tokens (   15.28 ms per token,    65.43 tokens per second)
+4.21.079.149 I slot print_timing: id  0 | task 2615 |       total time =    4010.07 ms /   260 tokens
+4.21.079.150 I slot print_timing: id  0 | task 2615 |    graphs reused =       2796
+4.21.079.151 I slot print_timing: id  0 | task 2615 |   graph reallocs =         47    /     0        (same size) / (changed size)
+4.21.079.764 I slot      release: id  0 | task 2615 | stop processing: n_tokens = 15255, truncated = 0
+4.21.084.178 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.983
+4.21.084.208 I slot launch_slot_: id  0 | task 2872 | processing task, is_child = 0
+4.21.244.134 W serve_prof: 1000 calls, misses/call 3.60, us/call 144.2, fit us = 42.4 + 28.3*miss, gap us 743 | us by misses 1:82(76) 2:111(196) 3:149(276) 4:155(214) 5:143(130) 6:113(48) 7:299(60)
+4.21.991.106 W serve_prof: 1000 calls, misses/call 3.27, us/call 131.9, fit us = 107.2 + 7.5*miss, gap us 615 | us by misses 1:81(85) 2:110(217) 3:147(334) 4:163(182) 5:122(101) 6:121(55) 7:134(26)
+4.22.454.434 W rx_prof: 4000 serve calls (3213 with RX): us/call pre 109.2 (madvise 41.0, 0.10 calls, mincore 6.47 calls) submit 43.4 cpu 85.2 rx-wait 11.0 | host entries/call 3.26, of them on the RX 2.15
+hprof: 128 graphs | GPU ms/graph: span 12.592 call-wait 1.634 (28.0 joins, 9.4 > 5us) fill-wait 0.652 (28.0 joins) | all graphs: 1.00/graph, span 12.592, gaps 1.056 (128; before it 1.056, after it 0.000) | host ms/graph: graph_compute 1.042 (128 calls, 2 capt) serve-fn 6.308 (28.0 calls, pickup 1.0 us, gate-self 0) async_serve loop 11.853 (of it fn 6.012)
+token_prof: 128 calls | dec 1.265 sync 11.638 out 0.745 wall 13.659
+4.22.789.649 W serve_prof: 1000 calls, misses/call 3.34, us/call 127.8, fit us = 103.8 + 7.2*miss, gap us 671 | us by misses 1:96(97) 2:103(220) 3:140(281) 4:145(195) 5:155(107) 6:111(65) 7:124(35)
+4.23.612.719 W serve_prof: 1000 calls, misses/call 3.30, us/call 121.6, fit us = 99.9 + 6.6*miss, gap us 701 | us by misses 1:80(104) 2:107(215) 3:135(269) 4:139(221) 5:130(115) 6:116(46) 7:106(30)
+4.24.170.619 I slot print_timing: id  0 | task 2872 | n_gen =    231, tg =  76.46 t/s, tg_3s =  76.80 t/s
+hprof: 128 graphs | GPU ms/graph: span 12.235 call-wait 1.665 (28.0 joins, 9.9 > 5us) fill-wait 0.505 (28.0 joins) | all graphs: 1.00/graph, span 12.235, gaps 0.862 (128; before it 0.862, after it 0.000) | host ms/graph: graph_compute 0.219 (128 calls, 0 capt) serve-fn 6.206 (28.0 calls, pickup 1.0 us, gate-self 0) async_serve loop 12.084 (of it fn 6.206)
+token_prof: 128 calls | dec 0.493 sync 12.069 out 0.534 wall 13.094
+4.24.399.703 W rx_prof: 4000 serve calls (3192 with RX): us/call pre 94.3 (madvise 28.8, 0.06 calls, mincore 6.28 calls) submit 46.1 cpu 76.9 rx-wait 10.8 | host entries/call 3.14, of them on the RX 2.11
+4.24.418.812 W serve_prof: 1000 calls, misses/call 3.29, us/call 133.9, fit us = 96.8 + 11.3*miss, gap us 672 | us by misses 1:80(95) 2:111(249) 3:147(282) 4:162(174) 5:138(111) 6:134(46) 7:175(43)
+4.24.481.660 I slot print_timing: id  0 | task 2872 | prompt eval time =      78.42 ms /     4 tokens (   19.61 ms per token,    51.00 tokens per second)
+4.24.481.663 I slot print_timing: id  0 | task 2872 |        eval time =    3319.01 ms /   256 tokens (   13.02 ms per token,    76.83 tokens per second)
+4.24.481.664 I slot print_timing: id  0 | task 2872 |       total time =    3397.44 ms /   260 tokens
+4.24.481.664 I slot print_timing: id  0 | task 2872 |    graphs reused =       3049
+4.24.481.664 I slot print_timing: id  0 | task 2872 |   graph reallocs =         48    /     0        (same size) / (changed size)
+4.24.482.142 I slot      release: id  0 | task 2872 | stop processing: n_tokens = 15255, truncated = 0
+4.24.497.120 I srv    operator(): operator(): cleaning up before exit...
+4.25.035.135 W ~llama_context:      CUDA0 compute buffer size of 1580.0421 MiB, does not match expectation of 1524.0159 MiB
