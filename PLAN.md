@@ -391,7 +391,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   reasoning_content); las cifras de decodificación incluyen esos tokens.
 - Mejor config: `configs/R7-BEST.json` → best-config.json.
 
-## 2026-12-29 10:10 — Especulación sin modelo (n-gramas): RECHAZADA (rama nemochonk-spec, sin fusionar)
+## 2026-12-29 09:05 — Especulación sin modelo (n-gramas): RECHAZADA (rama nemochonk-spec, sin fusionar)
 
 - Coste de verificar k tokens en una pasada (aceptación sintética del 100 %, R7-BEST): t(1) 10,8 ms; t(2) 15,0;
   t(3) 16,8; t(4) 19,9; t(6) 25,1; t(8) 29,0 ms (3,6 ms/token). El salto de 1 a 2 (+4,2 ms) es perder MOE_FIRST y
@@ -412,3 +412,6 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   sirviera IQ2_S: en cada arranque se leían ~31 GiB del fichero equivocado a la caché de páginas (arranque más
   lento y posible desalojo de páginas no fijadas del modelo servido). Ahora usan `NEMO_QUANT` de la config. Las
   medidas de IQ2_S anteriores a esta entrada llevan ese lastre: repetir el control antes de comparar.
+- Control repetido tras el arreglo (R7-BEST ×2, binario nemochonk-int, 09:10): decodificación 76,3 / 76,1 tok/s,
+  prefill_4096 582 / 567, arranque 32 s. Igual que antes dentro del ruido (77,4 y 574): el fichero equivocado no
+  lastraba las cifras de régimen. La RX llegó a 98 °C de unión (el corte térmico del arnés está en 100 °C).
