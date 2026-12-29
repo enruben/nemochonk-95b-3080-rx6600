@@ -92,3 +92,27 @@ por ubatch, lo que implica u ≤ 0,75 en ese prompt). Con mmap la subida va a 15
 u = 1 (medido 333-354). Calcular los expertos de RAM en la CPU en vez de subirlos no gana: 2,39 GFLOP por token contra
 ~0,9 TFLOPS prácticos de la CPU (1,7 de pico AVX2, estimado, no medido) = ~360 tok/s, y menos con IQ2/IQ3.
 u no está medido; el modelo de prefill está ajustado a dos puntos, no validado con un barrido de `-ub`.
+
+## Actualización 2026-12-30: techos con IQ2_S y la config R17-PF9 (perfil de hoy)
+
+### Decodificación (contexto corto). Perfil medido: 10,61 ms por token (94 tok/s)
+GPU 10,12 ms (cómputo ~9,2 + espera a subidas 0,73 + espera a CPU/RX 0,20), host 0,79, huecos 0,48, salida 0,05.
+Caché de expertos: 280 búsquedas por token, acierto 60-84 % según el texto (~67 % de media); fallos 90-200 MiB por
+token (≈35 MiB suben por PCIe, ≈130 los calculan RX/CPU).
+- Bytes por token (gguf_map de IQ2_S): resto 1988 + cabeza 408 = 2396 MiB; expertos 28 524 × 10/512 = 557 MiB.
+- Suelo por ancho de banda de la 3080 (688 GB/s): denso 3,65 ms + expertos acertados (67 %) 0,57 ms = 4,2 ms.
+  Los fallos (RX/CPU) pueden solaparse por completo con ese cómputo. Techo teórico ≈ 4,5 ms → **~220 tok/s**.
+  Con todo en la 3080 (no cabe): 4,5 ms también (los expertos son poca parte): el límite no es dónde están los
+  expertos sino que el cómputo de la 3080 va a 2,2× su suelo (kernels diminutos, IQ en GPU, lanzamientos).
+- Techo práctico estimado (no medido): esperas 0,93 → 0,3; host y huecos 1,27 → 0,6; cómputo 9,2 → ~8,2 con las
+  piezas identificadas: ≈ 9,1 ms → **~110 tok/s**. Estamos al ~85 % del práctico y al ~43 % del teórico.
+
+### Prefill (ubatch 2048). Medido: 1,41 s por ubatch sin solape (≈1450) → 1511-1694 tok/s en gate
+En el grafo 0,857 s por ubatch; subidas fuera del grafo ~0,56 s (9,6 GiB fijados a 25,6 GB/s = 0,40 s; 0,55 GiB
+no fijados a 1,8 GB/s = 0,30 s, en parte solapados); RX 27,7 ms por capa × 28 = 0,78 s en paralelo.
+- Subidas totalmente solapadas con el cómputo actual: 2048 / 0,857 = **~2400 tok/s** (techo práctico).
+- Límite del enlace si el cómputo fuera gratis: 0,70 s de subidas por ubatch → ~2900 tok/s. RX: 0,78 s → ~2640.
+- Estamos al ~67 % del práctico. La vía es el solape de subidas (PF8 dio +3 % cuando la RX tardaba 35 ms por capa;
+  ahora tarda 27,7) y la lectura adelantada de lo no fijado.
+
+### Con contexto largo (61K): 12,0-12,3 ms; +1,27 ms de atención e indexador; con atención dispersa −0,55 ms.
