@@ -496,3 +496,22 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Efecto de BIOS/limpieza: decodificación de R8-BEST 79,3-80,0 (antes) → 81,6 (limpieza) → 80,2-80,7 (ReBAR + CO):
   sin cambio apreciable. La carga de la RX al arrancar sigue en 15,8 s (ReBAR no la acelera). CPU 74-79 °C (antes
   83-84); RX 92-96 °C (antes 94-98).
+
+## 2026-12-29 13:20 — Ronda DEC: perfil del token y `-bs` ACEPTADO → MEJOR CONFIG R10-DEC-BS
+
+- Perfil (R9-SKIPRX, IQ2_S): muro 11,4-12,1 ms/token; tramo de la 3080 10,8-10,9 (espera CPU 0,19-0,30, espera
+  subidas 0,85-0,93, cómputo ~9,7); host de decode() 0,6-0,7; salida (muestreo y servidor) 0,38-0,43.
+  2085 lanzamientos de kernel por token.
+- Cómputo por partida (ms/token): proyecciones atención/SSM y FFN densa 3,04; expertos 2,54; 1344 kernels
+  diminutos 2,06 (1,53 µs cada uno); compartido 0,77; cabeza 0,60; latent 0,32; router 0,32; núcleo SSM y
+  atención 0,36. Holgura de todos los matvec densos frente al ancho de banda pleno: 2,2 ms, muy repartida
+  (0,45 en q/k/v/gate del SSM, 0,22 compartido, 0,17 attn_output).
+- `-bs` (`--backend-sampling`, de serie): T1 en un servidor 11,62-11,66 → 11,25-11,37 ms; texto greedy idéntico en
+  6 pares. T2 C A C A C (binario int): 84,31 / 86,19 / 85,91 / 89,54 / 85,40 tok/s (+3,2 %); prefill sin cambio.
+  gate R10-DEC-BS: GATE_OK, prefill 341 / 971 / 1030 / 1052 / 1051, sesión 88,3 → 87,9, VRAM 9757 MiB, RX 97 °C.
+  Sin verificar: temperatura > 0 (la cadena reparte entre GPU y CPU); con gramática o n_probs se desactiva solo.
+- RECHAZADOS: `GGML_CUDA_MMVQ_ROWWARP_PASSES=4` (peor), `GGML_CUDA_MMVQ_SMALLK_IQ3=1` (ruido).
+- Queda con techo real en decodificación: un kernel propio por capa SSM que sustituya ~15 lanzamientos diminutos
+  en 32 capas (~0,4-0,5 ms, trabajo grande, riesgo para la igualdad bit a bit). El resto son piezas de ≤0,15 ms.
+- Incidencia: un servidor con KEEP=1 esperando el lock se bloqueó con coldd.sh de otro agente (esperaba el puerto
+  8089). Regla: un servidor solo dentro del lock.

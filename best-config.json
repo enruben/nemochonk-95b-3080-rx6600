@@ -1,5 +1,5 @@
 {
- "name": "R9-SKIPRX",
+ "name": "R10-DEC-BS",
  "base_url": "http://127.0.0.1:8089",
  "model": "nemochonk",
  "launch": [
@@ -20,7 +20,7 @@
   "LLAMA_PREFILL_RX_CHUNK=4096",
   "LLAMA_MOE_WILLNEED_SKIP_RX=1",
   "./start.sh",
-  "R9-SKIPRX",
+  "R10-DEC-BS",
   "--bin",
   "~/src/llama.cpp-nemo-int/build/bin/llama-server",
   "--",
@@ -43,7 +43,8 @@
   "--moe-cache-cpu-share",
   "0.5",
   "-ub",
-  "1024"
+  "1024",
+  "-bs"
  ],
  "stop": [
   "./stop.sh"
@@ -75,6 +76,7 @@
   "--moe-cache-cpu-share",
   "0.5",
   "-ub",
-  "1024"
+  "1024",
+  "-bs"
  ]
 }
