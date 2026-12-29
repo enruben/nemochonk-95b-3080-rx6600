@@ -1,5 +1,5 @@
 {
- "name": "R12-PFCPU",
+ "name": "R13-DEC2",
  "base_url": "http://127.0.0.1:8089",
  "model": "nemochonk",
  "launch": [
@@ -23,8 +23,10 @@
   "LLAMA_PREFILL_RX_CHUNK=4096",
   "LLAMA_MOE_WILLNEED_SKIP_RX=1",
   "GGML_CUDA_SSM_FUSE=3",
+  "LLAMA_NEMO_HC_ORDER=1",
+  "GGML_CUDA_FUSE_HC=2",
   "./start.sh",
-  "R12-PFCPU",
+  "R13-DEC2",
   "--bin",
   "~/src/llama.cpp-nemo-int/build/bin/llama-server",
   "--",

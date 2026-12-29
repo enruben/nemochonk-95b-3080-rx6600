@@ -570,3 +570,21 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   15,3K a 1115 tok/s, sesión 91,1 → 91,7; RX máx. 90 °C (antes 100); VRAM 3080 9755 MiB; MemAvailable mín. 4797 MiB.
 - El ajuste se pierde al reiniciar (volver a ejecutar o instalar LACT con curva propia).
 - Aclaración: `profile_peak` en la RX lo pone el motor (`GGML_VK_AMD_PSTATE=peak`) mientras hay servidor; no es de BIOS.
+
+## 2026-12-29 17:00 — Ronda DEC2: espera a las subidas RECHAZADA; hyper-connections fundidas ACEPTADO → R13-DEC2
+
+- Espera a las subidas (0,82-0,96 ms/token): por token fallan 156-170 MiB; ~32 expertos (60-63 MiB) se copian a la
+  caché con `cache_fill` (kernel que lee la RAM fijada por cero-copia, 2 bloques × 3 flujos) y los calcula la 3080;
+  50-54 expertos (~100 MiB) los calcula el host. El flujo principal espera esa copia antes de la pasada de fallos.
+  Barridos en caliente: bloques del fill 1/2/4/8/16 → espera 1,07/0,90/0,70/0,44/0,04 pero el tramo de GPU
+  11,13/10,8/11,00/11,12/12,00 (la lectura ocupa los SM): 2 es el óptimo. UNROLL sin efecto. Share 700 empate,
+  1000 12,61 ms (CPU saturada), 0 12,3-12,45. Inserción diferida: techo ~0,1 ms confirmado en servidor real
+  (acierto +1-2 puntos, fallos −5 %). RECHAZADO; no repetir.
+- Hyper-connections: ~420 lanzamientos por token (245 matvec f32 hc, 68 ADD, 129 RMS_NORM+MUL). El antiguo
+  `GGML_CUDA_FUSE_HC=1` solo casaba 39 de 72 uniones. `LLAMA_NEMO_HC_ORDER=1` (reordena con 1 token) +
+  `GGML_CUDA_FUSE_HC=2` (patrón de 7 nodos con mix): 1765 → 1507 lanzamientos. Texto greedy idéntico en 24 pares.
+- T1 en un servidor: 10,97-10,99 → 10,72-10,84 ms/token. T2 del agente (C A C A C): 91,73 / 90,94 / 89,36 / 91,86 /
+  91,22 (ruido). T2 mío (A C A C A C, binario dec2): 92,62 / 90,59 / 92,80 / 89,73 / 93,74 / 89,36 (+3,5 %, claro).
+- gate R13-DEC2 (binario dec2): GATE_OK; prefill 574 / 1116 / 1134 / 1091 / 1112; sesión 85-96,9; VRAM 9757 MiB.
+- Fusionado en nemochonk-int. Sin verificar: `LLAMA_NEMO_HC_ORDER=1` solo, bit a bit frente a sin él.
+- Quedan sin fundir 28 hc_ffn_mix de capas MoE y la segunda lectura: ≤0,1 ms.

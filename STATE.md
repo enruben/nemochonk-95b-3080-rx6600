@@ -54,7 +54,10 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 29-12 15:40: `configs/R12-PFCPU.json`** (= best-config.json; GATE_OK) = R11-SSMF +
+- **MEJOR desde el 29-12 17:00: `configs/R13-DEC2.json`** (= best-config.json; GATE_OK) = R12-PFCPU +
+  `LLAMA_NEMO_HC_ORDER=1 GGML_CUDA_FUSE_HC=2` (unión de hyper-connections fundida): 92,6-93,7 tok/s en runq.
+  Control: R12-PFCPU (89,4-90,6).
+- Anterior: `configs/R12-PFCPU.json` (GATE_OK) = R11-SSMF +
   `LLAMA_PREFILL_CPU=6 LLAMA_PREFILL_CPU_THREADS=12 LLAMA_PREFILL_NOZERO=1`: 89-91,5 tok/s en runq, sesión larga 91,
   prefill 1090-1120 en gate. Control: R11-SSMF. OJO: la RX llegó a 100 °C de unión en la puerta.
 - Anterior: `configs/R11-SSMF.json` (GATE_OK) = R10-DEC-BS +
