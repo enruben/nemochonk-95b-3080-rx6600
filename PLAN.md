@@ -562,3 +562,11 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   R12-PFCPU 1100 / 1119 / 1101 / 1088 (+3,5 %), sesión 90,1 → 91,0. Ambas GATE_OK, VRAM 3080 máx. 9757 MiB.
   MemAvailable mín. 4389 / 4255 MiB (antes ~5,4 GiB; vigilar). RX: 96 °C / 100 °C de unión.
 - Ganancia real sobre la mejor config menor que en el T1 del agente (+3,5 % frente a +7-8 %), pero sin regresiones.
+
+## 2026-12-29 15:35 — Ventilador de la RX fijado al 78 % por el usuario (pwm1=199, 3172 rpm): tema térmico cerrado
+
+- La curva de fábrica de la RX dejaba el ventilador al 28 % con la unión a 84-100 °C. Con el 78 % fijo:
+  R12-PFCPU ×2 en runq 90,55 / 93,86 tok/s, prefill_4096 1009 / 987; RX 81-84 °C (antes 94-99). gate: GATE_OK,
+  15,3K a 1115 tok/s, sesión 91,1 → 91,7; RX máx. 90 °C (antes 100); VRAM 3080 9755 MiB; MemAvailable mín. 4797 MiB.
+- El ajuste se pierde al reiniciar (volver a ejecutar o instalar LACT con curva propia).
+- Aclaración: `profile_peak` en la RX lo pone el motor (`GGML_VK_AMD_PSTATE=peak`) mientras hay servidor; no es de BIOS.
