@@ -740,11 +740,24 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 
 ## 2026-12-30 (22:38:53 de reloj del sistema, 29-12) — La 3080 se cae del bus (Xid 79)
 
-- `NVRM: Xid (PCI:0000:2b:00): 79, GPU has fallen off the bus`, justo al terminar un tools/agent.sh del agente de
-  KV (R18-KV-C65K, AGENT_OK, servidor parándose). nvidia-smi: "Unable to determine the device handle"; lspci aún
+- `NVRM: Xid (PCI:0000:2b:00): 79, GPU has fallen off the bus`, durante el tercer brazo (control R17-C65K, binario int de
+  producción, sin cambios del agente) de un C A C A de tools/agent.sh: en plena relectura de 61K (prefill a 1427
+  tok/s), 3080 a 86 °C y 9777 MiB. (Corregido: no fue al parar el servidor ni con el binario del agente.) nvidia-smi: "Unable to determine the device handle"; lspci aún
   la ve. No vuelve sin reiniciar. Medidas paradas.
 - Antes de la caída: 3080 a 87,8-88,4 °C de núcleo en las dos últimas pruebas de agente (lo más alto del día; en
   gate 83-86), 9777 MiB, ~10 h de carga casi continua limitada por memoria (la GDDR6X no tiene sensor visible en
   nvidia-smi). RX 97-99 °C. Sin errores AER de PCIe en el registro.
 - Causas posibles, sin confirmar: temperatura de la memoria de la 3080, transitorio de alimentación al soltar la
   carga, o contacto/cable. No es un fallo del motor (un error de software da Xid 13/31/43, no 79).
+
+## 2026-12-30 — Decodificación a 48-61K (rama nemochonk-kv, SIN fusionar): candidata a medias por la caída de la 3080
+
+- Desglose de la pérdida a 56K frente a contexto corto (HPROF, caché 4500): +1,27 ms de GPU por token: atención de
+  las 8 capas +0,68 (0,14 → 0,83), indexador +0,28, TOP_K +0,12, TOP_K_MASK +0,06, q/proj/norma +0,12; expertos sin
+  cambio. La caché 4500 frente a 5000 cuesta < 0,3 ms (estimado). El modelo es atención dispersa (QSA, top_k 2048)
+  pero el motor aplicaba el top-k como máscara densa y leía el KV entero (f16, ~488 MiB por token a 61K).
+- `LLAMA_ATTN_TOPK_SPARSE=1`: en decodificación usa el kernel MMA disperso sobre las 2048 celdas: atención a 56K
+  0,825 → 0,233 ms. agent.sh a 48K / 52K / 57K / 61K: control 85,1 / 83,2 / 82,7 / 83,1; candidata 87,6 / 88,1 /
+  87,6 / 86,6 (+4 tok/s); AGENT_OK. Un solo brazo A. Numérica (50K de texto natural, 40 tokens): greedy igual,
+  top-1 ≤ 0,036, tokens probables ≤ 0,22. MemAvailable mín. 3243 MiB (¡cerca del suelo de 3 GiB!).
+- Pendiente al volver la GPU: segundo brazo, lpc.py, KV q8_0 (~300 MiB para la caché), indexador y TOP_K (~0,4 ms).
