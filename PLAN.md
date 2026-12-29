@@ -253,3 +253,13 @@ En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los con
 - Reparto A: sin ganancia en muro (17,96 / 17,72 apagado vs 18,16 ms).
 - Sin verificar: velocidad de bias 0,0268 y τ8 por la vía ligera; T3; tareas que discriminen.
 - Veredicto: opción con pérdida etiquetada, NO entra en la mejor config sin pérdida. Queda disponible como modo.
+
+## 2026-12-29 02:35 — Inserción en segundo plano de los fallos de CPU: RECHAZADA en T0
+
+- tools/bgsim.py reproduce la política real (ClassLRU con CRF, presupuesto por grupo, share con acarreo, lista host).
+  Contraste con el servidor: 67,3 % / 138 MiB por token simulado frente a 63-69 % / 128-151 real.
+- Insertar en diferido los fallos de CPU: reparto A s0,65 −6,7 % de fallos con 40 MiB/token de DMA extra, −10,6 % sin
+  límite (80 MiB/token de DMA); 3080 sola −4,5 a −7,3 %. Estimado 0,1-0,2 ms/token: dentro del ruido. SLRU/LRU ±1 punto.
+- El "78 %" de polsim era otra configuración (LRU global sin lista host ni share).
+- HALLAZGO: en la 3080 sola la brecha es la cola fría: los expertos de cold-R21000.txt cuestan 84 MiB/token en bench
+  y solo 27 en train. La lista está sobreajustada a train. Palanca: lista con trazas más amplias, o fondo RX.

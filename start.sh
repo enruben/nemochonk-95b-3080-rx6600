@@ -1,5 +1,6 @@
 #!/bin/bash
 # start.sh NAME [--bin /path/llama-server] -- llama-server args...   (detached; pid in srv.pid; log in logs/srv-NAME.log)
+# NEMO_QUANT=IQ2_S selects another quantization of the same family (default IQ3_XXS).
 # GGML_VK_AMD_PSTATE=peak by default: with automatic clocks the RX 6600 corrupts the output (Qwen4 R5). Override from the env.
 W="$(cd "$(dirname "$0")" && pwd)"; name=$1; shift
 BIN=$HOME/src/llama.cpp-nemo/build/bin/llama-server
@@ -9,7 +10,7 @@ BIN="${BIN/#\~\//$HOME/}"; args=(); for a in "$@"; do args+=("${a/#\~\//$HOME/}"
 cd "$W"; ./stop.sh
 export GGML_VK_AMD_PSTATE=${GGML_VK_AMD_PSTATE:-peak}
 M=$HOME/models/nemochonk-nano-95b-a7b
-setsid nohup $BIN -m $M/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf \
+setsid nohup $BIN -m $M/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-${NEMO_QUANT:-IQ3_XXS}.gguf \
   --host 127.0.0.1 --port 8089 --jinja --reasoning off -c 16384 -np 1 "$@" > $W/logs/srv-$name.log 2>&1 < /dev/null &
 echo $! > $W/srv.pid
 setsid nohup $W/tools/memwatch.sh $(cat $W/srv.pid) $W/logs/mem-$name.log > /dev/null 2>&1 < /dev/null &
