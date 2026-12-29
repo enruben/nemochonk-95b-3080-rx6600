@@ -471,3 +471,14 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   R=16 721 (la CPU no llega). SIN VALIDAR: sin C A C, sin runq, sin check.sh (cambia la numérica), sin gate.
 - Siguiente: C A C de R=4 y R=6 con 12 hilos tras fusionar nemochonk-int (WILLNEED_SKIP_RX); coste de las ~5000
   copias de ceros por ubatch; búferes compactos para solapar subida y cómputo.
+
+## 2026-12-29 12:10 — Cambios de hardware y BIOS (hechos por el usuario): CAMBIA LA REFERENCIA
+
+- Limpieza interior del PC y recolocación de ventiladores para dar flujo a la RX. Control tras la limpieza y antes
+  de tocar la BIOS (R8-BEST, 11:51): 81,59 tok/s, prefill_4096 751, TTFT 155 ms.
+- BIOS (MSI B550 Tomahawk, E7C91AMS.A81 de 07/2021): RAM sin cambios: A-XMP 1, 2 × 16 GB Corsair CMK32GX4M2D3600C18,
+  3600 MHz 18-22-22-42, 1,36 V, tRFC 991 (550 ns), Gear Down activado, subtiempos en Auto. No estaba rebajada.
+- Activado: CSM desactivado (UEFI puro), Above 4G y Re-Size BAR (BAR de la 3080 256 MiB → 16 GiB; RX 256 MiB → 8 GiB).
+- Activado: PBO Advanced, Curve Optimizer todos los núcleos, negativo, magnitud 10; límites PBO en Auto. Si aparecen
+  reinicios o errores de cálculo, bajar la magnitud.
+- Los dos cambios se miden juntos (decisión del usuario). Controles válidos: los posteriores a esta entrada.
