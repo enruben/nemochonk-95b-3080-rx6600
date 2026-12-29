@@ -295,3 +295,28 @@ En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los con
   sesión de Hyprland cayó al greeter. memwatch abortó a 419 MiB libres pero el proceso quedó 9 min sin liberar.
 - Remedio: start.sh lanza el servidor en un cgroup propio (systemd-run --user --scope, MemoryMax 28G,
   MemorySwapMax 2G) con oom_score_adj 1000: si se pasa, muere solo el servidor. Agente avisado y con reglas nuevas.
+
+## 2026-12-29 05:20 — T2 de MOE_FIRST=2 integrado y A/B del modelo IQ2_S (GSQ-RCO, 34,05 GB)
+
+Binario nemochonk-int con MOE_FIRST. R4 = sin MF2, R5 = con MF2. M3 = IQ3_XXS (actual), M2 = IQ2_S.
+S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
+
+| Config | tok/s (orden de la sesión) | Prefill 4K (runq) |
+|---|---|---|
+| R4-M3-S1 | 61,11 / 63,01 | 332 |
+| R5-M3-S1 | 66,81 / 66,97 / 66,86 | 312 / 280 / 334 |
+| R4-M3-A | 60,86 | (165, sesión perturbada) |
+| R5-M3-A | 64,34 / 65,37 | (143) / 685 |
+| R5-M2-S1 | 77,86 / 78,06 / 78,80 | 436 / 434 / 211 |
+| R5-M2-S0 | 77,72 | 265 |
+| R5-M2-A | 66,52 | 683 |
+
+- MF2 confirmado: +6-9 % en 3080 sola (C A C A), +5 % en reparto A.
+- IQ2_S en 3080 sola: 78 tok/s frente a 66,9 (+17 %), intercalado M2 / M3 / M2. El fondo RX casi no aporta con
+  IQ2_S (77,7 sin él): con R=21 GiB fijados la cola fría usada es mínima (expertos 27,9 GiB frente a 30,5).
+  En reparto A solo +2 %.
+- El prefill de runq sale errático en esta sesión (143-685 en A, 211-436 en M2-S1): hubo otros trabajos entre
+  corridas. Repetir en limpio antes de concluir nada de prefill.
+- Listas de IQ2_S: tools/quantlists.py (reusa las trazas de IQ3_XXS con los tamaños de IQ2_S).
+- Prefill con la RX (`LLAMA_PREFILL_RX=1`, rama nemochonk-pf2 3735a1e, agente): 3080 sola 183 → 400 tok/s con
+  pp.py (C 183/183, A 399-402), sin T2 ni check.sh todavía. Cuello del prefill = cola fría leída del NVMe.
