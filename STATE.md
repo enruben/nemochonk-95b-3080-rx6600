@@ -46,9 +46,24 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
   54 MiB del desbordamiento: con cualquier ventana de más, el prefill cae a 80 tok/s.
 - Ramas: nemochonk-opt (~/src/llama.cpp-nemo), -tier, -prefill, e **integración nemochonk-int** (~/src/llama.cpp-nemo-int).
 
-## Dirección ahora: el camino de fallos de la caché
-1. CPU: kernels AVX2 para IQ2/IQ3, sobrecoste por llamada de serve(), barrido de share con pin (~/src/llama.cpp-nemo).
-2. RX como segundo fondo de expertos que calcula fallos (~/src/llama.cpp-nemo-rx, sobre la config de 3080 sola).
+## Ronda 3 (2026-12-29): resultados y dirección
+
+Binario integrado: `~/src/llama.cpp-nemo-int/build/bin/llama-server` (rama nemochonk-int, 90ef859): ROWWARP + fijado
+parcial + PREFILL_PIPE + camino rápido de CPU + fondo RX + enrutado sesgado. Todo con interruptor, apagado por defecto.
+
+- Reparto A (mejor medida sin pérdida): `configs/R2-C-fast-cs65-pin.json` = 62,0 tok/s, prefill 4K 683 (runq).
+  `LLAMA_MOE_SERVE_FAST=1` + share 0,65 + ROWWARP 4/2. Controles 57,0.
+- 3080 sola (`configs/R2-V-T-R21.json`, ~57 tok/s, prefill 4K 332 en runq): encima, medido por separado y aún SIN
+  combinar: fondo RX de 6 GiB (`LLAMA_MOE_RX_LIST=traces/rx-cold-6144.txt`) 59,75 vs 54,1 (ruidoso, repetir);
+  ROWWARP +2,5 %; enrutado sesgado `LLAMA_ROUTE_BIAS=0.0537` 65,97 vs 56,9 (CON PÉRDIDA: PPL +0,8 %).
+- Caché real 70-72 % de aciertos frente a 78 % de una LRU que insertara todo: los fallos que calcula la CPU no se
+  insertan. Tras el camino rápido quedan ~0,65 ms de espera a CPU y ~1,0 ms de espera a subidas por token.
+- Coste de CPU: 4,5-5 GB/s por núcleo, 35 GB/s a 10 hilos; cuello = cómputo. En servidor cada experto cuesta un
+  40 % más que en microbench (hipótesis: DMA de subidas y CPU leyendo la misma RAM).
+- Pendiente del orquestador: T2 de la combinación en 3080 sola; A/B del modelo IQ2_S (34 GB) contra el actual.
+- Durante la descarga de IQ2_S (hasta que exista
+  `~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf`): NADIE arranca servidores ni
+  mide con GPU. Solo código, compilación, T0 y microbench de CPU.
 
 ## Estrategia de pruebas (de más barata a más cara; no saltar niveles)
 - **T0, simulador (segundos, sin GPU):** `python3 -I tools/cfgsim.py traces/bench.trace "ESTATICAS:CACHE_MIB" ...` y tools/tracesim.py.
