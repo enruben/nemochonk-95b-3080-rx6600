@@ -608,3 +608,16 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Sin medir: cada interruptor por separado en T2. Siguiente con techo: kernel de expertos tipo "descuantizar a
   registros + mma" (~144 ms frente a ~50 de suelo, ~9 % del ubatch), ahora que la RX no absorbe el ahorro; usar
   los 188 MiB de VRAM liberados para la caché de expertos.
+
+## 2026-12-29 19:40 — Caché de expertos mayor con la VRAM liberada: RECHAZADO (se queda en 5000 MiB)
+
+- ERROR MÍO corregido: la primera tanda de R15-C5150/5300/5450 no cambiaba el tamaño (un sed que no casaba con el
+  JSON): eran ocho pasadas de la MISMA config que R14-PF5 y dieron 90,2-94,4 tok/s. Ruido real de runq entre
+  pasadas idénticas: ±2 tok/s. Una pareja suelta con <3 % de diferencia no decide nada.
+- Tanda buena (R14-PF5 / 5150 / 5300 / 5450 / R14-PF5): 90,03 / 91,02 / 91,70 / 91,22 / 90,22 tok/s.
+  gate: 5150 GATE_OK, VRAM máx. 9721 MiB; 5300 GATE_OK pero 9881 MiB (zona frágil); 5450 GATE_FAIL (muere en
+  prefill; en runq prefill_4096 = None).
+- Ganancia ≤1-1,7 %, dentro del ruido, a cambio de perder margen de VRAM. Se mantiene la caché en 5000 MiB; el
+  margen (671 MiB) queda para el intento de ubatch de 2048.
+- Curva de ventilador de la RX (LACT, por el canal del servicio, sin root): 45 °C 20 %, 55 30 %, 65 45 %, 75 60 %,
+  82 70 %, 88 100 % (temperatura de borde). Con ella la RX llega a 93 °C de unión en las puertas. Persistente.
