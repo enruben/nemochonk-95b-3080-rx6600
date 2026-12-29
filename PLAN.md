@@ -332,3 +332,20 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - DECISIÓN (delegada por el usuario): IQ2_S pasa a ser el modelo del perfil de velocidad (+17 % en 3080 sola: 78
   frente a 67 tok/s) como cambio CON PÉRDIDA etiquetado: −0,9 puntos de tareas publicado, +1,4 % de PPL medido.
   IQ3_XXS se conserva como perfil de calidad (mismo motor, mismos interruptores, `NEMO_QUANT`).
+
+## 2026-12-29 06:00 — IQ2_S, tanda limpia (binario nemochonk-int con prefill RX): NUEVA MEJOR CONFIG
+
+| Config (IQ2_S, 3080 sola, MF2 + ROWWARP + SERVE_FAST, R=21 GiB) | tok/s | Prefill 4K | MemAvail mín. |
+|---|---|---|---|
+| R6-M2-S0 (sin RX) | 77,66 / 78,15 | 283 / 254 | 5,8 / 4,0 GiB |
+| R6-M2-S0-R23 (23 GiB fijados) | 78,65 | 243 | 3,7 GiB |
+| R6-M2-S1 (fondo RX) | 81,94 | 261 | 5,8 GiB |
+| **R6-M2-S1-PF (fondo RX + LLAMA_PREFILL_RX=1)** | **83,62 / 82,09** | **514 / 517** | 5,7-5,8 GiB |
+
+- Orden de la sesión: S0, PF, R23, S0, PF, S1 → PF gana a los dos S0 vecinos en decodificación (+6 %) y dobla el
+  prefill. Fijar 23 GiB no aporta. El fondo RX sí aporta con IQ2_S (+5 %), al contrario de lo que dio la sesión
+  anterior con el binario previo (77,9-78,8).
+- check.sh (IQ2_S): S1 contra sí mismo |Δlogprob| máx. 0,11, media 0,011-0,016; S1 contra PF máx. 0,10-0,27, media
+  0,015-0,037; divergen en empates. PREFILL_RX NO es bit a bit (la RX calcula esas filas con kernels Vulkan): algo por
+  encima del ruido, equivalente a efectos prácticos. Etiquetado como "numéricamente distinto".
+- Mejor config: `configs/R6-M2-S1-PF.json` → best-config.json.

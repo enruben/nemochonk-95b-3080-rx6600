@@ -46,28 +46,26 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
   54 MiB del desbordamiento: con cualquier ventana de más, el prefill cae a 80 tok/s.
 - Ramas: nemochonk-opt (~/src/llama.cpp-nemo), -tier, -prefill, e **integración nemochonk-int** (~/src/llama.cpp-nemo-int).
 
-## Ronda 3 (2026-12-29): resultados y dirección
+## Ronda 4 (2026-12-29 06:00): estado
 
-Binario integrado: `~/src/llama.cpp-nemo-int/build/bin/llama-server` (rama nemochonk-int, 90ef859): ROWWARP + fijado
-parcial + PREFILL_PIPE + camino rápido de CPU + fondo RX + enrutado sesgado. Todo con interruptor, apagado por defecto.
+Binario integrado: `~/src/llama.cpp-nemo-int/build/bin/llama-server` (rama nemochonk-int): ROWWARP, fijado parcial,
+camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (apagado).
 
-- Reparto A (mejor medida sin pérdida): `configs/R2-C-fast-cs65-pin.json` = 62,0 tok/s, prefill 4K 683 (runq).
-  `LLAMA_MOE_SERVE_FAST=1` + share 0,65 + ROWWARP 4/2. Controles 57,0.
-- 3080 sola (`configs/R2-V-T-R21.json`, ~57 tok/s, prefill 4K 332 en runq): encima, medido por separado y aún SIN
-  combinar: fondo RX de 6 GiB (`LLAMA_MOE_RX_LIST=traces/rx-cold-6144.txt`) 59,75 vs 54,1 (ruidoso, repetir);
-  ROWWARP +2,5 %; enrutado sesgado `LLAMA_ROUTE_BIAS=0.0537` 65,97 vs 56,9 (CON PÉRDIDA: PPL +0,8 %).
-- Caché real 70-72 % de aciertos frente a 78 % de una LRU que insertara todo: los fallos que calcula la CPU no se
-  insertan. Tras el camino rápido quedan ~0,65 ms de espera a CPU y ~1,0 ms de espera a subidas por token.
-- Coste de CPU: 4,5-5 GB/s por núcleo, 35 GB/s a 10 hilos; cuello = cómputo. En servidor cada experto cuesta un
-  40 % más que en microbench (hipótesis: DMA de subidas y CPU leyendo la misma RAM).
-- T2 con el binario integrado (02:45, C A C A): 3080 sola + ROWWARP + SERVE_FAST = 58,8 / 57,8 (`configs/R4-M3-S0.json`);
-  con fondo RX de 6 GiB = 62,45 / 62,37 / 63,25 (`configs/R4-M3-S1.json`, MEJOR 3080 sola sin pérdida; share 0,5 es el
-  óptimo: 0,65 da 59,3 y 0,35 da 60,8). Reparto A integrado = 62,0-62,4, prefill 667-670 (`configs/R4-M3-A.json`).
-  La dispersión por muestra de runq (55-71) es diferencia entre prompts, estable entre corridas, no ruido.
-- La primera corrida tras compilar o cambiar de modelo da el prefill bajo (519 en vez de 670): repite antes de creerla.
-- Rechazado en T0: inserción diferida en la caché de los fallos de CPU (0,1-0,2 ms). La lista fría cold-R21000 está
-  sobreajustada a train (84 MiB/token de lecturas frías en bench frente a 27 en train).
-- Hay una descarga en curso (IQ2_S, hasta ~04:00). Comprobado que NO interfiere con las medidas: se puede medir.
+- **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
+  por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
+  `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
+- **MEJOR: `configs/R6-M2-S1-PF.json`** (= best-config.json): 3080 sola, IQ2_S, fondo RX + `LLAMA_PREFILL_RX=1` +
+  `LLAMA_NEMO_MOE_FIRST=2` + ROWWARP 4/2 + `LLAMA_MOE_SERVE_FAST=1`, R=21 GiB, caché 5400, share 0,5:
+  82-83,6 tok/s, prefill 4K 515 (runq). Control sin RX: `configs/R6-M2-S0.json` 78 tok/s, prefill 254-283.
+- Con IQ3_XXS: 3080 sola + RX + MF2 66,9 (`R5-M3-S1`); reparto A + MF2 64,3-65,4, prefill 685 (`R5-M3-A`).
+- Perfil del token (IQ3_XXS, antes de MF2, 16,1 ms): cómputo 3080 9,6 (elementales 2,0; expertos 1,95 con techo
+  0,7; proyecciones atención/SSM 1,9 con techo 1,3; compartido 0,72; cabeza 0,60 ya en el techo), espera CPU 3,7,
+  espera subidas 1,6, host 1,2. MF2 bajó las esperas a ~2,4. Ahora el camino crítico es el cómputo de la 3080.
+- La dispersión por muestra de runq es diferencia entre prompts: compara medianas y prompt a prompt.
+- El prefill de runq es sensible a lo que corriera justo antes: repite antes de creer un valor raro.
+- Rechazado: inserción diferida en caché (T0), share ≠ 0,5 en 3080 sola, R=23 GiB, MOE_FIRST=1, fusión de kernels.
+- SEGURIDAD DE MEMORIA (hubo un OOM que tiró el escritorio del usuario): arranca servidores SOLO con ./start.sh
+  (cgroup con límite de 28G, sin volcados). Nada que deje menos de 3 GiB de MemAvailable. No fijes más RAM.
 
 ## Estrategia de pruebas (de más barata a más cara; no saltar niveles)
 - **T0, simulador (segundos, sin GPU):** `python3 -I tools/cfgsim.py traces/bench.trace "ESTATICAS:CACHE_MIB" ...` y tools/tracesim.py.
