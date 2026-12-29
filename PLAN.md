@@ -320,3 +320,15 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Listas de IQ2_S: tools/quantlists.py (reusa las trazas de IQ3_XXS con los tamaños de IQ2_S).
 - Prefill con la RX (`LLAMA_PREFILL_RX=1`, rama nemochonk-pf2 3735a1e, agente): 3080 sola 183 → 400 tok/s con
   pp.py (C 183/183, A 399-402), sin T2 ni check.sh todavía. Cuello del prefill = cola fría leída del NVMe.
+
+## 2026-12-29 05:50 — Calidad de IQ2_S frente a IQ3_XXS (medida propia) y DECISIÓN
+
+- llama-perplexity --kl-divergence, base = IQ3_XXS exacto, corpus de la pista de enrutado (parte generada por el
+  propio IQ3_XXS: lo favorece): PPL +4,2 %, KL media 0,086 (mediana 0,0115, p99 1,17), mismo top-1 91,0 %.
+  Referencias: ruido del motor +0,10 % / 0,0026 / 98,4 %; enrutado sesgado 0,0537: +0,8 % / 0,0143 / 96,3 %.
+- Texto neutro (26 × 1024 tokens: documentación, C++, texto técnico en español; ninguno generado por el modelo):
+  PPL IQ3_XXS 4,0755, IQ2_S 4,1339 → +1,43 %. Cuadra con la ficha de ISTA (media de tareas 85,69 → 84,77; DeepSWE
+  69,0 → 68,1).
+- DECISIÓN (delegada por el usuario): IQ2_S pasa a ser el modelo del perfil de velocidad (+17 % en 3080 sola: 78
+  frente a 67 tok/s) como cambio CON PÉRDIDA etiquetado: −0,9 puntos de tareas publicado, +1,4 % de PPL medido.
+  IQ3_XXS se conserva como perfil de calidad (mismo motor, mismos interruptores, `NEMO_QUANT`).
