@@ -706,3 +706,25 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   En modo -p hay que cerrar stdin (< /dev/null) o pi se queda esperando.
 - Curva de la RX en LACT (el borde va ~19 °C por debajo de la unión): 45:20 %, 55:30 %, 65:45 %, 72:60 %, 78:75 %,
   84:90 %, 88:100 %. Antes 75:60 %, 82:70 %. Sin medir aún la temperatura bajo carga con la nueva.
+
+## 2026-12-30 02:40 — Prefill 9 (pf9-0001, fusionado en nemochonk-int): LLAMA_PREFILL_RX_XFER ACEPTADO → R17-PF9
+
+- Diagnóstico: la RX tardaba 35 ms por capa (preparar 3,8 / subir 7,6 / calcular 16,0 / bajar 7,4): más de la mitad
+  era mover datos. La RX cuelga del chipset (PCIe 3.0 x4, ~3,5 GB/s) y las filas iban de memoria paginable a staging.
+  XFER: la entrada del ubatch sube una vez por trabajo desde un búfer fijado (18 MiB) a un tensor persistente en la
+  RX, `get_rows` en la RX y bajada sin staging: 27,7 ms por capa; espera de la 3080 a la RX 3,95 → 0,73 ms por capa.
+- Mi validación (binario int). lpc.py control frente a candidata: 0,0000 en los 6 prompts. gate 10: R16-UB2K 680 /
+  1358 / 1475 / 1493 / 1410; R17-PF9 702 / 1511 / 1658 / 1694 / 1587 (+11-13 %); ambas GATE_OK, VRAM 9643 MiB,
+  sesiones 94,1 → 94,2 y 94,6 → 94,0. runq C A C A C A: decodificación 90,74 / 92,19 / 92,63 / 91,01 / 91,54 / 91,50
+  (medias 91,64 y 91,57: sin cambio); prefill_4096 1109 / 1380 / 1146 / 1383 / 1191 / 1381 (+20 %).
+- Agente a 65K (tools/agent.sh): R16-C65K y R17-C65K AGENT_OK; prefill de lo nuevo a 13K / 30K / 48K / 61K:
+  1295 / 1212 / 1119 / 1076 → 1434 / 1333 / 1221 / 1157; relectura de 61K 48,0 → 43,5 s; decodificación igual
+  (respuesta larga a 61K 76,2 y 76,6). VRAM 9777 MiB; MemAvailable mín. 3,56-3,58 GiB.
+- Arranques: ninguno de los míos (12) murió por memwatch; los 2 fallos del agente no se han reproducido.
+- RX: 98-99 °C en la prueba de agente también con la curva nueva (75 % a 78 °C de borde); 90-93 °C en gate.
+- Rechazado por el agente: `LLAMA_PREFILL_RX_CHUNK=8192` (misma velocidad, cambia la numérica); pasar residentes de
+  la RX a la 3080/CPU (no están fijados: habría que leerlos del NVMe); expertos no fijados de ≤16 filas a la CPU
+  (sin ganancia). PF8 con búfer de 96 MiB NO es idéntico (0,12-0,84): posible bug en la rama pf8, sin fusionar.
+- Lo no fijado: 7,35 GiB de expertos por direct I/O (8 hilos, trozos de 2 MiB) desde un NVMe PCIe 3.0 x4 bajo LUKS:
+  1,8 GB/s, el descifrado compite con los 12 hilos del prefill. Coste ~300 ms por ubatch en serie, en buena parte
+  solapado sin los perfiladores. Pendiente: leer por adelantado los down en la llamada de up.

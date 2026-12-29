@@ -1,12 +1,9 @@
 {
- "name": "PF9-X48",
+ "name": "R17-C65K",
  "base_url": "http://127.0.0.1:8089",
  "model": "nemochonk",
  "launch": [
   "env",
-  "LLAMA_PF8_STAGE_MIB=96",
-  "LLAMA_PF8_STAGE=3",
-  "LLAMA_PREFILL_RX_XFER=1",
   "GGML_CUDA_MMVQ_ROWWARP=4",
   "GGML_CUDA_MMVQ_ROWWARP_R=2",
   "LLAMA_MOE_SERVE_FAST=1",
@@ -28,6 +25,7 @@
   "GGML_CUDA_MMQ_IDS_STREAMS=2",
   "GGML_CUDA_MMQ_IDS_WAVES=8",
   "GGML_ALLOC_PAD_EXPS_MIB=660",
+  "LLAMA_PREFILL_RX_XFER=1",
   "GGML_NO_BACKTRACE=1",
   "LLAMA_PREFILL_RX_MM=1",
   "LLAMA_PREFILL_RX_CHUNK=4096",
@@ -36,9 +34,9 @@
   "LLAMA_NEMO_HC_ORDER=1",
   "GGML_CUDA_FUSE_HC=2",
   "./start.sh",
-  "PF9-X48",
+  "R17-C65K",
   "--bin",
-  "~/src/llama.cpp-nemo-pf9/build/bin/llama-server",
+  "~/src/llama.cpp-nemo-int/build/bin/llama-server",
   "--",
   "--device",
   "CUDA0",
@@ -55,12 +53,14 @@
   "-ot",
   "ffn_(up|down)_exps=CPU",
   "--moe-cache-mib",
-  "5000",
+  "4500",
   "--moe-cache-cpu-share",
   "0.5",
   "-ub",
   "2048",
-  "-bs"
+  "-bs",
+  "-c",
+  "65536"
  ],
  "stop": [
   "./stop.sh"
