@@ -761,3 +761,12 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   87,6 / 86,6 (+4 tok/s); AGENT_OK. Un solo brazo A. Numérica (50K de texto natural, 40 tokens): greedy igual,
   top-1 ≤ 0,036, tokens probables ≤ 0,22. MemAvailable mín. 3243 MiB (¡cerca del suelo de 3 GiB!).
 - Pendiente al volver la GPU: segundo brazo, lpc.py, KV q8_0 (~300 MiB para la caché), indexador y TOP_K (~0,4 ms).
+
+## 2026-12-30 — Tras reiniciar: la 3080 vuelve; límite de potencia por LACT (medida cortada por apagado)
+
+- LACT controla la 3080 (id 10DE:2216-196E:138B-0000:2b:00.0): `power_cap` (100-350 W) y expone punto caliente y
+  temperatura de los chips de VRAM. Script: scratch hot.py (copia en ~/.cache/nemochonk-scratch).
+- gate R17-PF9 6: 260 W: prefill 1353 / 1533 / 1669 / 1501, sesión 93,3 → 94,7, GATE_OK, potencia media 196 W.
+  320 W: 1331 / 1551 / 1682 / 1598, sesión 78,2 → 66,8 (GATE_FAIL por deriva −14,6 %, GTT de la RX 548 MiB: sin
+  explicar, repetir), media 211 W. runq a 260 W: 91,75. 290 W no medido (apagado del usuario).
+- Queda puesto 290 W en LACT. Pendiente: repetir 320 frente a 260/290 con máximos de VRAM y decidir.
