@@ -482,3 +482,17 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Activado: PBO Advanced, Curve Optimizer todos los núcleos, negativo, magnitud 10; límites PBO en Auto. Si aparecen
   reinicios o errores de cálculo, bajar la magnitud.
 - Los dos cambios se miden juntos (decisión del usuario). Controles válidos: los posteriores a esta entrada.
+
+## 2026-12-29 12:35 — Referencia con la máquina nueva; R9-SKIPRX pasa a MEJOR CONFIG; umbral PREFILL_RX rechazado
+
+- Tanda (ReBAR + Curve Optimizer −10): R8-BEST 80,17 / R9-SKIPRX-P256 70,24 / R9-SKIPRX-P512 84,88 / R9-SKIPRX 84,78
+  / R8-BEST 80,70 tok/s. prefill_4096: 961 / 257 / 634 / 727 / 759. TTFT 172 / 138 / 146 / 142 / 149 ms.
+- R9-SKIPRX frente a sus controles: decodificación +5 % aquí (+10 % en la tanda de las 10:40), muestras mucho más
+  regulares. Con las puertas T3 ya pasadas (10:50) → best-config.json = R9-SKIPRX.
+- Umbral `LLAMA_PREFILL_RX` 256 y 512: RECHAZADO (prefill 257 y 634; con 256 también cae la decodificación y la RX
+  usa 412-549 MiB de GTT). La hipótesis del último ubatch era falsa.
+- prefill_4096 de runq es ruidoso: el mismo R8-BEST da 961 y 759 en la misma tanda. La "bajada" de R9 (727 frente a
+  742-748) no es distinguible; en gate R9 dio 1051-1107 frente a 960-1094 de R8.
+- Efecto de BIOS/limpieza: decodificación de R8-BEST 79,3-80,0 (antes) → 81,6 (limpieza) → 80,2-80,7 (ReBAR + CO):
+  sin cambio apreciable. La carga de la RX al arrancar sigue en 15,8 s (ReBAR no la acelera). CPU 74-79 °C (antes
+  83-84); RX 92-96 °C (antes 94-98).

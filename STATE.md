@@ -54,7 +54,9 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR: `configs/R8-BEST.json`** (= best-config.json; pasó las puertas T3 con tools/gate.sh): R7-BEST +
+- **MEJOR desde el 29-12 12:35: `configs/R9-SKIPRX.json`** (= best-config.json; GATE_OK) = R8-BEST +
+  `LLAMA_MOE_WILLNEED_SKIP_RX=1`: 85-88 tok/s en runq, sesión larga 91, prefill como R8. Control: R8-BEST (80-81).
+- Anterior: `configs/R8-BEST.json` (pasó las puertas T3 con tools/gate.sh): R7-BEST +
   `LLAMA_PREFILL_RX_MM=1` + `LLAMA_PREFILL_RX_CHUNK=4096` (la RX usa su kernel matriz-matriz en el prefill).
   ~76-78 tok/s en runq (sesión larga 82-85), prefill 4K 681-716 en runq y 960-1090 en gate. VRAM 3080 máx. 9783 MiB:
   no subas la caché de 5000 ni `-ub` de 1024. Control anterior: `configs/R7-BEST.json` (prefill 574 / 680).
@@ -101,10 +103,9 @@ Nada en marcha: sin servidores, GPU libre, ramas del motor limpias. Retomar por 
 
 1. **Si cambió algo de la RAM en la BIOS:** repetir el control (`./runq.sh R8-BEST R8-BEST`) antes de comparar nada;
    las cifras anteriores dejan de ser referencia. Anotar los tiempos nuevos en PLAN.md.
-2. **Candidata `configs/R9-SKIPRX.json`** (= R8-BEST + `LLAMA_MOE_WILLNEED_SKIP_RX=1`): decodificación 80 → 87,6
-   tok/s, sesión larga 91, GATE_OK. Falta aclarar por qué prefill_4096 de runq baja de 745 a 643. Probar
-   `./runq.sh R8-BEST R9-SKIPRX-P256 R9-SKIPRX-P512 R9-SKIPRX R8-BEST` (umbral `LLAMA_PREFILL_RX` más bajo; hipótesis
-   sin comprobar: el último ubatch de 737 tokens no usa la RX). Si se arregla: gate y pasar a best-config.json.
+2. HECHO: R9-SKIPRX es la mejor config. Bajar el umbral `LLAMA_PREFILL_RX` a 256/512 EMPEORA (rechazado).
+   prefill_4096 de runq es ruidoso (mismo R8-BEST: 961 y 759 en la misma tanda): para prefill fiarse de
+   tools/gate.sh o tools/pp.py con repeticiones, no de una muestra de runq.
 3. **Prefill 4** (rama `nemochonk-pf4`, worktree `~/src/llama.cpp-nemo-pf4`, SIN fusionar ni validar):
    `LLAMA_PREFILL_CPU=4` dio 927 frente a 800 tok/s en una corrida. Fusionar antes nemochonk-int en esa rama, luego
    C A C con R=4 y R=6 (12 hilos), check.sh (cambia la numérica), runq y gate. Ver la entrada de las 12:25 en PLAN.md.
