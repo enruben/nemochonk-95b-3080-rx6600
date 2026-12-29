@@ -54,11 +54,14 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR: `configs/R7-BEST.json`** (= best-config.json; pasó las puertas T3 con tools/gate.sh; `-ub 1024`, caché 5000,
-  `LLAMA_PREFILL_RX=1024`, `LLAMA_PREFILL_RX_DEFER=1`: ~78-83 tok/s, prefill 4K 574 en runq y 680 en gate). La anterior
-  R6-M2-S1-PF (caché 5400, ub 512) es FRÁGIL de VRAM: no la uses de control. Base: 3080 sola, IQ2_S, fondo RX +
-  `LLAMA_NEMO_MOE_FIRST=2` + ROWWARP 4/2 + `LLAMA_MOE_SERVE_FAST=1`, R=21 GiB, caché 5400, share 0,5:
-  82-83,6 tok/s, prefill 4K 515 (runq). Control sin RX: `configs/R6-M2-S0.json` 78 tok/s, prefill 254-283.
+- **MEJOR: `configs/R8-BEST.json`** (= best-config.json; pasó las puertas T3 con tools/gate.sh): R7-BEST +
+  `LLAMA_PREFILL_RX_MM=1` + `LLAMA_PREFILL_RX_CHUNK=4096` (la RX usa su kernel matriz-matriz en el prefill).
+  ~76-78 tok/s en runq (sesión larga 82-85), prefill 4K 681-716 en runq y 960-1090 en gate. VRAM 3080 máx. 9783 MiB:
+  no subas la caché de 5000 ni `-ub` de 1024. Control anterior: `configs/R7-BEST.json` (prefill 574 / 680).
+  Control sin RX: `configs/R6-M2-S0.json` 78 tok/s, prefill 254-283. R6-M2-S1-PF es FRÁGIL de VRAM: no la uses.
+- Rechazado en la ronda 8: especulación por n-gramas (aceptación 20-25 % en texto nuevo), sembrar la caché tras el
+  prefill (≤1,5 ms/token durante ~100 tokens), ordenar filas en la RX. La salida greedy NO coincide entre dos
+  sesiones de servidor: la igualdad greedy solo vale dentro de una sesión (check.sh).
 - Con IQ3_XXS: 3080 sola + RX + MF2 66,9 (`R5-M3-S1`); reparto A + MF2 64,3-65,4, prefill 685 (`R5-M3-A`).
 - Perfil del token (IQ3_XXS, antes de MF2, 16,1 ms): cómputo 3080 9,6 (elementales 2,0; expertos 1,95 con techo
   0,7; proyecciones atención/SSM 1,9 con techo 1,3; compartido 0,72; cabeza 0,60 ya en el techo), espera CPU 3,7,

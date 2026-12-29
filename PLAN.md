@@ -415,3 +415,25 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Control repetido tras el arreglo (R7-BEST ×2, binario nemochonk-int, 09:10): decodificación 76,3 / 76,1 tok/s,
   prefill_4096 582 / 567, arranque 32 s. Igual que antes dentro del ruido (77,4 y 574): el fichero equivocado no
   lastraba las cifras de régimen. La RX llegó a 98 °C de unión (el corte térmico del arnés está en 100 °C).
+
+## 2026-12-29 10:20 — Ronda 8: arranque frío tras prefill RECHAZADO; RX matriz-matriz en prefill ACEPTADO: R8-BEST
+
+- Decodificación tras el prefill (tools/coldd.sh, coldd.py): frío 15-21 ms/token en los primeros 64 tokens frente a
+  12-13 templado. La caché explica ≤1,5 ms/token durante ~100 tokens (aciertos 52-57 % frente a 57-64 %); la primera
+  ventana tras el prefill acierta como en régimen. Sembrar la caché ahorraría 0,1-0,15 s por petición: NO implementado.
+- Sin resolver: algunos servidores (4 de ~12) decodifican a 17-75 ms/token durante minutos con aciertos normales,
+  casi siempre tras prefill + 20 s de inactividad; no reproducible de forma fiable. Leer pp_dpm_sclk de la RX
+  durante una medida la contamina (12 → 20 ms/token).
+- `LLAMA_PREFILL_RX_MM=1` + `LLAMA_PREFILL_RX_CHUNK=4096` (warm-0001, fusionado en nemochonk-int): cada fila va a la
+  RX como un token con un experto, y ggml-vulkan usa el kernel matriz-matriz en vez de un matriz-vector por fila:
+  36 → 16,4 ms por capa. Solo gana con el trozo grande (con 256, nada). `LLAMA_PREFILL_RX_SORT`: rechazado.
+- T2 del agente (binario warm, C A C): prefill_4096 565 / 716 / 569; decodificación 77,1 / 78,1 / 75,9.
+- T2 mío (binario int, R7-BEST / R8-BEST / R7-BEST): prefill_4096 574 / 681 / 575; decodificación 77,0 / 78,0 / 74,3.
+- Calidad: check.sh se desvía del control ~3 veces el ruido (máx. |Δlogprob| 0,10-0,28 frente a 0,02-0,08), en
+  casi-empates. PPL en texto neutro (IQ2_S, -c 1024 -ub 1024): sin RX 4,1349; RX 4,1371; RX_MM 4,1383 (±0,088).
+  +0,03 % frente a R7: aceptado.
+- Puertas T3 (tools/gate.sh R8-BEST 10, binario int): GATE_OK; agujas halladas a 1K, 4K, 4K, 8K y 15,3K; prefill
+  291 / 960 / 1046 / 1094 / 1087 tok/s; sesión 10 × 512 de 81,5 a 84,3; VRAM 3080 máx. 9783 MiB, RX 6571 MiB,
+  GTT 60 MiB, RX 93 °C; MemAvailable mín. 5576 MiB.
+- Mejor config: `configs/R8-BEST.json` → best-config.json.
+- Siguientes (agentes en marcha): servidores lentos intermitentes; camino crítico del prefill tras RX_MM.
