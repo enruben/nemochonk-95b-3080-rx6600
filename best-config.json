@@ -1,5 +1,5 @@
 {
- "name": "R15-PF6",
+ "name": "R16-UB2K",
  "base_url": "http://127.0.0.1:8089",
  "model": "nemochonk",
  "launch": [
@@ -13,7 +13,7 @@
   "LLAMA_MOE_HOST_LIST=traces/cold-IQ2_S-R21.txt",
   "LLAMA_NEMO_MOE_FIRST=2",
   "LLAMA_MOE_RX_LIST=traces/rx-IQ2_S-R21.txt",
-  "LLAMA_PREFILL_RX=1024",
+  "LLAMA_PREFILL_RX=2048",
   "LLAMA_PREFILL_RX_DEFER=1",
   "LLAMA_PREFILL_CPU=6",
   "LLAMA_PREFILL_CPU_THREADS=12",
@@ -24,6 +24,7 @@
   "GGML_CUDA_MMQ_IDS_BUCKETS=1",
   "GGML_CUDA_MMQ_IDS_STREAMS=2",
   "GGML_CUDA_MMQ_IDS_WAVES=8",
+  "GGML_ALLOC_PAD_EXPS_MIB=660",
   "GGML_NO_BACKTRACE=1",
   "LLAMA_PREFILL_RX_MM=1",
   "LLAMA_PREFILL_RX_CHUNK=4096",
@@ -32,7 +33,7 @@
   "LLAMA_NEMO_HC_ORDER=1",
   "GGML_CUDA_FUSE_HC=2",
   "./start.sh",
-  "R15-PF6",
+  "R16-UB2K",
   "--bin",
   "~/src/llama.cpp-nemo-int/build/bin/llama-server",
   "--",
@@ -55,7 +56,7 @@
   "--moe-cache-cpu-share",
   "0.5",
   "-ub",
-  "1024",
+  "2048",
   "-bs"
  ],
  "stop": [

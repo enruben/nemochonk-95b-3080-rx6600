@@ -636,3 +636,24 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   decodificación 90,48 / 91,28 / 90,72 / 93,53. RX 93-96 °C con la curva silenciosa.
 - MemAvailable mínima 3883 MiB en la puerta (va bajando: 5,4 → 4,3 → 3,9 GiB a lo largo del día; suelo 3 GiB).
 - Siguiente en esa partida: descuantizar una vez por experto y fila y reutilizarlo en todas sus columnas; RELU² 15 ms.
+
+## 2026-12-29 22:15 — Prefill 7 (pf7-0001, fusionado en nemochonk-int 396d524): ubatch de 2048 ACEPTADO → R16-UB2K
+
+- Presupuesto de VRAM de la 3080 (ub 1024, caché 5000): pesos 2396 MiB; caché MoE 4987; KV + estado 214; búfer de
+  cómputo 1308 → 1546; resto ~428; pico 9571. La caché ya toma prestado el búfer de cómputo durante la decodificación.
+- El ubatch de 2048 no cabía por FRAGMENTACIÓN: las copias de tensores de expertos del planificador miden 396, 444
+  o 660 MiB según la capa y el asignador best-fit ponía la de 660 al final. `GGML_ALLOC_PAD_EXPS_MIB=660` hace que
+  todas ocupen 660 MiB y reutilicen el hueco: −364 MiB de pico. Activaciones a 2048: up 320, down 60, máscara 59 MiB.
+- T1 del agente (sobre R14-PF5, caché 5050): 4K 1250 frente a 972-1009; 15K 1251 frente a 1022-1028 (+22-26 %).
+  Sin relleno y con caché 4700 (solo config, R15-PF7-U2K): +21-22 %, decodificación −0,8 %.
+- Mi validación (binario int, R16-UB2K = R15-PF6 + ub 2048 + relleno, caché 5000). gate, misma tanda: R15-PF6
+  654 / 1286 / 1312 / 1312 / 1283, VRAM 9573; R16-UB2K 674 / 1350 / 1478 / 1497 / 1404 (+10 %), VRAM 9643; ambas
+  GATE_OK; sesiones 93,8 → 93,1 y 92,9 → 94,0. Segunda puerta de R16: 1K a 692 (sin la regresión de 582 que vio el
+  agente). runq C A C A: decodificación 90,21 / 91,62 / 94,05 / 90,91 (ruido); prefill_4096 1104 / 1070 / 1049 / 1177.
+- Numérica: logprobs del primer token tras prompts de 3K-15K (scratchpad lpc.py): control frente a control idénticos
+  bit a bit; control frente a ub 2048 máx. |Δlogprob| 0,11-0,45 (0,85 en un token de cola), un top-1 distinto en un
+  casi-empate (−1,719 frente a −1,747). Cambia qué expertos tienen ≤6 filas y los calcula la CPU. PPL (texto neutro,
+  -c 2048, caché 3000 para que quepan los logits): ub 1024 4,1275; ub 2048 4,1268 (±0,088). Sin daño.
+- llama-perplexity con -c 2048 y caché 5000 aborta por VRAM (logits de 1024 posiciones × 262 144 = 1 GiB): es de la
+  herramienta, el servidor solo saca los logits del último token.
+- Sin probar: -ub 4096; `LLAMA_PREFILL_CPU` reajustado para 2048 (6 filas se eligió con 1024); relleno con ub 1024.

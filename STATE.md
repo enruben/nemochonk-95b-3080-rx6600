@@ -54,7 +54,11 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 29-12 20:30: `configs/R15-PF6.json`** (= best-config.json; GATE_OK) = R14-PF5 +
+- **MEJOR desde el 29-12 22:15: `configs/R16-UB2K.json`** (= best-config.json; GATE_OK) = R15-PF6 + `-ub 2048` +
+  `LLAMA_PREFILL_RX=2048` + `GGML_ALLOC_PAD_EXPS_MIB=660` (660 = mayor tensor de expertos de IQ2_S; recalcular con
+  otra cuantización): prefill 1350-1497 en gate, decodificación 91-94, VRAM 3080 máx. 9643 MiB. Control: R15-PF6.
+  Ahora SÍ se puede `-ub 2048`, pero solo con el relleno; caché en 5000.
+- Anterior: `configs/R15-PF6.json` (GATE_OK) = R14-PF5 +
   `GGML_CUDA_MMQ_IDS_BUCKETS=1 GGML_CUDA_MMQ_IDS_STREAMS=2 GGML_CUDA_MMQ_IDS_WAVES=8` (teselas de expertos por ancho,
   bit a bit idéntico): prefill 1263-1294 en gate, 1100-1109 en runq. Control: R14-PF5 (1235-1263 / 1046-1067).
   Ruido de runq entre pasadas idénticas: ±2 tok/s; no decidir con una pareja suelta. Caché >5000 MiB: rechazada.
@@ -76,7 +80,7 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - Anterior: `configs/R8-BEST.json` (pasó las puertas T3 con tools/gate.sh): R7-BEST +
   `LLAMA_PREFILL_RX_MM=1` + `LLAMA_PREFILL_RX_CHUNK=4096` (la RX usa su kernel matriz-matriz en el prefill).
   ~76-78 tok/s en runq (sesión larga 82-85), prefill 4K 681-716 en runq y 960-1090 en gate. VRAM 3080 máx. 9783 MiB:
-  no subas la caché de 5000 ni `-ub` de 1024. Control anterior: `configs/R7-BEST.json` (prefill 574 / 680).
+  (obsoleto: ver R16-UB2K). Control anterior: `configs/R7-BEST.json` (prefill 574 / 680).
   Control sin RX: `configs/R6-M2-S0.json` 78 tok/s, prefill 254-283. R6-M2-S1-PF es FRÁGIL de VRAM: no la uses.
 - Rechazado en la ronda 8: especulación por n-gramas (aceptación 20-25 % en texto nuevo), sembrar la caché tras el
   prefill (≤1,5 ms/token durante ~100 tokens), ordenar filas en la RX. La salida greedy NO coincide entre dos
