@@ -368,3 +368,25 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Segunda oleada de OOM (06:15-06:39, 4 episodios, agente de prefill con -ub 1024): la valla funcionó (murió solo
   llama-server) pero son OOM globales: memoria fuera del cgroup (probable GTT de la RX). memwatch endurecido:
   umbral 2000 MiB, muestreo 0,25 s, kill -9 por debajo de 900 MiB.
+
+## 2026-12-29 07:40 — Prefill ronda 2 (rama nemochonk-pf3, fusionada) y PUERTAS T3: NUEVA MEJOR CONFIG R7-BEST
+
+- CAUSA REAL de los OOM globales: al abortar (casi siempre por falta de VRAM en la 3080), ggml lanza gdb para la
+  traza y gdb sobre un proceso con 21 GiB fijados come ~5 GiB de RAM en segundos. start.sh exporta ahora
+  `GGML_NO_BACKTRACE=1`; desde entonces ningún aborto baja de 5,7 GiB libres. No había desbordamiento a GTT.
+  memwatch ya no llama a stop.sh (podía borrar el srv.pid del servidor siguiente): para por su propio PID.
+- R6-M2-S1-PF (caché 5400) era FRÁGIL de VRAM: 9891 de 10240 MiB tras un prefill; moría con 1K → 4K o con dos 4K
+  seguidos. Sustituida.
+- `-ub 1024` + `--moe-cache-mib 5000` + `LLAMA_PREFILL_RX=1024` + `LLAMA_PREFILL_RX_DEFER=1` (la 3080 espera a la RX
+  justo antes de sumar sus filas en vez de bloquear la copia). T2 (C A C): prefill_4096 498 / 574 / 500;
+  decodificación 78,5 / 77,4 / 78,2 (−1,2 %). pp.py 4K: 516-522 → 634-670. check.sh: equivalente (máx. 0,05-0,24
+  frente a 0,04-0,13 de ruido). ub 1024 con caché 5400: descartada (OOM de VRAM).
+- Presupuesto por ubatch de 1024 (1,5-1,6 s): copias y esperas 1,04-1,10 s, cómputo 3080 0,45 s. La RX tarda 36 ms
+  por capa: techo ~1000 tok/s mientras no se acelere.
+- PUERTAS T3 (tools/gate.sh R7-BEST, binario nemochonk-int): agujas al 50 % y al 97 % ENCONTRADAS en documentos
+  de 1K, 4K, 4K, 8K y 15,3K tokens (contexto 16384 lleno); prefill 678-688 tok/s de 4K a 15K (289 a 1K); sesión de
+  10 × 512 tokens sin deriva (78,9 → 80,8); VRAM 3080 máx. 9783 MiB, RX 6481 MiB sin GTT, MemAvailable mín. 5,75 GiB;
+  RX a 96 °C, 3080 a 86 °C. Tras un prefill grande la decodificación arranca a 49-65 tok/s y se recupera.
+- Nota: el modelo razona aunque el servidor lleve `--reasoning off` (la respuesta sale tras ~100 tokens de
+  reasoning_content); las cifras de decodificación incluyen esos tokens.
+- Mejor config: `configs/R7-BEST.json` → best-config.json.

@@ -1,5 +1,5 @@
 {
- "name": "R6-M2-S1-PF",
+ "name": "R7-BEST",
  "base_url": "http://127.0.0.1:8089",
  "model": "nemochonk",
  "launch": [
@@ -13,9 +13,11 @@
   "LLAMA_MOE_HOST_LIST=traces/cold-IQ2_S-R21.txt",
   "LLAMA_NEMO_MOE_FIRST=2",
   "LLAMA_MOE_RX_LIST=traces/rx-IQ2_S-R21.txt",
-  "LLAMA_PREFILL_RX=1",
+  "LLAMA_PREFILL_RX=1024",
+  "LLAMA_PREFILL_RX_DEFER=1",
+  "GGML_NO_BACKTRACE=1",
   "./start.sh",
-  "R6-M2-S1-PF",
+  "R7-BEST",
   "--bin",
   "~/src/llama.cpp-nemo-int/build/bin/llama-server",
   "--",
@@ -34,9 +36,11 @@
   "-ot",
   "ffn_(up|down)_exps=CPU",
   "--moe-cache-mib",
-  "5400",
+  "5000",
   "--moe-cache-cpu-share",
-  "0.5"
+  "0.5",
+  "-ub",
+  "1024"
  ],
  "stop": [
   "./stop.sh"
@@ -64,8 +68,10 @@
   "-ot",
   "ffn_(up|down)_exps=CPU",
   "--moe-cache-mib",
-  "5400",
+  "5000",
   "--moe-cache-cpu-share",
-  "0.5"
+  "0.5",
+  "-ub",
+  "1024"
  ]
 }
