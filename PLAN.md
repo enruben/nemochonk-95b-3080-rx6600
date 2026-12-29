@@ -657,3 +657,11 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - llama-perplexity con -c 2048 y caché 5000 aborta por VRAM (logits de 1024 posiciones × 262 144 = 1 GiB): es de la
   herramienta, el servidor solo saca los logits del último token.
 - Sin probar: -ub 4096; `LLAMA_PREFILL_CPU` reajustado para 2048 (6 filas se eligió con 1024); relleno con ub 1024.
+
+## 2026-12-29 22:50 — Barridos de config sobre R16-UB2K: todo en el ruido o no cabe (RECHAZADOS)
+
+- gate de 4 sesiones, prefill a 4K / 4K / 8K / 15,3K: R16-UB2K 1362 / 1490 / 1497 / 1413 y 1366 / 1475 / 1484 / 1402;
+  `LLAMA_PREFILL_CPU=3` 1316 / 1424 / 1425 / 1398 (peor); =10 1355 / 1488 / 1449 / 1430; =14 1276 / 1503 / 1463 / 1446.
+  6 se queda. Todas GATE_OK, VRAM 9643 MiB. MemAvailable mín. 3719-4194 MiB (suelo 3 GiB: no fijar más RAM).
+- `-ub 4096` sin `-b 4096` no cambia nada (el lote lógico sigue en 2048). Con `-b 4096`: no arranca, el búfer de
+  cómputo pide 2404 MiB (cudaMalloc out of memory, fallo limpio). Exigiría bajar la caché: rechazado.
