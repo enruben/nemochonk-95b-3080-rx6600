@@ -665,3 +665,20 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   6 se queda. Todas GATE_OK, VRAM 9643 MiB. MemAvailable mín. 3719-4194 MiB (suelo 3 GiB: no fijar más RAM).
 - `-ub 4096` sin `-b 4096` no cambia nada (el lote lógico sigue en 2048). Con `-b 4096`: no arranca, el búfer de
   cómputo pide 2404 MiB (cudaMalloc out of memory, fallo limpio). Exigiría bajar la caché: rechazado.
+
+## 2026-12-30 00:10 — Prefill 8: solapar subidas y cómputo (rama nemochonk-pf8, SIN fusionar): NO ADOPTADO (+3 %)
+
+- Presupuesto por capa MoE a ub 2048 (muro ~50 ms; 1,41 s por ubatch): por ubatch se usan 21,8 GiB de expertos:
+  7,4 los calcula la RX, 4,1 salen de la caché, 9,6 suben fijados y 0,55 sin fijar (el lector de lo no fijado va a
+  1,8 GB/s: ~300 ms por 0,55 GiB). Cómputo 3080: expertos up 2,0 + down 2,5 ms; bloque de atención/SSM y resto
+  ~18,7 ms; espera a filas de RX/CPU 6,6 ms. RX 33-39 ms por capa; CPU 11-12 ms. El enlace PCIe está ocioso ~55 %
+  del ubatch y la GPU espera datos 600-830 ms por ubatch.
+- `LLAMA_PF8_STAGE=3` + `LLAMA_PF8_STAGE_MIB=160`: segundo stream + búfer compacto; prepara el down de la capa L
+  durante el up y el up de la capa siguiente durante el bloque. lpc.py: 0,0000 frente al control (idéntico).
+- gate C A C A (4K / 4K / 8K / 15,3K): R16 1354 / 1464 / 1435 / 1426 y 1357 / 1486 / 1486 / 1401; PF8 1391 / 1513 /
+  1550 / 1448 y 1386 / 1505 / 1525 / 1436: +3,0 %. VRAM 9643 → 9803 MiB (con 192 MiB de búfer, 9861). Aguja de 1K
+  704 / 662 frente a 727 / 735; decodificación en la sesión ~−1 % (sin medir bien).
+- Veredicto: no compensa (+3 % por 160 MiB de VRAM y posible −1 % de decodificación). La ganancia en papel era
+  ~20 %; no sale porque la RX (35 ms por capa, en serie de capa a capa) vuelve a ser el camino crítico con 2048.
+- Siguiente: aligerar la RX en el prefill (repartir sus filas con la 3080/CPU o partir su trabajo) y el lector de
+  lo no fijado (300 ms por ubatch para 0,55 GiB).
