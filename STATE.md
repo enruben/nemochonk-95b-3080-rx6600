@@ -54,7 +54,9 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 29-12 13:20: `configs/R10-DEC-BS.json`** (= best-config.json; GATE_OK) = R9-SKIPRX + `-bs`
+- **MEJOR desde el 29-12 14:40: `configs/R11-SSMF.json`** (= best-config.json; GATE_OK) = R10-DEC-BS +
+  `GGML_CUDA_SSM_FUSE=3` (prólogo y cola de la decodificación SSM fundidos): 91 tok/s en runq. Control: R10-DEC-BS (87).
+- Anterior: `configs/R10-DEC-BS.json` (GATE_OK) = R9-SKIPRX + `-bs`
   (muestreo en la GPU, opción de serie): 86-90 tok/s en runq. Control: R9-SKIPRX (84-86).
 - Anterior: `configs/R9-SKIPRX.json` (GATE_OK) = R8-BEST +
   `LLAMA_MOE_WILLNEED_SKIP_RX=1`: 85-88 tok/s en runq, sesión larga 91, prefill como R8. Control: R8-BEST (80-81).

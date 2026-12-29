@@ -515,3 +515,16 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   en 32 capas (~0,4-0,5 ms, trabajo grande, riesgo para la igualdad bit a bit). El resto son piezas de ≤0,15 ms.
 - Incidencia: un servidor con KEEP=1 esperando el lock se bloqueó con coldd.sh de otro agente (esperaba el puerto
   8089). Regla: un servidor solo dentro del lock.
+
+## 2026-12-29 14:40 — Fusión de la decodificación SSM (ssm-0001, fusionada en nemochonk-int) ACEPTADA → R11-SSMF
+
+- Cadena diminuta por capa SSM: ~14 lanzamientos (2 CONCAT, 2 L2, 3 PAD, SOFTPLUS+MUL, SIGMOID, CONT, SILU+MUL,
+  RMS_NORM, MUL): 448 por token, ~0,65 ms netos. `GGML_CUDA_SSM_FUSE` por bits: 1 = prólogo dentro del kernel GDN
+  (−7 lanzamientos por capa, modo hh_r), 2 = kernel de cola (4 → 1). Solo con 1 token, F32, sin replay.
+- T1 en un servidor: mando 0 11,30-11,37 ms; mando 1 11,01-11,17; mando 3 10,91-11,07. 56 respuestas greedy idénticas.
+- T2 del agente (binario ssm, C A C A C): 86,11 / 91,15 / 86,41 / 89,62 / 89,31.
+- T2 mío (binario int): 87,48 / 91,34 / 86,70 / 90,82 / 86,70 tok/s (+4,6 %); prefill sin cambio (703-792, ruidoso).
+- gate R11-SSMF (binario ssm): GATE_OK; prefill 380 / 911 / 1023 / 1060 / 1062; sesión 85,6-94,6; VRAM 9757 MiB.
+- Sin fundir: 2 CONCAT por capa (~0,06 ms) y la cadena de hc/normas por bloque (existe `GGML_CUDA_FUSE_HC`,
+  rechazado antes). La operación nueva no tiene camino en CPU (solo vale con las capas SSM en CUDA).
+- La RX tocó 99 °C de unión en una pasada (corte del arnés a 100 °C).
