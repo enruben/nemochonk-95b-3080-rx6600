@@ -60,10 +60,14 @@ parcial + PREFILL_PIPE + camino rápido de CPU + fondo RX + enrutado sesgado. To
   insertan. Tras el camino rápido quedan ~0,65 ms de espera a CPU y ~1,0 ms de espera a subidas por token.
 - Coste de CPU: 4,5-5 GB/s por núcleo, 35 GB/s a 10 hilos; cuello = cómputo. En servidor cada experto cuesta un
   40 % más que en microbench (hipótesis: DMA de subidas y CPU leyendo la misma RAM).
-- Pendiente del orquestador: T2 de la combinación en 3080 sola; A/B del modelo IQ2_S (34 GB) contra el actual.
-- Durante la descarga de IQ2_S (hasta que exista
-  `~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf`): NADIE arranca servidores ni
-  mide con GPU. Solo código, compilación, T0 y microbench de CPU.
+- T2 con el binario integrado (02:45, C A C A): 3080 sola + ROWWARP + SERVE_FAST = 58,8 / 57,8 (`configs/R4-M3-S0.json`);
+  con fondo RX de 6 GiB = 62,45 / 62,37 / 63,25 (`configs/R4-M3-S1.json`, MEJOR 3080 sola sin pérdida; share 0,5 es el
+  óptimo: 0,65 da 59,3 y 0,35 da 60,8). Reparto A integrado = 62,0-62,4, prefill 667-670 (`configs/R4-M3-A.json`).
+  La dispersión por muestra de runq (55-71) es diferencia entre prompts, estable entre corridas, no ruido.
+- La primera corrida tras compilar o cambiar de modelo da el prefill bajo (519 en vez de 670): repite antes de creerla.
+- Rechazado en T0: inserción diferida en la caché de los fallos de CPU (0,1-0,2 ms). La lista fría cold-R21000 está
+  sobreajustada a train (84 MiB/token de lecturas frías en bench frente a 27 en train).
+- Hay una descarga en curso (IQ2_S, hasta ~04:00). Comprobado que NO interfiere con las medidas: se puede medir.
 
 ## Estrategia de pruebas (de más barata a más cara; no saltar niveles)
 - **T0, simulador (segundos, sin GPU):** `python3 -I tools/cfgsim.py traces/bench.trace "ESTATICAS:CACHE_MIB" ...` y tools/tracesim.py.

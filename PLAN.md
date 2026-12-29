@@ -263,3 +263,14 @@ En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los con
 - El "78 %" de polsim era otra configuración (LRU global sin lista host ni share).
 - HALLAZGO: en la 3080 sola la brecha es la cola fría: los expertos de cold-R21000.txt cuestan 84 MiB/token en bench
   y solo 27 en train. La lista está sobreajustada a train. Palanca: lista con trazas más amplias, o fondo RX.
+
+## 2026-12-29 02:45 — T2 del binario integrado (nemochonk-int 90ef859), modelo actual
+
+- 3080 sola + ROWWARP + SERVE_FAST, share 0,5 (R4-M3-S0): 58,81 / 57,80. Con fondo RX 6 GiB (R4-M3-S1): 62,45 /
+  62,37 / 63,25 → fondo RX ACEPTADO (+7 %, C A C A, gana en 5 de 6 prompts en cada repetición). Prefill 330-334.
+- Share con RX: 0,65 → 59,3; 0,35 → 60,8; 0,5 el óptimo.
+- Reparto A integrado (R4-M3-A): 62,08 / 61,96; binario nemo (R2-C-fast-cs65-pin): 62,37. Prefill 667-670 (la primera
+  corrida de la sesión dio 519: artefacto de arranque, no del binario).
+- Hecho con la descarga de IQ2_S en marcha (script que vacía su página caché cada 20 s): el control repite 62,0 →
+  sin interferencia. La descarga fue a 5 MiB/s durante las medidas.
+- Mejor sin pérdida: empate 3080 sola + RX (62,4-63,3; prefill 333) y reparto A (62,0-62,4; prefill 668).
