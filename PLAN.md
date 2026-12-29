@@ -349,3 +349,8 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   0,015-0,037; divergen en empates. PREFILL_RX NO es bit a bit (la RX calcula esas filas con kernels Vulkan): algo por
   encima del ruido, equivalente a efectos prácticos. Etiquetado como "numéricamente distinto".
 - Mejor config: `configs/R6-M2-S1-PF.json` → best-config.json.
+
+## 2026-12-29 06:06 — Enrutado sesgado encima de la mejor config (IQ2_S + RX + MF2): RECHAZADO
+
+- R6-M2-S1-PF 80,94 / bias 0,0268 79,21 / bias 0,0537 79,72 / R6-M2-S1-PF 79,50. Sin ganancia: con MF2, el fondo RX
+  y la cola fría casi vacía, los fallos ya no están en el camino crítico. Se queda apagado; no vale la pérdida.
