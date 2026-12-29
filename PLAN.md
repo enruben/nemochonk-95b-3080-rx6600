@@ -682,3 +682,16 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   ~20 %; no sale porque la RX (35 ms por capa, en serie de capa a capa) vuelve a ser el camino crítico con 2048.
 - Siguiente: aligerar la RX en el prefill (repartir sus filas con la 3080/CPU o partir su trabajo) y el lector de
   lo no fijado (300 ms por ubatch para 0,55 GiB).
+
+## 2026-12-30 00:50 — Prueba tipo agente a 65K de contexto (tools/agent.sh, config R16-C65K): AGENT_OK
+
+- Hasta ahora todo se medía con `-c 16384` (fijo en start.sh) y `cache_prompt` apagado. R16-C65K = R16-UB2K +
+  `-c 65536` + caché de expertos 4500 (el KV pasa de ~160 a ~640 MiB).
+- Conversación única con cache_prompt, turnos de ~4,3K tokens hasta 61K: la reutilización del contexto funciona
+  (cada turno solo procesa lo nuevo). Prefill de lo nuevo 1293 (13K) → 1165 (43K) → 1076 tok/s (61K). Decodificación
+  91 (9K-17K) → 88 (30K) → 85,6 (48K) → 82,5 (61K); respuesta de 512 tokens a 61K: 77,5. 14/14 códigos y 3/3 de
+  recuerdo (principio, medio, final). Llamada a herramienta a 61K: correcta.
+- Relectura completa de 61K (editar el historial, compactar, o cambiar la lista de herramientas): 48-49 s a
+  1284 tok/s. Añadir `tools` a una petición invalida toda la caché: el agente debe mandarlas siempre igual.
+- Picos: 3080 9777 MiB; RX 99 °C (curva silenciosa); MemAvailable mín. 3427 MiB (suelo 3 GiB: muy justo).
+- Sin probar: caché 4700-4800 a 65K, sesión de horas, varias conversaciones alternadas (un solo slot).

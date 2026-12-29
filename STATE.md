@@ -58,6 +58,8 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
   `LLAMA_PREFILL_RX=2048` + `GGML_ALLOC_PAD_EXPS_MIB=660` (660 = mayor tensor de expertos de IQ2_S; recalcular con
   otra cuantización): prefill 1350-1497 en gate, decodificación 91-94, VRAM 3080 máx. 9643 MiB. Control: R15-PF6.
   Ahora SÍ se puede `-ub 2048`, pero solo con el relleno; caché en 5000.
+- Para agentes con 65K de contexto: `configs/R16-C65K.json` (caché 4500, `-c 65536`), `tools/agent.sh R16-C65K`:
+  AGENT_OK a 61K; decodificación 91 → 82 tok/s con la profundidad; MemAvailable mín. 3,4 GiB y RX 99 °C.
 - Anterior: `configs/R15-PF6.json` (GATE_OK) = R14-PF5 +
   `GGML_CUDA_MMQ_IDS_BUCKETS=1 GGML_CUDA_MMQ_IDS_STREAMS=2 GGML_CUDA_MMQ_IDS_WAVES=8` (teselas de expertos por ancho,
   bit a bit idéntico): prefill 1263-1294 en gate, 1100-1109 en runq. Control: R14-PF5 (1235-1263 / 1046-1067).
