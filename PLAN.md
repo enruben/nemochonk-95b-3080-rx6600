@@ -354,3 +354,17 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 
 - R6-M2-S1-PF 80,94 / bias 0,0268 79,21 / bias 0,0537 79,72 / R6-M2-S1-PF 79,50. Sin ganancia: con MF2, el fondo RX
   y la cola fría casi vacía, los fallos ya no están en el camino crítico. Se queda apagado; no vale la pérdida.
+
+## 2026-12-29 06:50 — Kernels mmvq IQ de expertos (rama nemochonk-k, sin fusionar): RECHAZADO
+
+- Microbench (10 expertos por llamada): Q8_0 y Q4_0 llegan al ancho de banda (655 / 610 GB/s); los IQ tardan por
+  fila, no por byte (~2,7 µs por experto en cualquier tipo, 270-390 GB/s). Quitando toda la decodificación (prueba
+  con resultado erróneo a propósito) solo baja de 33-38 a 28 µs: decodificar mejor da como mucho 0,2 ms/token.
+- Variantes: STAGE (filas a memoria compartida) igual o peor; TAB (tabla grid en memoria compartida) −12-15 % en
+  down IQ3, nada en IQ2 ni en up; TAB_SIGN y TAB_PF nada. T1 en servidor (IQ2_S, knob en caliente): 11,55-11,77
+  frente a 11,41-11,77 ms → ruido.
+- Queda en piezas de 0,1-0,3 ms: fundir RELU+SQR con la cuantización de entrada del down (~0,1), menos llamadas
+  por capa (~0,3 de techo por los ~3 µs fijos × 112 llamadas).
+- Segunda oleada de OOM (06:15-06:39, 4 episodios, agente de prefill con -ub 1024): la valla funcionó (murió solo
+  llama-server) pero son OOM globales: memoria fuera del cgroup (probable GTT de la RX). memwatch endurecido:
+  umbral 2000 MiB, muestreo 0,25 s, kill -9 por debajo de 900 MiB.
