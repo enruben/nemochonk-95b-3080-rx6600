@@ -528,3 +528,20 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Sin fundir: 2 CONCAT por capa (~0,06 ms) y la cadena de hc/normas por bloque (existe `GGML_CUDA_FUSE_HC`,
   rechazado antes). La operación nueva no tiene camino en CPU (solo vale con las capas SSM en CUDA).
 - La RX tocó 99 °C de unión en una pasada (corte del arnés a 100 °C).
+
+## 2026-12-29 15:10 — Ideas externas: Atomic-Chat / atomic-engine y borrador DFlash2 (estudio en papel): NO SE PORTA
+
+- Atomic-Chat es una app (fork de Jan); su motor atomic-engine (fork de PolyStrata) tiene ruta CUDA para NemoChonk
+  Nano. Cifras suyas (IQ2_M, sin borrador): 3090 24 GB 87 tok/s y prefill 1295; 4090 107 / 2742; 3070 8 GB 30,6 / 645.
+  Nosotros: 91 / ~1000 con 10 + 8 GB. Su ruta no usa grafos CUDA.
+- DFlash2 (TensorFold/NemoChonk-Nano-95B-A7B-DFlash2, 1,84 GB BF16, ~443 MB en Q4_0): 5 capas tipo Qwen3 que leen
+  tomas tras los bloques 0/10/19/29/39 y proponen por difusión; en su código CUDA, máx. 4 propuestas por ronda.
+  Publican tokens por ronda: prosa 2,0; razonamiento 2,63; código 2,98; herramientas 3,66; media 2,57. Para Nano en
+  CUDA no lo midieron; sus notas dicen que ninguna tarjeta ha demostrado que gane siempre.
+- Modelo de coste con nuestros t(k) (estimación): para +10 % hacen falta 2,7-2,8 tokens por ronda con 4 propuestas
+  (aceptación ~0,75 por puesto). Con sus cifras: +5-7 % en mezcla y pérdida en prosa, antes del efecto de IQ2_S.
+  Portarlo: 1500-2500 líneas, riesgo alto. RECHAZADO sin medir; si se retoma, primero medir la aceptación fuera de
+  línea (descarga de 1,84 GB) y abaratar t(2) (MOE_FIRST y SERVE_FAST solo actúan con 1 token: +4,2 ms).
+- Idea pendiente de valorar: teselas INT8 con núcleos tensoriales para IQ2_S en el prefill de la 3080
+  (atomic-engine/engine/src/poly/nemochonk_iq2s.cuh). Admisión por frecuencia en la caché: ya simulada (polsim).
+- Módulo gpu-unlock (10:30): irrelevante para kernels de enteros; riesgo con dos GPU. No instalado.
