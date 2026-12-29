@@ -728,3 +728,12 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Lo no fijado: 7,35 GiB de expertos por direct I/O (8 hilos, trozos de 2 MiB) desde un NVMe PCIe 3.0 x4 bajo LUKS:
   1,8 GB/s, el descifrado compite con los 12 hilos del prefill. Coste ~300 ms por ubatch en serie, en buena parte
   solapado sin los perfiladores. Pendiente: leer por adelantado los down en la llamada de up.
+
+## 2026-12-30 03:40 — `pi-nemochonk` con oppi y subcomandos (modelo de `pi-qwen4` del portátil)
+
+- oppi: huggingface/oppi en el commit 7d7bc51 (el del portátil), clonado en ~/.pi/agent/oppi; revisado: sin llamadas
+  de red, define bash, read, edit y write. Se carga con `-e .../extension/oppi.ts -xt codemode`.
+- Subcomandos start / stop / status / log. El servidor hereda el lock de medidas mientras vive. Al salir de pi se
+  para (NEMO_KEEP=1 lo deja); un solo slot de 65536 (un segundo slot pide ~640 MiB de VRAM que no hay). maxTokens 16384.
+- Prueba real (leer, editar, compilar con gcc, ejecutar y dar el código de salida): correcta en 4 turnos; prompt
+  de sistema de oppi 1392 tokens (pi sin oppi: 3750), 81-88 tok/s.

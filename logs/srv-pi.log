@@ -1,66 +1,76 @@
-0.00.206.624 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
-0.00.206.686 I srv  llama_server: initializing ...
-0.00.206.693 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
-0.00.207.766 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-0.00.214.329 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
-0.00.588.689 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
-0.18.866.527 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
-0.18.866.640 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 16.70 s
-0.18.895.528 W init_prefill_rx: prefill no zeroing of host experts: 1
-0.18.898.067 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
-0.18.898.188 W init_prefill_rx: prefill RX on: ubatches of 9 to 2048 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 60.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
-0.31.768.834 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 12.86 s
-0.31.830.002 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.830.256 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.830.456 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.830.687 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.831.116 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.831.326 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.831.517 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.831.734 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.832.025 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.832.233 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.832.442 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.832.735 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.833.027 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.833.225 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.833.421 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.31.888.798 W build_prefill_rx_add: LLAMA_PREFILL_SKIP3080: 2 MUL_MAT_ID tagged in layer 3 (down ffn_moe_down-3, up ffn_moe_up-3)
-0.31.888.807 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 2048, rows 20480)
-0.32.712.644 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
-0.32.894.074 I cmn          init: llama threadpool init, n_threads = 10
-0.33.600.304 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
-0.33.600.326 I srv    load_model: prompt sharing between slots is disabled: single slot
-0.33.600.522 W srv          init: --cache-idle-slots requires --cache-ram, disabling
-0.33.624.149 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
-0.33.624.953 I srv  server_run_i: model loaded
-0.33.625.655 I srv  server_on_li: listening on http://localhost:8089
-0.34.554.426 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
-0.34.554.607 W common_sampler_init: backend sampling is not compatible with grammar, disabling
-0.34.554.613 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
-0.38.435.064 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3746, progress = 1.00, t =   3.88 s / 965.37 tokens per second
-0.39.834.215 I slot print_timing: id  0 | task 0 | prompt eval time =    4393.29 ms /  3750 tokens (    1.17 ms per token,   853.58 tokens per second)
-0.39.834.218 I slot print_timing: id  0 | task 0 |        eval time =     886.29 ms /    74 tokens (   12.14 ms per token,    82.37 tokens per second)
-0.39.834.218 I slot print_timing: id  0 | task 0 |       total time =    5279.58 ms /  3824 tokens
-0.39.834.222 I slot print_timing: id  0 | task 0 |    graphs reused =         73
-0.39.834.235 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
-0.39.837.420 I slot      release: id  0 | task 0 | stop processing: n_tokens = 3823, truncated = 0
-0.39.853.161 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.997 (> 0.100 thold), f_keep = 1.000
-0.39.853.307 W common_sampler_init: backend sampling is not compatible with grammar, disabling
-0.39.853.334 I slot launch_slot_: id  0 | task 77 | processing task, is_child = 0
-0.40.741.270 I slot print_timing: id  0 | task 77 | prompt eval time =     471.32 ms /    11 tokens (   42.85 ms per token,    23.34 tokens per second)
-0.40.741.273 I slot print_timing: id  0 | task 77 |        eval time =     416.60 ms /    35 tokens (   12.25 ms per token,    81.61 tokens per second)
-0.40.741.274 I slot print_timing: id  0 | task 77 |       total time =     887.92 ms /    46 tokens
-0.40.741.275 I slot print_timing: id  0 | task 77 |    graphs reused =        105
-0.40.741.276 I slot print_timing: id  0 | task 77 |   graph reallocs =          1    /     0        (same size) / (changed size)
-0.40.741.423 I slot      release: id  0 | task 77 | stop processing: n_tokens = 3868, truncated = 0
-0.40.752.264 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.996 (> 0.100 thold), f_keep = 1.000
-0.40.752.413 W common_sampler_init: backend sampling is not compatible with grammar, disabling
-0.40.752.431 I slot launch_slot_: id  0 | task 114 | processing task, is_child = 0
-0.42.127.860 I slot print_timing: id  0 | task 114 | prompt eval time =     703.66 ms /    14 tokens (   50.26 ms per token,    19.90 tokens per second)
-0.42.127.880 I slot print_timing: id  0 | task 114 |        eval time =     671.75 ms /    60 tokens (   11.39 ms per token,    87.83 tokens per second)
-0.42.127.881 I slot print_timing: id  0 | task 114 |       total time =    1375.41 ms /    74 tokens
-0.42.127.882 I slot print_timing: id  0 | task 114 |    graphs reused =        163
-0.42.127.882 I slot print_timing: id  0 | task 114 |   graph reallocs =          1    /     0        (same size) / (changed size)
-0.42.128.056 I slot      release: id  0 | task 114 | stop processing: n_tokens = 3941, truncated = 0
-0.42.142.176 I srv    operator(): operator(): cleaning up before exit...
+0.00.181.531 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.181.587 I srv  llama_server: initializing ...
+0.00.181.595 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.182.694 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.186.710 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.554.939 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.19.560.975 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.19.561.103 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 17.38 s
+0.19.619.195 W init_prefill_rx: prefill no zeroing of host experts: 1
+0.19.619.315 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
+0.19.620.181 W init_prefill_rx: LLAMA_PREFILL_RX_XFER: 18.0 MiB pinned for the RX
+0.19.620.277 W init_prefill_rx: prefill RX on: ubatches of 9 to 2048 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 60.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.30.902.709 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 11.28 s
+0.30.902.900 W impl: 7.35 GiB of unpinned mmap'd host experts, 5.01 GiB of memory available, direct I/O on
+0.30.942.293 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.942.485 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.942.657 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.942.843 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.943.109 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.943.314 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.943.485 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.943.663 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.943.920 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.944.100 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.944.280 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.944.459 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.944.714 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.944.888 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.945.061 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.30.982.967 W build_prefill_rx_add: LLAMA_PREFILL_SKIP3080: 2 MUL_MAT_ID tagged in layer 3 (down ffn_moe_down-3, up ffn_moe_up-3)
+0.30.982.975 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 2048, rows 20480)
+0.31.139.022 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.320.402 I cmn          init: llama threadpool init, n_threads = 10
+0.31.937.307 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+0.31.937.324 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.31.937.373 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.31.941.131 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.31.941.178 I srv  server_run_i: model loaded
+0.31.941.500 I srv  server_on_li: listening on http://localhost:8089
+0.32.495.248 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.32.495.444 W common_sampler_init: backend sampling is not compatible with grammar, disabling
+0.32.495.453 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.35.167.709 I slot print_timing: id  0 | task 0 | prompt eval time =    1841.07 ms /  1392 tokens (    1.32 ms per token,   756.08 tokens per second)
+0.35.167.712 I slot print_timing: id  0 | task 0 |        eval time =     831.16 ms /    58 tokens (   14.58 ms per token,    68.58 tokens per second)
+0.35.167.712 I slot print_timing: id  0 | task 0 |       total time =    2672.23 ms /  1450 tokens
+0.35.167.717 I slot print_timing: id  0 | task 0 |    graphs reused =         57
+0.35.167.717 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.35.167.826 I slot      release: id  0 | task 0 | stop processing: n_tokens = 1449, truncated = 0
+0.35.181.181 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.992 (> 0.100 thold), f_keep = 1.000
+0.35.181.336 W common_sampler_init: backend sampling is not compatible with grammar, disabling
+0.35.181.363 I slot launch_slot_: id  0 | task 60 | processing task, is_child = 0
+0.37.204.949 I slot print_timing: id  0 | task 60 | prompt eval time =     482.68 ms /    11 tokens (   43.88 ms per token,    22.79 tokens per second)
+0.37.204.952 I slot print_timing: id  0 | task 60 |        eval time =    1540.90 ms /   134 tokens (   11.59 ms per token,    86.31 tokens per second)
+0.37.204.952 I slot print_timing: id  0 | task 60 |       total time =    2023.57 ms /   145 tokens
+0.37.204.954 I slot print_timing: id  0 | task 60 |    graphs reused =        188
+0.37.204.954 I slot print_timing: id  0 | task 60 |   graph reallocs =          1    /     0        (same size) / (changed size)
+0.37.205.019 I slot      release: id  0 | task 60 | stop processing: n_tokens = 1593, truncated = 0
+0.37.213.290 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.977 (> 0.100 thold), f_keep = 1.000
+0.37.213.432 W common_sampler_init: backend sampling is not compatible with grammar, disabling
+0.37.213.451 I slot launch_slot_: id  0 | task 196 | processing task, is_child = 0
+0.39.012.472 I slot print_timing: id  0 | task 196 | prompt eval time =    1334.96 ms /    38 tokens (   35.13 ms per token,    28.47 tokens per second)
+0.39.012.476 I slot print_timing: id  0 | task 196 |        eval time =     464.05 ms /    42 tokens (   11.32 ms per token,    88.35 tokens per second)
+0.39.012.476 I slot print_timing: id  0 | task 196 |       total time =    1799.01 ms /    80 tokens
+0.39.012.477 I slot print_timing: id  0 | task 196 |    graphs reused =        228
+0.39.012.477 I slot print_timing: id  0 | task 196 |   graph reallocs =          1    /     0        (same size) / (changed size)
+0.39.012.550 I slot      release: id  0 | task 196 | stop processing: n_tokens = 1672, truncated = 0
+0.39.102.727 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.995 (> 0.100 thold), f_keep = 1.000
+0.39.102.910 W common_sampler_init: backend sampling is not compatible with grammar, disabling
+0.39.102.937 I slot launch_slot_: id  0 | task 240 | processing task, is_child = 0
+0.39.621.808 I slot print_timing: id  0 | task 240 | prompt eval time =     123.10 ms /     9 tokens (   13.68 ms per token,    73.11 tokens per second)
+0.39.621.811 I slot print_timing: id  0 | task 240 |        eval time =     395.75 ms /    33 tokens (   12.37 ms per token,    80.86 tokens per second)
+0.39.621.811 I slot print_timing: id  0 | task 240 |       total time =     518.85 ms /    42 tokens
+0.39.621.812 I slot print_timing: id  0 | task 240 |    graphs reused =        259
+0.39.621.812 I slot print_timing: id  0 | task 240 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.39.621.889 I slot      release: id  0 | task 240 | stop processing: n_tokens = 1713, truncated = 0
+0.39.641.087 I srv    operator(): operator(): cleaning up before exit...

@@ -1,25 +1,47 @@
 #!/bin/bash
-# pi-nemochonk [argumentos de pi...] : arranca NemoChonk con 65K de contexto y abre pi contra él; al salir de pi, para el servidor.
-# Variables: NEMO_CFG (config de configs/, por defecto R17-C65K), NEMO_WAIT=1 (esperar si la GPU está ocupada por una medida),
-# NEMO_KEEP=1 (dejar el servidor encendido al salir). Puerto 8089. Proveedor "nemochonk" en ~/.pi/agent/models.json.
+# pi con la extensión oppi (herramientas y prompt de huggingface/oppi) sobre NemoChonk local con 65K de contexto.
+#   pi-nemochonk [opciones de pi...]   arranca el motor si no responde, abre pi y al salir para el motor
+#   pi-nemochonk start | stop | status | log
+# Mientras el motor está en marcha tiene el lock de medidas (/tmp/inference-hillclimb.lock): las medidas esperan.
+# Variables: NEMO_CFG (config de configs/, por defecto R17-C65K; si cambia el contexto, cambia contextWindow en
+# ~/.pi/agent/models.json), NEMO_WAIT=1 (esperar si hay una medida en marcha), NEMO_KEEP=1 (no parar el motor al salir de pi).
 W="$(dirname "$(readlink -f "$0")")"; C=${NEMO_CFG:-R17-C65K}; U=http://127.0.0.1:8089
-exec 9>/tmp/inference-hillclimb.lock
-if ! flock -n 9; then
-  [ -n "$NEMO_WAIT" ] || { echo "La GPU está ocupada por una medida. Repite con NEMO_WAIT=1 para esperar a que termine."; exit 1; }
-  echo "Esperando a que termine la medida en marcha..."; flock 9
-fi
-started=
-if ! curl -sf $U/health > /dev/null; then
-  [ -f "$W/configs/$C.json" ] || { echo "No existe configs/$C.json"; exit 1; }
+OPPI="$HOME/.pi/agent/oppi/extension/oppi.ts"; LOG="$W/logs/srv-pi.log"; OWN="$W/pi.pid"
+up() { curl -sf -m 2 $U/health > /dev/null 2>&1; }
+mine() { [ -f "$OWN" ] && [ -f "$W/srv.pid" ] && [ "$(cat "$OWN")" = "$(cat "$W/srv.pid")" ] && kill -0 "$(cat "$OWN")" 2>/dev/null; }
+start() {
+  mine && up && return 0
+  exec 9>/tmp/inference-hillclimb.lock
+  if ! flock -n 9; then
+    [ -n "$NEMO_WAIT" ] || { echo "pi-nemochonk: la GPU está ocupada por una medida. Repite con NEMO_WAIT=1 para esperar." >&2; return 1; }
+    echo "pi-nemochonk: espero a que termine la medida en marcha..." >&2; flock 9
+  fi
+  [ -f "$W/configs/$C.json" ] || { echo "pi-nemochonk: no existe configs/$C.json" >&2; return 1; }
   mapfile -t L < <(python3 -I -c "import json,sys;[print(a) for a in json.load(open(sys.argv[1]))['launch']]" "$W/configs/$C.json")
   for i in "${!L[@]}"; do [ "${L[$i]}" = "$C" ] && L[$i]=pi; done
-  (cd "$W" && "${L[@]}" 9>&-) || exit 1; started=1; p=$(cat "$W/srv.pid")
-  trap '[ -z "$NEMO_KEEP" ] && (cd "$W" && ./stop.sh)' EXIT
-  printf "Cargando NemoChonk (%s), unos 35 s" "$C"
+  # el servidor hereda el descriptor 9: el lock dura mientras viva, aunque este script termine
+  (cd "$W" && "${L[@]}") || return 1; p=$(cat "$W/srv.pid"); echo $p > "$OWN"
+  printf "pi-nemochonk: cargo NemoChonk (%s), unos 35 s" "$C" >&2
   for i in $(seq 1 600); do
-    curl -sf $U/health > /dev/null && break
-    kill -0 $p 2>/dev/null || { echo; echo "El servidor no ha arrancado:"; grep -iE "error|out of memory|failed" "$W/logs/srv-pi.log" | tail -3; exit 1; }
-    printf .; sleep 1
-  done; echo
-fi
-pi --model nemochonk/nemochonk-nano "$@" 9>&-
+    up && { echo " listo en $U/v1" >&2; exec 9>&-; return 0; }
+    kill -0 $p 2>/dev/null || { echo >&2; echo "pi-nemochonk: el motor no arrancó:" >&2; grep -iE "error|out of memory|failed" "$LOG" | tail -3 >&2; rm -f "$OWN"; return 1; }
+    printf . >&2; sleep 1
+  done
+  echo " no respondió en 10 min (mira $LOG)" >&2; return 1
+}
+stop() {
+  mine || { echo "pi-nemochonk: el motor no está en marcha" >&2; rm -f "$OWN"; return 0; }
+  (cd "$W" && ./stop.sh); rm -f "$OWN"; echo "pi-nemochonk: motor parado" >&2
+}
+case "${1:-}" in
+  start)  start ;;
+  stop)   stop ;;
+  log)    exec tail -n "${2:-40}" -f "$LOG" ;;
+  status) if mine && up; then echo "en marcha ($C), pid $(cat "$OWN")"; curl -s -m 2 $U/slots | python3 -I -c "import json,sys;[print('slot',s['id'],'ocupado' if s.get('is_processing') else 'libre','contexto',s.get('n_ctx')) for s in json.load(sys.stdin)]" 2>/dev/null; else echo "parado"; fi ;;
+  *)      was=; mine && up && was=1
+          start || exit 1
+          X=(); [ -f "$OPPI" ] && X=(-e "$OPPI" -xt codemode)
+          pi "${X[@]}" --provider nemochonk --model nemochonk-nano "$@"; rc=$?
+          [ -z "$was" ] && [ -z "$NEMO_KEEP" ] && stop
+          exit $rc ;;
+esac
