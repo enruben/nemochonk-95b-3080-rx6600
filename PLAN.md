@@ -237,3 +237,19 @@ En el reparto A el mismo kernel quedó en el ruido (55,2 / 54,7 / 56,0). Los con
   brazos (los máximos de los controles superan a los del candidato); la mediana gana pero hay que repetir en
   máquina tranquila. Prefill igual (runq 327-334; pp.sh 182-184). Greedy equivalente (solo empates).
 - RX a 94 °C y 97 W (espera activa). Sin ROWWARP ni SERVE_FAST: falta la combinación.
+
+## 2026-12-29 02:10 — Enrutado sesgado hacia la caché (CON PÉRDIDA, apagado por defecto)
+
+- Motor `nemochonk-route` (route-0001). `LLAMA_ROUTE_BIAS=A` (bono a la puntuación de selección de los expertos
+  residentes, estilo PSR), `LLAMA_ROUTE_TAU=T` (corte por rango, estilo CECAR), `LLAMA_ROUTE_KNOBS`. Apagado: bit a
+  bit idéntico (check.sh, dos veces).
+- T0 (tools/routesim.py, bucle cerrado): 3080 sola exacto 78,3 % / 132 MiB por token; λ0,1 88,4 % / 71; λ0,2
+  91,9 % / 50. Reparto A: 69,4 % / 129 → λ0,1 79,4 % / 87.
+- Calidad (llama-perplexity --kl-divergence, ubatch 4, 17×1024 tokens; ruido del motor entre historias de caché:
+  PPL +0,10 %, KL 0,0026, top-1 98,4 %): bias 0,0268 PPL +0,20 % KL 0,0088 top-1 96,9 %; bias 0,0537 +0,81 %
+  0,0143 96,3 %; τ6 +1,10 % 0,0263 94,9 %; bias 0,1073 +1,67 % 0,0288 94,8 %. Tareas 21/22 + 4/4 en todos (no
+  discrimina).
+- T2 (3080 sola, runq C A C): apagado 56,83 / bias 0,0537 65,97 / apagado 56,98 tok/s (+16 %). Prefill igual.
+- Reparto A: sin ganancia en muro (17,96 / 17,72 apagado vs 18,16 ms).
+- Sin verificar: velocidad de bias 0,0268 y τ8 por la vía ligera; T3; tareas que discriminen.
+- Veredicto: opción con pérdida etiquetada, NO entra en la mejor config sin pérdida. Queda disponible como modo.
