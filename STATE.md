@@ -54,7 +54,10 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 29-12 14:40: `configs/R11-SSMF.json`** (= best-config.json; GATE_OK) = R10-DEC-BS +
+- **MEJOR desde el 29-12 15:40: `configs/R12-PFCPU.json`** (= best-config.json; GATE_OK) = R11-SSMF +
+  `LLAMA_PREFILL_CPU=6 LLAMA_PREFILL_CPU_THREADS=12 LLAMA_PREFILL_NOZERO=1`: 89-91,5 tok/s en runq, sesión larga 91,
+  prefill 1090-1120 en gate. Control: R11-SSMF. OJO: la RX llegó a 100 °C de unión en la puerta.
+- Anterior: `configs/R11-SSMF.json` (GATE_OK) = R10-DEC-BS +
   `GGML_CUDA_SSM_FUSE=3` (prólogo y cola de la decodificación SSM fundidos): 91 tok/s en runq. Control: R10-DEC-BS (87).
 - Anterior: `configs/R10-DEC-BS.json` (GATE_OK) = R9-SKIPRX + `-bs`
   (muestreo en la GPU, opción de serie): 86-90 tok/s en runq. Control: R9-SKIPRX (84-86).
@@ -110,13 +113,11 @@ Nada en marcha: sin servidores, GPU libre, ramas del motor limpias. Retomar por 
 2. HECHO: R9-SKIPRX es la mejor config. Bajar el umbral `LLAMA_PREFILL_RX` a 256/512 EMPEORA (rechazado).
    prefill_4096 de runq es ruidoso (mismo R8-BEST: 961 y 759 en la misma tanda): para prefill fiarse de
    tools/gate.sh o tools/pp.py con repeticiones, no de una muestra de runq.
-3. **Prefill 4** (rama `nemochonk-pf4`, worktree `~/src/llama.cpp-nemo-pf4`, SIN fusionar ni validar):
-   `LLAMA_PREFILL_CPU=4` dio 927 frente a 800 tok/s en una corrida. Fusionar antes nemochonk-int en esa rama, luego
-   C A C con R=4 y R=6 (12 hilos), check.sh (cambia la numérica), runq y gate. Ver la entrada de las 12:25 en PLAN.md.
+3. HECHO: prefill con CPU validado y fusionado (R12-PFCPU).
 4. Vía grande de prefill: solapar subida PCIe y cómputo de la 3080 con búferes compactos de expertos (techo ~1700).
 5. Rechazado, no repetir: especulación por n-gramas, sembrar la caché tras el prefill, orden de filas en la RX,
    módulo gpu-unlock (solo acelera FP16; nuestra carga usa kernels de enteros; riesgo con dos GPU).
 
-Binario integrado `~/src/llama.cpp-nemo-int` (rama nemochonk-int, 928ae80) incluye todo salvo pf4, spec y k.
+Binario integrado `~/src/llama.cpp-nemo-int` (rama nemochonk-int, 928ae80) incluye todo salvo spec y k (d38d093).
 Scripts temporales de la sesión (ppl3.sh, neutral.txt, scripts de agentes): copia en `~/.cache/nemochonk-scratch`.
 `~/.cache/nemochonk-route/base.kld` (4,5 GB) se puede borrar.

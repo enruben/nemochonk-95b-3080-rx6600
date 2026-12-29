@@ -545,3 +545,20 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Idea pendiente de valorar: teselas INT8 con núcleos tensoriales para IQ2_S en el prefill de la 3080
   (atomic-engine/engine/src/poly/nemochonk_iq2s.cuh). Admisión por frecuencia en la caché: ya simulada (polsim).
 - Módulo gpu-unlock (10:30): irrelevante para kernels de enteros; riesgo con dos GPU. No instalado.
+
+## 2026-12-29 15:40 — Prefill con CPU (pf4, fusionado en nemochonk-int d38d093) ACEPTADO → MEJOR CONFIG R12-PFCPU
+
+- `LLAMA_PREFILL_CPU=6` + `LLAMA_PREFILL_CPU_THREADS=12`: la CPU calcula en el prefill los expertos con ≤6 filas que
+  no están en la RX ni en la caché (en vez de subirlos por PCIe). `LLAMA_PREFILL_NOZERO=1`: sin copias de ceros a las
+  ranuras de la RX/CPU; host_add sustituye las filas. En fallo de la espera o ticket 0 las filas quedan a cero
+  (probado forzando el fallo con `GGML_CUDA_HOST_ADD_FAIL`: 0 valores no finitos, servidor vivo).
+- T1 del agente (binario pf4 sobre R8-BEST, mediana de 4 prompts de 4K y 2 de 15K): control 808-817 / 851-863;
+  R=4 838 / 905; R=6 853-861 / 900-917; R=8 851 / 910; R=6 + NOZERO 873-877 / 920-926 (+7-8 %).
+- check.sh: control frente a R6/NZ máx. |Δlogprob| 0,187 frente a 0,131 de ruido dentro de sesión; R6 y NZ idénticos
+  bit a bit. PPL texto neutro (binario int): RX_MM 4,1382; con CPU6 + NOZERO 4,1323 (±0,088). Sin daño.
+- T2 mío (binario int, R11-SSMF / R12-PFCPU / R11-SSMF / R12-PFCPU): decodificación 90,53 / 91,50 / 88,32 / 89,42;
+  prefill_4096 709 / 782 / 923 / 928.
+- Puertas, misma sesión y binario: R11-SSMF prefill 1059 / 1074 / 1059 / 1052, sesión 91,1 → 91,0;
+  R12-PFCPU 1100 / 1119 / 1101 / 1088 (+3,5 %), sesión 90,1 → 91,0. Ambas GATE_OK, VRAM 3080 máx. 9757 MiB.
+  MemAvailable mín. 4389 / 4255 MiB (antes ~5,4 GiB; vigilar). RX: 96 °C / 100 °C de unión.
+- Ganancia real sobre la mejor config menor que en el T1 del agente (+3,5 % frente a +7-8 %), pero sin regresiones.
