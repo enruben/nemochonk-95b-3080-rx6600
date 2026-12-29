@@ -737,3 +737,14 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   para (NEMO_KEEP=1 lo deja); un solo slot de 65536 (un segundo slot pide ~640 MiB de VRAM que no hay). maxTokens 16384.
 - Prueba real (leer, editar, compilar con gcc, ejecutar y dar el código de salida): correcta en 4 turnos; prompt
   de sistema de oppi 1392 tokens (pi sin oppi: 3750), 81-88 tok/s.
+
+## 2026-12-30 (22:38:53 de reloj del sistema, 29-12) — La 3080 se cae del bus (Xid 79)
+
+- `NVRM: Xid (PCI:0000:2b:00): 79, GPU has fallen off the bus`, justo al terminar un tools/agent.sh del agente de
+  KV (R18-KV-C65K, AGENT_OK, servidor parándose). nvidia-smi: "Unable to determine the device handle"; lspci aún
+  la ve. No vuelve sin reiniciar. Medidas paradas.
+- Antes de la caída: 3080 a 87,8-88,4 °C de núcleo en las dos últimas pruebas de agente (lo más alto del día; en
+  gate 83-86), 9777 MiB, ~10 h de carga casi continua limitada por memoria (la GDDR6X no tiene sensor visible en
+  nvidia-smi). RX 97-99 °C. Sin errores AER de PCIe en el registro.
+- Causas posibles, sin confirmar: temperatura de la memoria de la 3080, transitorio de alimentación al soltar la
+  carga, o contacto/cable. No es un fallo del motor (un error de software da Xid 13/31/43, no 79).
