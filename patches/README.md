@@ -1,19 +1,18 @@
-# Parches del motor (llama.cpp)
+# Engine patches (llama.cpp)
 
-Exportados con `git format-patch` desde la rama `nemochonk-opt` (worktree `~/src/llama.cpp-nemo`).
-Base upstream: ggml-org/llama.cpp `fd36a77cf9f29abaabf0ab43dbd0667110077e15`.
+Upstream base: ggml-org/llama.cpp `fd36a77cf9f29abaabf0ab43dbd0667110077e15`.
 
-- 0001-0004: base compartida con el trabajo de Qwen4 (rama `qwen4-opt`: caché de expertos MoE, MTP, perfiles de host).
-- 0005-0007: propios de NemoChonk (instrumentación, mmvq de una fila por warp para IQ2/IQ3/IQ4_XS, camino rápido de serve()).
+| File | What it is |
+|---|---|
+| `nemochonk-int-3aeb0c7-full.diff` | **The engine used by `best-config.json`.** One squashed diff of the integration branch (34 commits, ~6,500 lines) against the base. |
+| `0001`–`0007` `*.patch` | The first rounds only, exported with `git format-patch`. Kept for history; they do **not** reproduce the current numbers. |
 
-Las opciones experimentales vienen apagadas por defecto; cada commit dice qué variable las enciende.
-
-Aplicar:
+Every experimental feature is off by default and is switched on by an environment variable; `best-config.json` lists the ones in use.
 
 ```sh
 git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp
 git checkout fd36a77cf9f29abaabf0ab43dbd0667110077e15
-git am /ruta/a/este/repo/patches/0*.patch
+git apply /path/to/this/repo/patches/nemochonk-int-3aeb0c7-full.diff
 ```
 
-Compilación y flags: ver ../BUILD.md.
+Build flags: see `../BUILD.md` (CUDA + Vulkan in the same binary).
