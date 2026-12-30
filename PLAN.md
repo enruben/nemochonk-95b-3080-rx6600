@@ -983,3 +983,28 @@ Tras reiniciar (ppfeaturemask de la RX) y con la RX a −50 mV (fijado en LACT).
   tensores densos IQ a iq4_xs (×1,4-1,7 de bytes, sin VRAM).
 - RX: `amdgpu.ppfeaturemask=0xfff7ffff` en /etc/modprobe.d/99-amdgpu-overdrive.conf + `sudo omarchy-boot-rebuild`
   (systemd-boot; `mkinitcpio -P` no vale aquí); `voltage_offset: -50` en /etc/lact/config.yaml. Sin errores de amdgpu.
+
+## 2026-12-30 12:10-12:50 — Decodificación 4: kernel mat-vec IQ2/IQ3 con ncu (rama nemochonk-dec4 5e70e3d, SIN fusionar): NEGATIVO
+
+Perfilador habilitado: `nsight-compute` + `options nvidia NVreg_RestrictProfilingToAdminUsers=0` en
+/etc/modprobe.d/nvidia-profiling.conf + `sudo omarchy-boot-rebuild` + reinicio (`RmProfilingAdminOnly: 0`).
+
+- ncu (`--set full` sobre test-backend-ops perf, reloj sin fijar; densas con `GGML_CUDA_DISABLE_FUSION=1`): q8_0 e
+  iq4_xs van con la DRAM al 82-95 % (limitados por ancho de banda). iq2_s / iq3_xxs: DRAM 47-63 %, issue 34-59 %, ALU
+  36-57 %, L1 94-97 % de aciertos: ninguna unidad saturada. En el kernel por defecto el 25-29 % de las muestras están
+  paradas en la barrera de reducción del bloque, ~20 % en el primer uso de los pesos (DRAM), 4-5 % en imc miss; el
+  gather al libro de códigos es ~2 % (la deducción de dec3 era FALSA). Con K=3072 cada warp hace una sola iteración.
+- Suelos por kernel (uso de la unidad × tiempo), ALU / DRAM / actual en µs: iq2_s denso 9216 11,2 / 14,7 / 23,4;
+  iq3_xxs denso 9216 14,0 / 17,1 / 28,5; up rowwarp iq2_s 15,0 / 13,4 / 26,3; up rowwarp iq3_xxs 15,6 / 15,5 / 27,6.
+  El suelo de cómputo (signos y libro de códigos en el pipe de enteros) es del orden del de memoria: los ~650 GB/s
+  exigirían doblar la emisión con el ALU al 100 %. CORRECCIÓN A THEORY.md: el suelo de 4,2 ms por ancho de banda no es
+  alcanzable con pesos IQ2/IQ3 en esta GPU; el suelo real de esos kernels está en ~0,6× su tiempo actual.
+- "Activación a int8 + dp4a" ya es lo que hace mmvq (q8_1 + dp4a): sin ganancia.
+- `GGML_CUDA_MMVQ_STREAM` (warps persistentes sin barrera; =1 pesos por cp.async a memoria compartida, =2 prefetch a
+  L2): exacto (STREAM_CHECK: 0 discrepancias en 53 × 4096; test-backend-ops pasa), pero MÁS LENTO en el microbanco
+  (base / STREAM, µs): up iq2_s 28,5 / 36,4; up iq3_xxs 30,0 / 38,9; down iq2_s 22,6 / 29,0; densa iq2_s 9216 24,1 /
+  28,5; densa iq3_s 9216 32,9 / 33,0. Solo ganan grupos ×8 (33,1 → 28,9; 14,2 → 11,8), y en el modelo los grupos son de
+  1-4: techo ~0,1 ms. La memoria compartida le quita L1 a la tabla; el prefetch no llega a tiempo. Sin T1.
+- Sale de aquí la ronda dec5: recodificar sin pérdida las densas iq3_s (645 MB; valores {1,3,…,15} × escala 1+2·sc) a
+  nibbles tipo iq4_xs (proxy medido 33,0 → 25,7 µs; +~200 MB de VRAM; −0,4 ms estimados). Datos y scripts en
+  `~/.cache/nemochonk-scratch/dec4/`.
