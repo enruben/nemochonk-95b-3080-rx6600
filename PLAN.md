@@ -802,3 +802,26 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   reserva de 290 MiB de VRAM si algún día hacen falta.)
 - De paso: el control R18-C65K-R20 da ahora 1212-1215 tok/s de prefill de lo nuevo a 48K, igual que R=21 (1210):
   el "−4-5 %" de R=20 de la tanda anterior era calentamiento de la primera corrida, no coste de R=20.
+
+## 2026-12-30 03:15 — Prefill 10 (preparación de subidas + lectura adelantada) ACEPTADO a 16K → R19-PF10
+
+- Rama nemochonk-pf10 (6ae5892), fusionada en nemochonk-int. Dos piezas, apagadas por defecto:
+  `LLAMA_PF8_STAGE=3 LLAMA_PF8_STAGE_MIB=64` (porte de pf8: las subidas fijadas del siguiente tensor se preparan en
+  un búfer aparte mientras la GPU calcula) y `LLAMA_PF10_PREFETCH=16` (nueva: al acabar el down de una capa, hilos
+  propios leen con O_DIRECT los expertos no fijados de la capa siguiente, prediciendo con los que usó el ubatch
+  anterior; acierto ~80 %; usa 16 de las 32 ranuras fijadas que ya había, no fija RAM nueva).
+- El fallo de pf8 con búfer corto NO se reproduce (pf10 con 96 y 16 MiB y el binario pf8 antiguo: lpc 0,0000;
+  `LLAMA_PF8_CHECK=1` revisó 1128 consumos sin un byte distinto). Lo de ayer fue probablemente el montaje de la prueba.
+- gate C A C A (4K / 4K / 8K / 15,3K): C 1487-1506 / 1652 / 1684-1693 / 1590; A 1573 / 1724-1731 / 1769-1774 /
+  1666-1670 → +4,9 %. runq C A C A: decodificación 90,0 / 90,47 / 91,98 / 90,74 (ruido), prefill4k 1387 / 1437 /
+  1399 / 1440 (+3,3 %). gate 10: GATE_OK, VRAM 9735 MiB (límite 9750), MemAvailable mín. 4712. Con el binario
+  integrado: lpc 0,0000 en los 6 prompts frente a R17-PF9 y gate 4 GATE_OK (1717 / 1758 / 1660).
+- A 65K NO se adopta: `R19-PF10-C65K` (búfer 48 MiB) da AGENT_OK pero pico de 9853 MiB (límite 9830) y ninguna
+  ganancia (relectura de 61K 1432 frente a 1424 tok/s; turnos de 4K a 48-61K iguales). `pi-nemochonk` sigue en
+  R18-C65K-R20.
+- Presupuesto por ubatch de 2048 (15,6K): cómputo 1510 ms; callback de copias 420 ms, de ellos ~300 esperando
+  lecturas de lo no fijado (0,58 GiB por ubatch; el NVMe da 2,25 GiB/s con O_DIRECT y no escala con más hilos);
+  ~80 ms de host entre ubatches (el grafo de prefill no se reutiliza). Solo preparación con 96 MiB: +2,4 % y 9767
+  MiB (rechazada). Descartado en papel: adelantar los down durante el up (el disco ya va al techo).
+- Sin probar: `LLAMA_PREFILL_PIPE=1`; reordenar el grafo (enrutado → bloque → expertos) para esconder todas las
+  lecturas exactas (invasivo).

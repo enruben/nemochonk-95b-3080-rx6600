@@ -54,7 +54,10 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 30-12 02:40: `configs/R17-PF9.json`** (= best-config.json; GATE_OK) = R16-UB2K +
+- **MEJOR desde el 30-12 03:15: `configs/R19-PF10.json`** (= best-config.json; GATE_OK) = R17-PF9 +
+  `LLAMA_PF8_STAGE=3 LLAMA_PF8_STAGE_MIB=64 LLAMA_PF10_PREFETCH=16`: prefill 1573-1774 en gate (+4,9 %),
+  decodificación sin cambio, bit a bit idéntico, VRAM 9735 MiB. A 65K no se usa (sin ganancia y 9853 MiB).
+- Anterior desde el 30-12 02:40: `configs/R17-PF9.json` (GATE_OK) = R16-UB2K +
   `LLAMA_PREFILL_RX_XFER=1`: prefill 1511-1694 en gate, decodificación sin cambio, bit a bit idéntico. Con 65K de
   contexto: `configs/R18-C65K-R20.json` (la que usa `pi-nemochonk`; AGENT_OK): atención dispersa (+3 tok/s a
   48-61K) y 20 GiB fijados en vez de 21 (margen de RAM). 3080 a 260 W + curva de ventilador por LACT. Control: R16-UB2K.
