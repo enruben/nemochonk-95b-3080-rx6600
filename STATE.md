@@ -57,6 +57,9 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **MEJOR desde el 30-12 03:15: `configs/R19-PF10.json`** (= best-config.json; GATE_OK) = R17-PF9 +
   `LLAMA_PF8_STAGE=3 LLAMA_PF8_STAGE_MIB=64 LLAMA_PF10_PREFETCH=16`: prefill 1573-1774 en gate (+4,9 %),
   decodificación sin cambio, bit a bit idéntico, VRAM 9735 MiB. A 65K no se usa (sin ganancia y 9853 MiB).
+  Con 65K de contexto (la que usa `pi-nemochonk` desde el 30-12 05:40): `configs/R20-C65K-KV2.json` = R18-C65K-R20 +
+  atención dispersa en prefill e indexador rápido: turnos a 48-61K 1290-1310 tok/s (antes 1113-1162), relectura de
+  61K 1482-1490; no bit a bit, sin sesgo (PLAN.md 30-12 05:40).
 - Anterior desde el 30-12 02:40: `configs/R17-PF9.json` (GATE_OK) = R16-UB2K +
   `LLAMA_PREFILL_RX_XFER=1`: prefill 1511-1694 en gate, decodificación sin cambio, bit a bit idéntico. Con 65K de
   contexto: `configs/R18-C65K-R20.json` (la que usa `pi-nemochonk`; AGENT_OK): atención dispersa (+3 tok/s a

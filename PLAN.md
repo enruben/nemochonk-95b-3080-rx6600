@@ -825,3 +825,26 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   MiB (rechazada). Descartado en papel: adelantar los down durante el up (el disco ya va al techo).
 - Sin probar: `LLAMA_PREFILL_PIPE=1`; reordenar el grafo (enrutado → bloque → expertos) para esconder todas las
   lecturas exactas (invasivo).
+
+## 2026-12-30 05:40 — Atención dispersa en prefill + indexador rápido (kv2) ACEPTADO para 65K → R20-C65K-KV2
+
+- Rama nemochonk-kv2 (6744203), fusionada en nemochonk-int. Config = R18-C65K-R20 con `LLAMA_ATTN_TOPK_SPARSE=2`
+  (ya existía, sin validar: kernel MMA disperso ancho en prefill), `GGML_CUDA_FA_SPARSE_WIDE_MIN=8192` (nuevo: el
+  disperso entra desde 8192 celdas en vez de 32768) y `GGML_CUDA_LI_FAST=1` (nuevo: indexador en float por teselas;
+  `GGML_CUDA_LI_CHECK=1` dio 0 puntuaciones distintas).
+- Perfil previo, ms por 4096 tokens nuevos a 10-14K → 52-56K: FLASH_ATTN 97 → 481, indexador 43 → 186, TOP_K
+  19 → 75, máscara en host 17 → 41; total GPU 1691 → 2297. Con el disperso la atención a 52-56K baja a 63 ms.
+- agent.sh C A C A: turnos a 48-61K 1113-1162 → 1287-1311 tok/s (+11-16 %); relectura de 61K 1368-1370 →
+  1488-1490 (+8,7 %); decodificación igual (87,5-89,6); VRAM 9805 MiB en ambas; AGENT_OK las cuatro. Con el
+  binario integrado: 1291 / 1308 / 1294 / 1286, relectura 1482 (41,7 s), AGENT_OK.
+- No es bit a bit idéntico (otros bloques de suma, acumulación f16): top-10 a 12-56K, top-1 igual, máx |Δlogprob|
+  0,26-0,43; control vs control 0,0000. Comprobación de sesgo (scratch tf.py: texto real de 8K a 60K en pasos de 512
+  con cache_prompt, logprob del token verdadero, 102 puntos): control vs control 0,0000; candidata vs control top-1
+  igual 101/102, token verdadero en top-10 87 = 87, top-1 = verdadero 67 = 67, Δlogprob del token verdadero
+  +0,0036 ± 0,0044 (sd 0,041). Sin sesgo → aceptada. Con todo apagado el binario da 0,0000.
+- Sin explicar: `LLAMA_ATTN_TOPK_SPARSE=2` con `GGML_CUDA_FA_SPARSE=0` (denso forzado) da 0,2739 a 56K frente al
+  control (probablemente n_kv_max cambia de kernel denso); esa combinación no se usa.
+- En la config de 16K (R20-PF10-KV2 = R19-PF10 + los tres mandos), gate 4 C A C A: 4K 1568 / 1577 / 1579 / 1582,
+  8K 1757 / 1769 / 1759 / 1776, 15,3K 1653 / 1678 / 1663 / 1683 → +0,5-1,3 %. NO se adopta a 16K: gana ~1 % y
+  pierde la igualdad bit a bit. best-config.json sigue siendo R19-PF10.
+- `pi-nemochonk` pasa a R20-C65K-KV2. Queda a contexto largo: TOP_K (~55 ms/4096), indexador restante, máscara en host.
