@@ -1088,3 +1088,32 @@ emisión/latencia: cada instrucción extra se paga).
   predicha 0,612 frente a 0,616 ms). Espera de host por token: lista actual 0,612; +250 MiB de fijados de L3-L10 0,578;
   +500 0,550; +1000 0,508; misma capacidad elegida por valor 0,705 (saca fríos y la CPU los lee de mmap). La RX tiene
   ~850 MiB libres con el escritorio. Listas generadas en ese directorio (rx-add500.txt), sin probar en servidor.
+
+## 2026-12-30 noche — Especulación con MTP, segunda vuelta (spec2 medida, spec3 paso (a), rama nemochonk-spec3 29ddecc SIN fusionar): CERRADA
+
+Razón para reabrirla: motor 2× más rápido que el 28-12, IQ2_S, caché 5000. Solo medir y un paso con puerta.
+
+- Aceptación MTP (objetivo IQ2_S, greedy, 12 prompts de 384 tokens, casi todo texto de razonamiento), rondas con ≥1 / ≥2
+  / ≥3 borradores aceptados: código 0,655 / 0,412 / 0,257; prosa 0,598 / 0,293 / 0,126; llamadas a herramientas ~0,75 /
+  ~0,57 / ~0,42 (muestra pequeña: 3 llamadas de 76-99 tokens). Tokens por ronda con d = 1 / 2 / 3: código 1,66 / 2,07 /
+  2,32; prosa 1,60 / 1,89 / 2,02; herramientas 1,77 / 2,36 / 2,82. (El 28-12 con IQ3_XXS: 47,5 %.)
+- Cabeza: `output.weight` del fichero MTP es la misma matriz que la del modelo (coseno 0,997 frente a nuestro iq4_xs):
+  se puede compartir (−816 MiB). Tal como carga hoy: 901 MiB de pesos + 846 MiB de búfer (-ub 128); con caché 3800 muere
+  por memoria, con 2800 cabe (9091 MiB). Borrador hoy 2,7-5,4 ms por token (expertos MXFP4 en CPU) + 3-7 ms de puesta al
+  día por ciclo. Bucle real hoy: 20-39 tok/s frente a ~100. El `speculative.n_max` por petición se ignora (solo CLI).
+- Coste de verificación (caché 5000, sin borrador cargado, ngram-simple con aceptación forzada, medianas de 4-5 ventanas):
+  t(1) 10,1 ms; sin cambios t(2) ~17,5, t(3) ~21 (esperas a k=2 ~4,4 ms). Con `LLAMA_NEMO_MOE_FIRST_N=3` (MOE_FIRST para
+  ubatches de 2-3 tokens) t(2) ~15,8, t(3) ~19,0 (esperas ~3,0); con reparto 400 ‰ para n>1 t(2) ~15,5 (esperas ~2,3):
+  t(2)/t(1) = 1,53, t(3)/t(1) = 1,88. Cómputo neto de GPU: 8,84 / 11,17 / 13,00 ms a k = 1 / 2 / 3 (suelo solo-GPU 1,26
+  y 1,47). serve-fn 5,3-8,7 ms a n=2 (4,0-4,6 a n=1): dos tokens casi no comparten fallos; solo ~40 % del tiempo de GPU
+  de cada capa puede cubrir la llamada de host. PUERTA (esperas ≤ 1,5 ms a n=2): NO cumplida (2,3-3,0).
+- Cuenta con t(k) medidos y borrador ideal (1,35 ms por token, 0,3 de puesta al día, 0,22 de VRAM), sin contar el
+  checkpoint recurrente del bucle (5,5-6,7 ms por ciclo): d=1 código 0,96, prosa 0,93, herramientas 1,03; d=2 0,94 / 0,86
+  / 1,07. Con el paso (b) (caminos rápidos de 1 token a n ≤ 3 y sin reconstrucción del grafo: t(2) ~12,5, estimado) y
+  d=1: código +17 %, prosa +12 %, herramientas +24 % sobre el papel; con borrador a 2,5 ms por token: +8 % / +4 %.
+  Quedarían por construir (b), instantáneas recurrentes por puesto (c), borrador con cabeza compartida y búfer pequeño
+  (d) y bucle adaptativo (e). Especulación por n-gramas: pierde incluso en el caso ideal.
+- INCIDENCIAS de RAM: borrador entero en CPU (`-devd none`) → MemAvailable 2552 MiB, memwatch paró el servidor. Las
+  sesiones de medida usan ahora `MINAVAIL=3072`.
+- Exactitud de MOE_FIRST_N: con el interruptor apagado el camino es el de antes; con N=3, `LLAMA_MOE_SERVE_FAST=2`
+  comprobó 10 240 llamadas (incluidas n = 2-3) con 0 diferencias.

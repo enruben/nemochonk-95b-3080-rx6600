@@ -25,6 +25,12 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 | Reparto de fallos 0,7 a host (`--moe-cache-cpu-share 0.7`) | ACEPTADA (`R26-S70` = best-config; `R26-C65K-S70` para `pi-nemochonk`) | runq +1,3 % (ruido a 16K); a 48-61K 94,1-94,3 tok/s; sin sesgo numérico |
 | Ramas a la vez (dec7), más expertos de L3-L10 en la RX (dec9) | rechazadas por cota | ≤ 0,25 y ≤ 0,1 ms |
 
+| Especulación con MTP, segunda vuelta | cerrada por puerta | t(2)/t(1) = 1,53 con MOE_FIRST a n=2; aceptación 60-75 % al primer puesto; con borrador ideal 0,93-1,03×. Con caminos rápidos a n ≤ 3 saldría +12-24 % sobre el papel (4 pasos por construir): ver PLAN.md |
+
+Segunda meseta (30-12 noche): tras dec3-dec9 y spec2-3 lo que queda dentro de motor + formato + hardware son piezas
+≤ 0,25 ms. Pendiente de decidir con el usuario: apostar por la especulación completa, probar otro motor/formato
+(STQ 2,5 bits en NInfer) o dejarlo aquí.
+
 Meseta declarada a las 07:00 (tres seguidas sin candidata): ver "STATUS 2026-12-30" al final de PLAN.md para las
 palancas que quedan y su coste.
 
