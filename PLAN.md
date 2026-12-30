@@ -941,3 +941,45 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - lpc 0,0000 en los 6. gate 4 C A C A, prefill 4K / 4K / 8K / 15,3K: C 1576 / 1731 / 1770 / 1660 y 1580 / 1732 /
   1774 / 1666; A 1577 / 1727 / 1773 / 1675 y 1586 / 1740 / 1772 / 1670 (+0,0-0,6 %). GATE_OK las cuatro, 9735 MiB.
   Es exacta y no hace daño, pero no se mide ganancia: no entra. best-config.json sigue siendo R22-EMBD.
+
+## 2026-12-30 10:25-11:40 — Decodificación 3 (rama nemochonk-dec3, fusionada en nemochonk-int 3596a9e): ACEPTADA → R24-DEC3
+
+Tras reiniciar (ppfeaturemask de la RX) y con la RX a −50 mV (fijado en LACT). Meta de la ronda −1 ms: NO alcanzada.
+
+- Perfil del cómputo de la 3080 (R22-EMBD; HPROF=3, que añade +0,8 ms y ~1 µs por kernel diminuto; suma de nodos 9,54 ms
+  en 1266 lanzamientos; suelos = bytes reales del GGUF a 688 GB/s). Tiempo / suelo en ms: expertos en caché 1,95 / ~0,69
+  (pasada de aciertos 1,40, pasada de subidos 0,55); proyecciones q,k,v,gate 1,97 / 1,29; kernels pequeños ~1,6 en ~630
+  lanzamientos (reales 0,4-0,6: quitar uno ahorra 0,4-1 µs); experto compartido 0,83 / 0,465; attn_output 0,48 / 0,26;
+  latente q8_0 0,37 / 0,20; alpha/beta 0,19 / 0,03; `ffn_moe_slots` 0,34 (real ~0,1); ARGMAX 0,11; router 0,32 / 0,26;
+  cabeza iq4_xs 0,60 / 0,62 y FFN densa q8_0 0,49 / 0,47 (ya en el suelo).
+- CAUSA del exceso principal (microbanco con formas de decodificación, `~/.cache/nemochonk-scratch/dec3/mb.sh`): q8_0 e
+  iq4_xs llegan al ancho de banda (636-670 y 541-670 GB/s); iq2_s / iq2_xxs / iq3_xxs se quedan en 327-380 e iq1_m en
+  ~245. El up de expertos cuesta ~2,9 µs por experto con cualquier paralelismo (1 / 2 / 8 / 10 expertos: 6,3 / 9,0 /
+  29,5 / 36 µs). Con pesos servidos de caché iq3_xxs solo baja 29,7 → 25,3 µs (iq4_xs 25,4 → 14,9): no lo limita la
+  memoria. Deducido, no medido (sin `ncu`: RmProfilingAdminOnly=1): cadenas de latencia por warp en las lecturas a la
+  tabla del libro de códigos. Ninguna fusión lo arregla; pide reestructurar el kernel IQ2/IQ3 (TAB/STAGE ya rechazados).
+- ACEPTADAS (exactas: comprobación bit a bit en el mismo grafo con `*_CHECK`, 49 152 y 4096 comparaciones, 0 diferencias):
+  `GGML_CUDA_MMVQ_EPI=1` (SCALE → TANH → SCALE → RELU → SQR dentro del store del mat-vec de 1 token: up de expertos de
+  las dos pasadas y experto compartido; −176 lanzamientos) y `GGML_CUDA_ARGMAX_FAST=1` (argmax de 262 144 logits en dos
+  lanzamientos multibloque, mismo desempate; 0,114 → 0,014 ms).
+  - T1 (mismo servidor): C 10,733 / 10,791 / 10,861 ms; A 10,588 / 10,523 / 10,626 (−0,22 ms).
+  - T2 runq (D3-C / D3-EPI, mismo binario): C 94,5 / 91,84; A 95,89 / 95,52 tok/s (+2,7 % en medianas).
+  - gate 20 (R22-EMBD binario int contra D3-EPI): sesión media 96,2 → 97,8; prefill 4K / 4K / 8K / 15,3K C 1302 / 1566 /
+    1682 / 1669, A 1263 / 1458 / 1691 / 1643. gate 4 C A C A (D3-C / D3-EPI): sesión 96,0 / 98,0 / 95,5 / 97,7 (+2,2 %);
+    prefill 4K (2.º) 1427 / 1424 / 1537 / 1503; 8K 1702 / 1704 / 1724 / 1709; 15,3K 1613 / 1604 / 1613 / 1582 (empate).
+    Todas GATE_OK; VRAM 9731-9735 MiB; MemAvailable mín. 5187-5382 MiB; RX 81-91 °C.
+  - agent.sh R24-C65K-DEC3 (= R22-C65K-EMBD + las dos variables): AGENT_OK; decodificación a 48-61K 90,3-90,8 (anoche
+    88,0-89,2); turnos nuevos 1345-1400 (anoche 1282-1315; los cambios no tocan el prefill: diferencia de sesión);
+    relectura de 61K 39,7 s (41,4); VRAM 9803 MiB; RX 95 °C (anoche 96); MemAvailable mín. 5840 MiB.
+- No promovida: `GGML_CUDA_GROUP_CONCAT=1` (q,k,v escritos en la salida del segundo CONCAT, −52 lanzamientos, exacta):
+  T1 ~−0,05 ms, dentro del ruido.
+- HALLAZGO: con esta config dos generaciones greedy iguales dentro de UNA sesión divergen hacia el token 45 en 3 de 4
+  prompts (base contra base). tools/check.sh ya no vale como prueba de exactitud: usar las comprobaciones `*_CHECK`.
+- SIN EXPLICAR: el prefill a 4K del gate sale hoy en 1424-1566 en control y candidata, frente a 1727-1740 de anoche con
+  la misma config (8K y 15K casi iguales; a 65K hoy sale más rápido). Cambiaron el reinicio y los −50 mV de la RX; falta
+  un gate con la RX a 0 mV para separarlo.
+- Queda con margen (deducido): pasada de subidos con ~4600 bloques enmascarados por lanzamiento (0,55 frente a 0,09):
+  ~0,15-0,2 ms recorriendo solo los canales ocupados. No vale: `ffn_moe_slots`, unir alpha/beta (0,03-0,06), pasar
+  tensores densos IQ a iq4_xs (×1,4-1,7 de bytes, sin VRAM).
+- RX: `amdgpu.ppfeaturemask=0xfff7ffff` en /etc/modprobe.d/99-amdgpu-overdrive.conf + `sudo omarchy-boot-rebuild`
+  (systemd-boot; `mkinitcpio -P` no vale aquí); `voltage_offset: -50` en /etc/lact/config.yaml. Sin errores de amdgpu.

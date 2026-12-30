@@ -17,11 +17,13 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 | Subidas por el motor de copia (DMA) | rechazada | +0,1-0,2 ms por token (más lento) |
 | Host entre ubatches de prefill | negativo | la GPU solo para 0,5-1,2 %; no había 80 ms |
 
+| Decodificación 3: cola del up de expertos fundida + argmax rápido | ACEPTADA (`R24-DEC3` = best-config; `R24-C65K-DEC3` para `pi-nemochonk`) | decodificación −0,22 ms por token (+2,2-2,7 %), bit a bit idéntico; a 48-61K 90,3-90,8 tok/s |
+
 Meseta declarada a las 07:00 (tres seguidas sin candidata): ver "STATUS 2026-12-30" al final de PLAN.md para las
 palancas que quedan y su coste.
 
-Motor: rama `nemochonk-int` en 3ef5207 (pf10, kv2 y dec fusionadas). Commits solo en local (sin push). 3080 a 260 W +
-curva de ventilador (LACT), puesta para la noche: pendiente de decidir contigo. La RX sigue en 95-98 °C en agent.sh.
+Motor: rama `nemochonk-int` en 3596a9e (pf10, kv2, dec y dec3 fusionadas). Commits solo en local (sin push). 3080 a 260 W +
+curva de ventilador (LACT), puesta para la noche: pendiente de decidir contigo. La RX va a −50 mV (LACT) y sigue en 95 °C en agent.sh.
 
 ## Dónde estamos
 - NemoChonk-Nano-95B-A7B IQ3_XXS (34,5 GiB; 28 capas MoE × 512 expertos, 10 por token, ~2,2 MiB por experto; expertos 31,2 GiB).
@@ -75,7 +77,14 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 30-12 05:45: `configs/R22-EMBD.json`** (= best-config.json; GATE_OK) = R19-PF10 + `LLAMA_EMBD_POPULATE=1`
+- **MEJOR desde el 30-12 11:40: `configs/R24-DEC3.json`** (= best-config.json; GATE_OK) = R22-EMBD +
+  `GGML_CUDA_MMVQ_EPI=1 GGML_CUDA_ARGMAX_FAST=1`: sesión de gate 97,7-98,0 frente a 95,5-96,2; runq 95,5-95,9 frente a
+  91,8-94,5. Con 65K: `configs/R24-C65K-DEC3.json` (AGENT_OK; la que usa `pi-nemochonk`). Control: D3-C o R22-EMBD.
+  Lo que queda está en el kernel mat-vec IQ2/IQ3 (327-380 GB/s frente a ~650 de q8_0): ver PLAN.md, entrada dec3.
+  OJO: la igualdad greedy ya no se cumple ni dentro de una sesión (base contra base diverge): no uses check.sh como
+  prueba de exactitud, usa las comprobaciones `*_CHECK` del motor. Prefill a 4K hoy 1424-1566 (anoche 1727-1740) en
+  control y candidata, sin explicar (reinicio o RX a −50 mV).
+- Anterior desde el 30-12 05:45: `configs/R22-EMBD.json` (GATE_OK) = R19-PF10 + `LLAMA_EMBD_POPULATE=1`
   (decodificación 94 tok/s recién arrancado). Con 65K: `configs/R22-C65K-EMBD.json` (= R20-C65K-KV2 + lo mismo).
 - Anterior desde el 30-12 02:15: `configs/R19-PF10.json` (GATE_OK) = R17-PF9 +
   `LLAMA_PF8_STAGE=3 LLAMA_PF8_STAGE_MIB=64 LLAMA_PF10_PREFETCH=16`: prefill 1573-1774 en gate (+4,9 %),
