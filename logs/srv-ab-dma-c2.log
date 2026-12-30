@@ -1,0 +1,92 @@
+0.00.394.856 I srv  llama_server: initializing ...
+0.00.394.868 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.395.903 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.399.499 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.963.344 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.20.676.718 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.20.676.820 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 17.75 s
+0.20.714.738 W init_prefill_rx: prefill no zeroing of host experts: 1
+0.20.714.856 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
+0.20.715.719 W init_prefill_rx: LLAMA_PREFILL_RX_XFER: 18.0 MiB pinned for the RX
+0.20.715.796 W init_prefill_rx: prefill RX on: ubatches of 9 to 2048 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 60.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.31.924.509 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 11.21 s
+0.31.924.674 W impl: 7.35 GiB of unpinned mmap'd host experts, 5.55 GiB of memory available, direct I/O on
+0.31.952.887 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.953.065 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.953.233 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.953.410 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.953.686 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.953.861 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.954.038 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.954.222 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.954.470 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.954.643 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.954.816 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.955.001 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.955.238 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.955.403 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.955.570 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.987.514 W build_prefill_rx_add: LLAMA_PREFILL_SKIP3080: 2 MUL_MAT_ID tagged in layer 3 (down ffn_moe_down-3, up ffn_moe_up-3)
+0.31.987.519 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 2048, rows 20480)
+0.32.067.025 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.32.267.867 I cmn          init: llama threadpool init, n_threads = 10
+embd_populate: 1536 MiB of token embeddings read in 0.77 s
+0.33.171.620 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.33.172.190 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.33.172.243 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.33.179.577 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.33.179.613 I srv  server_run_i: model loaded
+0.33.180.445 I srv  server_on_li: listening on http://localhost:8089
+0.49.061.025 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.49.062.486 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+hprof_layers: 128 graphs, GPU ms/graph per layer (span/waits/launches): total 17.989 waits 2.464 launches 1507 | L0 0.891/0.000/26 L1 0.212/0.000/23 L2 0.090/0.000/21 L3 2.926/0.169/40 L4 0.946/0.637/48 L5 0.643/0.362/48 L6 0.091/0.000/19 L7 1.051/0.045/40 L8 0.925/0.115/47 L9 0.350/0.061/47 L10 0.399/0.078/48 L11 0.088/0.000/18 L12 0.567/0.099/40 L13 0.305/0.033/48 L14 0.396/0.053/47 L15 0.544/0.046/47 L16 0.089/0.000/18 L17 0.354/0.058/40 L18 0.394/0.028/47 L19 0.268/0.011/47 L20 0.333/0.038/47 L21 0.092/0.000/18 L22 0.342/0.045/40 L23 0.345/0.023/47 L24 0.411/0.033/47 L25 0.370/0.048/47 L26 0.090/0.000/18 L27 1.107/0.023/40 L28 0.340/0.072/47 L29 0.372/0.050/47 L30 0.380/0.068/47 L31 0.088/0.000/18 L32 0.312/0.028/40 L33 0.323/0.053/47 L34 0.347/0.083/47 L35 0.090/0.000/18 L36 0.320/0.036/40 L37 0.365/0.067/47 L38 0.216/0.000/23 L39 0.219/0.000/23
+hprof: 128 graphs | GPU ms/graph: span 18.802 call-wait 1.494 (28.0 joins, 8.6 > 5us) fill-wait 0.970 (28.0 joins) | all graphs: 1.29/graph, span 20.785, gaps 130.281 (164; before it 0.594, after it 124.271) | host ms/graph: graph_compute 10.672 (165 calls, 2 capt) serve-fn 8.858 (28.0 calls, pickup 0.7 us, gate-self 1) async_serve loop 11.440 (of it fn 4.086)
+hprof_layers: 128 graphs, GPU ms/graph per layer (span/waits/launches): total 9.680 waits 0.837 launches 1507 | L0 0.223/0.000/26 L1 0.209/0.000/23 L2 0.088/0.000/21 L3 0.410/0.153/40 L4 0.354/0.060/48 L5 0.375/0.112/48 L6 0.090/0.000/19 L7 0.277/0.022/40 L8 0.359/0.088/47 L9 0.321/0.052/47 L10 0.340/0.051/48 L11 0.086/0.000/18 L12 0.297/0.034/40 L13 0.272/0.010/48 L14 0.296/0.020/47 L15 0.279/0.009/47 L16 0.088/0.000/18 L17 0.252/0.009/40 L18 0.266/0.006/47 L19 0.270/0.021/47 L20 0.264/0.009/47 L21 0.090/0.000/18 L22 0.247/0.005/40 L23 0.267/0.010/47 L24 0.295/0.025/47 L25 0.329/0.058/47 L26 0.088/0.000/18 L27 0.258/0.010/40 L28 0.260/0.006/47 L29 0.250/0.004/47 L30 0.253/0.005/47 L31 0.087/0.000/18 L32 0.258/0.007/40 L33 0.258/0.008/47 L34 0.263/0.009/47 L35 0.089/0.000/18 L36 0.258/0.012/40 L37 0.285/0.022/47 L38 0.214/0.000/23 L39 0.217/0.000/23
+hprof: 128 graphs | GPU ms/graph: span 10.423 call-wait 0.236 (28.0 joins, 8.3 > 5us) fill-wait 0.601 (28.0 joins) | all graphs: 1.00/graph, span 10.423, gaps 0.210 (128; before it 0.210, after it 0.000) | host ms/graph: graph_compute 0.417 (128 calls, 1 capt) serve-fn 2.548 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 10.119 (of it fn 2.520)
+0.53.214.053 I slot print_timing: id  0 | task 0 | n_gen =    273, tg =  90.56 t/s, tg_3s =  90.90 t/s
+hprof_layers: 128 graphs, GPU ms/graph per layer (span/waits/launches): total 9.711 waits 0.880 launches 1507 | L0 0.223/0.000/26 L1 0.209/0.000/23 L2 0.088/0.000/21 L3 0.397/0.141/40 L4 0.346/0.053/48 L5 0.347/0.084/48 L6 0.090/0.000/19 L7 0.282/0.027/40 L8 0.360/0.090/47 L9 0.328/0.059/47 L10 0.339/0.056/48 L11 0.086/0.000/18 L12 0.315/0.050/40 L13 0.295/0.030/48 L14 0.288/0.022/47 L15 0.293/0.021/47 L16 0.088/0.000/18 L17 0.258/0.012/40 L18 0.263/0.007/47 L19 0.263/0.015/47 L20 0.261/0.007/47 L21 0.090/0.000/18 L22 0.277/0.033/40 L23 0.271/0.011/47 L24 0.275/0.015/47 L25 0.306/0.034/47 L26 0.088/0.000/18 L27 0.255/0.009/40 L28 0.262/0.007/47 L29 0.254/0.004/47 L30 0.277/0.027/47 L31 0.087/0.000/18 L32 0.258/0.010/40 L33 0.260/0.009/47 L34 0.274/0.019/47 L35 0.089/0.000/18 L36 0.261/0.014/40 L37 0.274/0.014/47 L38 0.214/0.000/23 L39 0.217/0.000/23
+hprof: 128 graphs | GPU ms/graph: span 10.454 call-wait 0.310 (28.0 joins, 8.2 > 5us) fill-wait 0.570 (28.0 joins) | all graphs: 1.00/graph, span 10.454, gaps 0.118 (128; before it 0.118, after it 0.000) | host ms/graph: graph_compute 0.195 (128 calls, 0 capt) serve-fn 2.692 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 10.280 (of it fn 2.692)
+hprof_layers: 128 graphs, GPU ms/graph per layer (span/waits/launches): total 9.454 waits 0.565 launches 1507 | L0 0.224/0.000/26 L1 0.210/0.000/23 L2 0.088/0.000/21 L3 0.366/0.108/40 L4 0.332/0.035/48 L5 0.326/0.060/48 L6 0.091/0.000/19 L7 0.266/0.012/40 L8 0.344/0.070/47 L9 0.303/0.033/47 L10 0.309/0.022/48 L11 0.087/0.000/18 L12 0.284/0.018/40 L13 0.272/0.007/48 L14 0.283/0.008/47 L15 0.275/0.005/47 L16 0.089/0.000/18 L17 0.248/0.006/40 L18 0.264/0.005/47 L19 0.256/0.005/47 L20 0.261/0.007/47 L21 0.091/0.000/18 L22 0.262/0.019/40 L23 0.273/0.017/47 L24 0.275/0.007/47 L25 0.298/0.025/47 L26 0.089/0.000/18 L27 0.258/0.010/40 L28 0.268/0.013/47 L29 0.253/0.004/47 L30 0.255/0.005/47 L31 0.088/0.000/18 L32 0.261/0.008/40 L33 0.257/0.004/47 L34 0.261/0.006/47 L35 0.090/0.000/18 L36 0.282/0.032/40 L37 0.282/0.016/47 L38 0.215/0.000/23 L39 0.218/0.000/23
+hprof: 128 graphs | GPU ms/graph: span 10.199 call-wait 0.181 (28.0 joins, 7.8 > 5us) fill-wait 0.384 (28.0 joins) | all graphs: 1.00/graph, span 10.199, gaps 0.175 (128; before it 0.175, after it 0.000) | host ms/graph: graph_compute 0.389 (128 calls, 1 capt) serve-fn 2.072 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 9.918 (of it fn 2.051)
+0.55.705.964 I slot print_timing: id  0 | task 0 | prompt eval time =    1148.15 ms /    31 tokens (   37.04 ms per token,    27.00 tokens per second)
+0.55.705.968 I slot print_timing: id  0 | task 0 |        eval time =    5495.30 ms /   512 tokens (   10.75 ms per token,    92.99 tokens per second)
+0.55.705.968 I slot print_timing: id  0 | task 0 |       total time =    6643.45 ms /   543 tokens
+0.55.705.972 I slot print_timing: id  0 | task 0 |    graphs reused =        509
+0.55.705.972 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.55.706.007 I slot      release: id  0 | task 0 | stop processing: n_tokens = 542, truncated = 0
+0.55.709.989 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.359 (> 0.100 thold), f_keep = 0.026
+0.55.710.047 I slot launch_slot_: id  0 | task 514 | processing task, is_child = 0
+0.57.908.421 I slot print_timing: id  0 | task 514 | prompt eval time =    1464.95 ms /    39 tokens (   37.56 ms per token,    26.62 tokens per second)
+0.57.908.425 I slot print_timing: id  0 | task 514 |        eval time =     733.41 ms /    64 tokens (   11.64 ms per token,    85.90 tokens per second)
+0.57.908.425 I slot print_timing: id  0 | task 514 |       total time =    2198.36 ms /   103 tokens
+0.57.908.426 I slot print_timing: id  0 | task 514 |    graphs reused =        571
+0.57.908.426 I slot print_timing: id  0 | task 514 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.57.908.439 I slot      release: id  0 | task 514 | stop processing: n_tokens = 102, truncated = 0
+0.57.909.828 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.412 (> 0.100 thold), f_keep = 0.137
+0.57.909.858 I slot launch_slot_: id  0 | task 580 | processing task, is_child = 0
+hprof_layers: 128 graphs, GPU ms/graph per layer (span/waits/launches): total 10.791 waits 1.619 launches 1507 | L0 0.223/0.000/26 L1 0.210/0.000/23 L2 0.089/0.000/21 L3 0.493/0.227/40 L4 0.374/0.068/48 L5 0.387/0.114/48 L6 0.090/0.000/19 L7 0.311/0.052/40 L8 0.388/0.108/47 L9 0.366/0.089/47 L10 0.381/0.088/48 L11 0.087/0.000/18 L12 0.317/0.048/40 L13 0.310/0.035/48 L14 0.354/0.058/47 L15 0.337/0.051/47 L16 0.088/0.000/18 L17 0.280/0.026/40 L18 0.298/0.030/47 L19 0.262/0.011/47 L20 0.315/0.045/47 L21 0.091/0.000/18 L22 0.292/0.039/40 L23 0.311/0.034/47 L24 0.342/0.053/47 L25 0.356/0.072/47 L26 0.089/0.000/18 L27 0.323/0.064/40 L28 0.300/0.031/47 L29 0.286/0.027/47 L30 0.283/0.023/47 L31 0.087/0.000/18 L32 0.317/0.054/40 L33 0.296/0.037/47 L34 0.304/0.039/47 L35 0.089/0.000/18 L36 0.308/0.050/40 L37 0.324/0.048/47 L38 0.214/0.000/23 L39 0.217/0.000/23
+hprof: 128 graphs | GPU ms/graph: span 11.532 call-wait 0.392 (28.0 joins, 8.1 > 5us) fill-wait 1.227 (28.0 joins) | all graphs: 1.73/graph, span 21.556, gaps 6.531 (222; before it 0.674, after it 0.298) | host ms/graph: graph_compute 1.773 (222 calls, 2 capt) serve-fn 3.906 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 20.093 (of it fn 3.338)
+0.59.302.433 I slot print_timing: id  0 | task 580 | prompt eval time =     703.48 ms /    34 tokens (   20.69 ms per token,    48.33 tokens per second)
+0.59.302.437 I slot print_timing: id  0 | task 580 |        eval time =     689.09 ms /    64 tokens (   10.94 ms per token,    91.43 tokens per second)
+0.59.302.438 I slot print_timing: id  0 | task 580 |       total time =    1392.56 ms /    98 tokens
+0.59.302.438 I slot print_timing: id  0 | task 580 |    graphs reused =        633
+0.59.302.439 I slot print_timing: id  0 | task 580 |   graph reallocs =          2    /     0        (same size) / (changed size)
+0.59.302.451 I slot      release: id  0 | task 580 | stop processing: n_tokens = 97, truncated = 0
+0.59.303.964 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.438 (> 0.100 thold), f_keep = 0.144
+0.59.304.005 I slot launch_slot_: id  0 | task 646 | processing task, is_child = 0
+1.00.515.234 I slot print_timing: id  0 | task 646 | prompt eval time =     502.87 ms /    32 tokens (   15.71 ms per token,    63.63 tokens per second)
+1.00.515.236 I slot print_timing: id  0 | task 646 |        eval time =     708.34 ms /    64 tokens (   11.24 ms per token,    88.94 tokens per second)
+1.00.515.237 I slot print_timing: id  0 | task 646 |       total time =    1211.22 ms /    96 tokens
+1.00.515.238 I slot print_timing: id  0 | task 646 |    graphs reused =        695
+1.00.515.238 I slot print_timing: id  0 | task 646 |   graph reallocs =          2    /     0        (same size) / (changed size)
+1.00.515.251 I slot      release: id  0 | task 646 | stop processing: n_tokens = 95, truncated = 0
+1.00.516.600 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.467 (> 0.100 thold), f_keep = 0.147
+1.00.516.632 I slot launch_slot_: id  0 | task 712 | processing task, is_child = 0
+hprof_layers: 128 graphs, GPU ms/graph per layer (span/waits/launches): total 10.467 waits 1.283 launches 1507 | L0 0.224/0.000/26 L1 0.210/0.000/23 L2 0.089/0.000/21 L3 0.457/0.192/40 L4 0.374/0.075/48 L5 0.377/0.096/48 L6 0.091/0.000/19 L7 0.306/0.045/40 L8 0.386/0.106/47 L9 0.363/0.084/47 L10 0.349/0.057/48 L11 0.087/0.000/18 L12 0.328/0.059/40 L13 0.310/0.035/48 L14 0.341/0.049/47 L15 0.325/0.044/47 L16 0.089/0.000/18 L17 0.280/0.026/40 L18 0.298/0.031/47 L19 0.261/0.008/47 L20 0.266/0.008/47 L21 0.091/0.000/18 L22 0.282/0.021/40 L23 0.306/0.028/47 L24 0.288/0.009/47 L25 0.357/0.076/47 L26 0.090/0.000/18 L27 0.264/0.007/40 L28 0.298/0.021/47 L29 0.279/0.016/47 L30 0.296/0.032/47 L31 0.087/0.000/18 L32 0.284/0.021/40 L33 0.297/0.035/47 L34 0.293/0.024/47 L35 0.090/0.000/18 L36 0.297/0.038/40 L37 0.324/0.042/47 L38 0.215/0.000/23 L39 0.218/0.000/23
+hprof: 128 graphs | GPU ms/graph: span 11.209 call-wait 0.304 (28.0 joins, 7.6 > 5us) fill-wait 0.979 (28.0 joins) | all graphs: 1.58/graph, span 11.613, gaps 9.725 (202; before it 0.635, after it 0.272) | host ms/graph: graph_compute 1.531 (202 calls, 2 capt) serve-fn 3.432 (28.0 calls, pickup 0.4 us, gate-self 0) async_serve loop 10.249 (of it fn 2.889)
+1.02.035.685 I slot print_timing: id  0 | task 712 | prompt eval time =     841.20 ms /    30 tokens (   28.04 ms per token,    35.66 tokens per second)
+1.02.035.688 I slot print_timing: id  0 | task 712 |        eval time =     677.84 ms /    64 tokens (   10.76 ms per token,    92.94 tokens per second)
+1.02.035.689 I slot print_timing: id  0 | task 712 |       total time =    1519.04 ms /    94 tokens
+1.02.035.690 I slot print_timing: id  0 | task 712 |    graphs reused =        757
+1.02.035.690 I slot print_timing: id  0 | task 712 |   graph reallocs =          2    /     0        (same size) / (changed size)
+1.02.035.704 I slot      release: id  0 | task 712 | stop processing: n_tokens = 93, truncated = 0

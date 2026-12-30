@@ -893,3 +893,16 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Simulador (tools/bgsim.py): presupuesto por grupo 70,9 % frente a global 69,6 %; crf 68,5 % frente a LRU 68,0 %:
   sin ganancia. Cambiar aciertos/fallos (share o tamaño por capa, precarga predictiva) cambiaría la salida porque
   CPU/RX y 3080 no dan el mismo número (deducido, no medido). Precarga a búfer aparte: no hay VRAM (15 MiB libres).
+
+## 2026-12-30 07:40 — Subidas de fallos por el motor de copia (`GGML_CUDA_CACHE_FILL_DMA`): RECHAZADO (más lento)
+
+- El cuelgue no era por filas que cruzan tramos de registro (0 de 272 782 filas partidas; una copia que cruza dos
+  `cudaHostRegister` devuelve error 1 al instante, no cuelga). Con `CUDA_DEVICE_MAX_CONNECTIONS=32` el mismo binario
+  funciona (258 000 listas); con las 8 colas por defecto se cuelga en el primer token (interbloqueo probable entre
+  el kernel que espera la bandera y la copia de la bandera en la misma cola; mecanismo no observado).
+- T1 en un servidor, mando en caliente, ms por token / espera a subidas / cómputo: control 10,72 / 0,70 / 9,94 y
+  10,79 / 0,69 / 10,04; DMA=1 10,94 / 1,29 / 9,83; DMA=2 (bandera por cuStreamWriteValue64) 10,82 / 0,94 / 9,82.
+  El cómputo baja ~0,15 ms sin las subidas por kernel, pero la vuelta GPU → host → motor de copia → bandera añade
+  ~9 µs a cada una de las 28 esperas (+0,25 ms). Techo aun con latencia cero: ~0,15 ms. Para ganar habría que
+  conocer los fallos en el host antes (calcularlos en CPU a partir de los ids): rediseño, no hecho.
+- Parche (apagado por defecto, no fusionado): `~/.cache/nemochonk-scratch/up/fill-dma-fixed.patch`.
