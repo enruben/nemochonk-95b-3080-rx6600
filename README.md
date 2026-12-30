@@ -14,10 +14,11 @@ Running `NemoChonk-Nano-95B-A7B` (34 GB, IQ2_S) on a 10 GB card with a patched l
 
 | | Speed |
 |---|---|
-| **Generation**, short context | **91–94 tok/s** |
-| Generation at 61K tokens of context | 82–87 tok/s |
-| **Prompt processing**, 4K–15K tokens | **1,511–1,694 tok/s** |
-| Prompt processing, 1K tokens | ~700 tok/s |
+| **Generation**, short context | **92–95 tok/s** |
+| Generation at 48K–61K tokens of context | 87–89 tok/s |
+| **Prompt processing**, 4K–15K tokens | **1,576–1,774 tok/s** |
+| Prompt processing, new turns at 48K–61K of context | 1,282–1,321 tok/s |
+| Re-reading a full 61K-token context | 41 s |
 | Context | 65,536 tokens, one user |
 
 Each figure is the median of six runs. A configuration only becomes the reference after it beats the previous one
@@ -31,7 +32,7 @@ Generation (tok/s)                        Prompt processing (tok/s)
 first working config  ██████░░░░░░  42    first rounds     ██░░░░░░░░░░   330
 end of round 1        ███████░░░░░  55    RX 6600 added    █████░░░░░░░   680
 IQ3_XXS → IQ2_S       ██████████░░  78    CPU + reordering █████████░░░  1250
-now                   ████████████  94    now              ████████████  1600
+now                   ████████████  94    now              ████████████  1700
 ```
 
 ---
@@ -60,11 +61,15 @@ Both GPUs run in the same llama.cpp process, with the CUDA and Vulkan backends s
   task average of the quantization goes from 85.69 to 84.77. IQ3_XXS still runs on the same engine, but its speed has
   not been measured again since the switch.
 - **Measurement conditions.** One user, reasoning off. Prompt processing speed depends on prompt length, and
-  generation slows down with very long context.
+  generation slows down with very long context. Generation is 94–95 tok/s on a freshly started server and about
+  92 once it has been running for a while.
+- **Exactness.** The 65K-context configuration uses sparse attention during prompt processing, so its output is
+  not bit-identical to the unpatched engine: on 102 positions of a real text it picks the same token in 101, with
+  no bias in the probability of the correct one. The 16K reference configuration is bit-identical.
 - **Memory.** VRAM peaks at 9.6–9.8 GB of 10. Free RAM goes down to about 3.5 GB with a desktop session running.
 - **Temperature.** After ten hours of continuous benchmarking the 3080 dropped off the bus (Xid 79). At the stock
   320 W limit its memory reaches 97 °C while the core reads 83 °C. Capping it at 260 W had no measurable effect on
-  speed and lowered that by 6 °C. The RX 6600 sits under the 3080 and reaches 93–99 °C.
+  speed and lowered that by 6 °C. The RX 6600 sits under the 3080 and reaches 93–100 °C.
 - **Ceiling.** We estimate the practical ceiling on this hardware at about 110 tok/s for generation and 2,400 tok/s
   for prompt processing (`THEORY.md`). These are estimates, not measurements.
 - **Speculative decoding.** The model's MTP head was tested and rejected: 47.5 % acceptance, and the draft's memory
@@ -79,7 +84,7 @@ Both GPUs run in the same llama.cpp process, with the CUDA and Vulkan backends s
 3. Start the reference configuration:
 
 ```bash
-./runq.sh R17-PF9          # benchmark the reference configuration (16K context)
+./runq.sh R22-EMBD         # benchmark the reference configuration (16K context)
 ./pi-nemochonk             # start the 65K-context server and open the pi coding agent on it
 ```
 
@@ -92,7 +97,7 @@ other hardware needs its own expert lists and cache sizes.
 
 | Path | Contents |
 |---|---|
-| `best-config.json` | The reference configuration (`R17-PF9`) |
+| `best-config.json` | The reference configuration (`R22-EMBD`) |
 | `configs/` | One JSON per experiment, accepted or not |
 | `PLAN.md` | Log of every experiment with numbers, verdict and reason (Spanish) |
 | `THEORY.md` | Theoretical ceilings and hardware measurements (Spanish) |
