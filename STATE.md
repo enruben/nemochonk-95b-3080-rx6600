@@ -2,6 +2,21 @@
 
 Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; THEORY.md, los techos y medidas de hardware.
 
+## Resumen de la noche del 29 al 30-12 (para la mañana)
+
+| Palanca | Veredicto | Efecto |
+|---|---|---|
+| Prefill 10: preparación de subidas + lectura adelantada | ACEPTADA a 16K (`R19-PF10` = best-config) | prefill +4,9 % (1573-1774 tok/s), bit a bit idéntico |
+| Atención dispersa en prefill + indexador rápido (kv2) | ACEPTADA a 65K (`R20-C65K-KV2`, la de `pi-nemochonk`) | turnos a 48-61K +11-16 % (1290-1310), relectura de 61K 41,7 s; no bit a bit, sin sesgo |
+| KV en q8_0 | rechazada | libera 290 MiB, no da velocidad |
+| Prefill 10 a 65K (con búfer) | rechazada | sin ganancia y 9853 MiB (límite 9830) |
+| Lectura adelantada sola a 65K | no adoptada | empate |
+| kv2 en la config de 16K | no adoptada | +1 % y pierde la igualdad |
+| Decodificación (host, huecos, esperas) | en curso al escribir esto | ver el final de PLAN.md |
+
+Motor: rama `nemochonk-int` en 6744203 (pf10 y kv2 fusionadas). Commits solo en local (sin push). 3080 a 260 W +
+curva de ventilador (LACT), puesta para la noche: pendiente de decidir contigo. La RX sigue en 95-98 °C en agent.sh.
+
 ## Dónde estamos
 - NemoChonk-Nano-95B-A7B IQ3_XXS (34,5 GiB; 28 capas MoE × 512 expertos, 10 por token, ~2,2 MiB por experto; expertos 31,2 GiB).
 - Máquina: 3080 10 GB (CUDA0, 688 GB/s, PCIe 25,6 GB/s fijada / 15 paginable), RX 6600 8 GB (Vulkan0, mueve el escritorio),
