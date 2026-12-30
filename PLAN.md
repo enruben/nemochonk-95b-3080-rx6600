@@ -803,7 +803,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - De paso: el control R18-C65K-R20 da ahora 1212-1215 tok/s de prefill de lo nuevo a 48K, igual que R=21 (1210):
   el "−4-5 %" de R=20 de la tanda anterior era calentamiento de la primera corrida, no coste de R=20.
 
-## 2026-12-30 03:15 — Prefill 10 (preparación de subidas + lectura adelantada) ACEPTADO a 16K → R19-PF10
+## 2026-12-30 02:15 — Prefill 10 (preparación de subidas + lectura adelantada) ACEPTADO a 16K → R19-PF10
 
 - Rama nemochonk-pf10 (6ae5892), fusionada en nemochonk-int. Dos piezas, apagadas por defecto:
   `LLAMA_PF8_STAGE=3 LLAMA_PF8_STAGE_MIB=64` (porte de pf8: las subidas fijadas del siguiente tensor se preparan en
@@ -826,7 +826,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Sin probar: `LLAMA_PREFILL_PIPE=1`; reordenar el grafo (enrutado → bloque → expertos) para esconder todas las
   lecturas exactas (invasivo).
 
-## 2026-12-30 05:40 — Atención dispersa en prefill + indexador rápido (kv2) ACEPTADO para 65K → R20-C65K-KV2
+## 2026-12-30 04:00 — Atención dispersa en prefill + indexador rápido (kv2) ACEPTADO para 65K → R20-C65K-KV2
 
 - Rama nemochonk-kv2 (6744203), fusionada en nemochonk-int. Config = R18-C65K-R20 con `LLAMA_ATTN_TOPK_SPARSE=2`
   (ya existía, sin validar: kernel MMA disperso ancho en prefill), `GGML_CUDA_FA_SPARSE_WIDE_MIN=8192` (nuevo: el
@@ -849,7 +849,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   pierde la igualdad bit a bit. best-config.json sigue siendo R19-PF10.
 - `pi-nemochonk` pasa a R20-C65K-KV2. Queda a contexto largo: TOP_K (~55 ms/4096), indexador restante, máscara en host.
 
-## 2026-12-30 06:15 — Lectura adelantada sola a 65K (R21-C65K-PFP = R20-C65K-KV2 + `LLAMA_PF10_PREFETCH=16`): NO ADOPTADA
+## 2026-12-30 04:14 — Lectura adelantada sola a 65K (R21-C65K-PFP = R20-C65K-KV2 + `LLAMA_PF10_PREFETCH=16`): NO ADOPTADA
 
 - agent.sh A C A. Turnos 11-14: A 1335 / 1361 / 1332 / 1333 y 1329 / 1360 / 1336 / 1331; C 1384 / 1383 / 1366 / 1368
   (A −3 %). Relectura de 61K: A 1535 y 1538, C 1556. Turnos 2-3: A 1285 / 1249 y 1287 / 1317, C 1171 / 1180. Turno 1
@@ -858,7 +858,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Nota: este control dio 1366-1384 a 48-61K, más que en la tanda de validación (1286-1311): la deriva entre tandas
   es de ±5 %; comparar solo dentro de la misma tanda.
 
-## 2026-12-30 08:10 — Tabla de embeddings leída al arrancar (`LLAMA_EMBD_POPULATE=1`) ACEPTADA → R22-EMBD / R22-C65K-EMBD
+## 2026-12-30 05:45 — Tabla de embeddings leída al arrancar (`LLAMA_EMBD_POPULATE=1`) ACEPTADA → R22-EMBD / R22-C65K-EMBD
 
 - Rama nemochonk-dec (3ef5207), fusionada en nemochonk-int. Perfil del hueco entre grafos (`LLAMA_GAP_PROF=1`): el
   único tramo de CPU del grafo de decodificación es el GET_ROWS de `token_embd` (BF16, 1536 MiB, mmap); la primera
@@ -874,3 +874,22 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Corrección del perfil del 30-12: el host dentro de decode() (0,64-1,2 ms) se solapa con la GPU; en el camino
   crítico solo queda el hueco (~0,13 ms, de los que se podrían sacar ~0,05). Rechazado: `LLAMA_DEC_CPU_THREADS=1`.
 - Lo siguiente en decodificación: espera a subidas de fallos (0,78-0,81 ms) y el cómputo (10,5 ms de tramo de grafo).
+
+## 2026-12-30 06:30 — Espera a subidas de expertos en decodificación: SIN CANDIDATA (negativo; queda una vía abierta)
+
+- Perfil (R22-EMBD, 10,66 ms por token): espera a subidas 0,68-0,83 ms en 28 esperas (una por capa MoE); suben
+  21-33 expertos (40-63 MiB) por token; acierto 67-83 %. La espera se concentra en L3, L4, L5, L8, L9 (0,51 de 0,87
+  ms): grupos de una capa con 78 huecos y acierto 40-55 %, 4-4,5 MiB por token cada una, que al bus (23-24 GB/s)
+  son ≈0,18 ms frente a ~0,1 ms de solape disponible (`LLAMA_NEMO_MOE_FIRST=2`).
+- Las subidas por kernel frenan el cómputo que corre a la vez. `GGML_CUDA_CACHE_FILL_BLOCKS` 1 / 2 (actual) / 4 / 8:
+  tramo de GPU 10,79 / 10,70 / 10,77 / 11,19 ms, espera 1,02 / 0,82 / 0,67 / 0,39 ms. Prioridad alta a los streams
+  de subida: espera 0,365 pero token 11,11 ms. RECHAZADOS.
+- Microbanco: `cudaMemcpyAsync` (motor de copia) sube a 24-25 GB/s casi sin frenar el cómputo (256 MiB: +0; el
+  kernel con 8 bloques: +6,2 ms sobre 32). Techo estimado −0,3 a −0,4 ms por token. Programado como
+  `GGML_CUDA_CACHE_FILL_DMA=1` (kernel publica la lista en un anillo, hilo de host lanza las copias, kernel espera
+  una bandera) pero SE CUELGA en el primer token: el stream de copia no termina. Sospecha sin verificar: las filas
+  (1,2-2,4 MiB) cruzan dos de los 5242 tramos de `cudaHostRegister` y la copia falla sin avisar. Parche y
+  microbancos en `~/.cache/nemochonk-scratch/up/` (fill-dma-prio.patch, mb/).
+- Simulador (tools/bgsim.py): presupuesto por grupo 70,9 % frente a global 69,6 %; crf 68,5 % frente a LRU 68,0 %:
+  sin ganancia. Cambiar aciertos/fallos (share o tamaño por capa, precarga predictiva) cambiaría la salida porque
+  CPU/RX y 3080 no dan el mismo número (deducido, no medido). Precarga a búfer aparte: no hay VRAM (15 MiB libres).
