@@ -848,3 +848,12 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   8K 1757 / 1769 / 1759 / 1776, 15,3K 1653 / 1678 / 1663 / 1683 → +0,5-1,3 %. NO se adopta a 16K: gana ~1 % y
   pierde la igualdad bit a bit. best-config.json sigue siendo R19-PF10.
 - `pi-nemochonk` pasa a R20-C65K-KV2. Queda a contexto largo: TOP_K (~55 ms/4096), indexador restante, máscara en host.
+
+## 2026-12-30 06:15 — Lectura adelantada sola a 65K (R21-C65K-PFP = R20-C65K-KV2 + `LLAMA_PF10_PREFETCH=16`): NO ADOPTADA
+
+- agent.sh A C A. Turnos 11-14: A 1335 / 1361 / 1332 / 1333 y 1329 / 1360 / 1336 / 1331; C 1384 / 1383 / 1366 / 1368
+  (A −3 %). Relectura de 61K: A 1535 y 1538, C 1556. Turnos 2-3: A 1285 / 1249 y 1287 / 1317, C 1171 / 1180. Turno 1
+  (caché fría): A 1215 y 1265, C 586 (pero el control ha dado 414-1246 en otras tandas: muy variable). Suma de prefill
+  de los turnos 2-14: 42,1 s en ambas. Empate → no se adopta. VRAM 9805 en todas, AGENT_OK.
+- Nota: este control dio 1366-1384 a 48-61K, más que en la tanda de validación (1286-1311): la deriva entre tandas
+  es de ±5 %; comparar solo dentro de la misma tanda.
