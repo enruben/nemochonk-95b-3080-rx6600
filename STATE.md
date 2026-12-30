@@ -13,6 +13,12 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 | Lectura adelantada sola a 65K | no adoptada | empate |
 | kv2 en la config de 16K | no adoptada | +1 % y pierde la igualdad |
 | Tabla de embeddings leída al arrancar | ACEPTADA (`R22-EMBD` = best-config; `R22-C65K-EMBD` para `pi-nemochonk`) | decodificación +2,5 % en servidor recién arrancado (94 tok/s), bit a bit idéntico |
+| Espera a subidas de expertos en decodificación | negativo | subir más deprisa frena el cómputo |
+| Subidas por el motor de copia (DMA) | rechazada | +0,1-0,2 ms por token (más lento) |
+| Host entre ubatches de prefill | negativo | la GPU solo para 0,5-1,2 %; no había 80 ms |
+
+Meseta declarada a las 08:30 (tres seguidas sin candidata): ver "STATUS 2026-12-30" al final de PLAN.md para las
+palancas que quedan y su coste.
 
 Motor: rama `nemochonk-int` en 3ef5207 (pf10, kv2 y dec fusionadas). Commits solo en local (sin push). 3080 a 260 W +
 curva de ventilador (LACT), puesta para la noche: pendiente de decidir contigo. La RX sigue en 95-98 °C en agent.sh.

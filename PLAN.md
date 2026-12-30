@@ -906,3 +906,32 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   ~9 µs a cada una de las 28 esperas (+0,25 ms). Techo aun con latencia cero: ~0,15 ms. Para ganar habría que
   conocer los fallos en el host antes (calcularlos en CPU a partir de los ids): rediseño, no hecho.
 - Parche (apagado por defecto, no fusionado): `~/.cache/nemochonk-scratch/up/fill-dma-fixed.patch`.
+
+## 2026-12-30 08:30 — Host entre ubatches de prefill: NEGATIVO (no eran 80 ms de GPU parada)
+
+- Instrumentación `LLAMA_PF11_PROF` (rama nemochonk-pf11, no fusionada). Por ubatch de 2048 (16K / 12-56K / 52-56K):
+  build_graph 0,8 ms; split 1,0; gallocr_reserve 0,7-0,8; set_inputs 6,0 / 10,1 / 15-19; y `sync_all` dentro de alloc
+  33 / 44 / 51 ms, que es el host esperando a que la 3080 acabe la cola del ubatch anterior (la GPU trabaja). GPU
+  realmente parada por el host: 7 ms (0,55 %) a 16K, 11 ms (0,7 %), ~20 ms (1,2 %) a 52-56K. El "since_last 39 ms"
+  de PF10 es coste por petición, no por ubatch. Techo <2 %: sin candidata. `LLAMA_PREFILL_PIPE=1` sigue sin probar
+  (taparía ese 0,5-1,2 %).
+- Sin verificar: si durante esos ~45 ms de cola la 3080 calcula o espera a la RX.
+
+## STATUS 2026-12-30 08:30 — meseta (tres palancas seguidas sin candidata)
+
+| Métrica | Línea base (29-12 noche) | Ahora | Techo práctico | Cómo se mide |
+|---|---|---|---|---|
+| Decodificación 16K | 91-93 tok/s | 94-95 (recién arrancado), 92 en caliente | ~110 | runq, mediana de 6, C A C A |
+| Prefill 4K-15K | 1511-1694 tok/s | 1586-1739 | ~2400 | gate 4 |
+| Prefill de turnos a 48-61K | 1113-1162 tok/s | 1282-1321 | sin calcular | agent.sh |
+| Relectura de 61K | ~44 s | 41,4 s | | agent.sh |
+| Decodificación a 48-61K | 87-89 tok/s | 87-89 | | agent.sh |
+
+- Qué limita: en decodificación, el cómputo de la 3080 (≈9,9 de 10,7 ms: muchos kernels pequeños); la espera a
+  subidas (0,7 ms) no baja sin frenar el cómputo. En prefill, el cómputo del grafo (~1,25-1,65 s por ubatch) y el
+  NVMe (2,25 GiB/s) para lo no fijado; el host ya no pinta nada.
+- Palancas que quedan, por coste: (1) `LLAMA_PREFILL_PIPE=1`, barata, ≤1 %; (2) TOP_K e indexador a contexto largo,
+  ~55 + ~100 ms por 4096 tokens a 56K (≤5 % a 65K); (3) fallos de caché calculados en host antes de la GPU (rediseño,
+  ≤0,3 ms por token); (4) cómputo de decodificación en la 3080: fusionar o ensanchar kernels (lo más caro, el mayor
+  margen: 9,9 ms frente a un suelo de 4,2); (5) reordenar el grafo de prefill para leer lo no fijado con antelación
+  exacta (invasivo).

@@ -1,0 +1,169 @@
+0.00.398.834 I srv  llama_server: initializing ...
+0.00.398.846 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.399.864 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.403.412 I srv    load_model: loading model '~/models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ2_S.gguf'
+0.00.764.761 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.19.838.779 W init_rx_io: RX inputs and outputs in 0.47 MiB of host memory that the RX reads and writes
+0.19.838.904 W init_rx_tier: RX tier on Vulkan0: 2998 experts, 6106.55 MiB, uploaded in 17.31 s
+0.19.872.968 W init_prefill_rx: prefill no zeroing of host experts: 1
+0.19.873.080 W init_prefill_rx: prefill CPU on: experts with at most 6 rows (at most 512 per layer) on 12 threads
+0.19.875.763 W init_prefill_rx: LLAMA_PREFILL_RX_XFER: 18.0 MiB pinned for the RX
+0.19.875.865 W init_prefill_rx: prefill RX on: ubatches of 9 to 2048 tokens compute the RX experts of 28 layers on Vulkan0, chunks of 4096 rows, 60.0 MiB of host rows, the device waits for the rows (LLAMA_PREFILL_RX_DEFER)
+0.31.140.995 W pin_partial: LLAMA_MOE_PIN_PARTIAL: pinned 21020.05 MiB of the experts of 56 weights in anonymous copies (21020.05 MiB new), 5242 runs, 11.26 s
+0.31.141.874 W impl: 7.35 GiB of unpinned mmap'd host experts, 5.81 GiB of memory available, direct I/O on
+0.31.179.770 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.179.974 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.180.152 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.180.333 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.180.629 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.180.816 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.180.996 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.181.183 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.181.461 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.181.639 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.181.818 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.182.007 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.182.265 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.182.437 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.182.609 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.211.719 W build_prefill_rx_add: LLAMA_PREFILL_SKIP3080: 2 MUL_MAT_ID tagged in layer 3 (down ffn_moe_down-3, up ffn_moe_up-3)
+0.31.211.728 W build_prefill_rx_add: supports rows 1 add 1 (experts f32 768 10 2048, rows 20480)
+0.31.292.960 W init_dev: 3702 experts pinned to the host part (traces/cold-IQ2_S-R21.txt)
+0.31.492.164 I cmn          init: llama threadpool init, n_threads = 10
+pf11_prof: sched n_nodes 5463 n_splits 2 | us: split 2498 alloc 1189 (realloc 1 sync 4 reserve 853)
+embd_populate: 1536 MiB of token embeddings read in 0.81 s
+0.32.326.250 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.32.326.272 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.32.326.317 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.32.334.062 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.32.334.497 I srv  server_run_i: model loaded
+0.32.334.834 I srv  server_on_li: listening on http://localhost:8089
+0.32.861.375 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.32.862.492 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+pf11_prof: reset 2 us build_graph 541 us n_nodes 4964
+pf11_prof: sched n_nodes 4964 n_splits 58 | us: split 779 alloc 995 (realloc 1 sync 3 reserve 698)
+0.33.109.571 W pf8_init: pf8 staging on CUDA0: mode 3, 64.0 MiB
+pp_prof: n 2048 reused 0 | us: since_last 0 apply 307 build+alloc 2333 set_inputs 6384 compute 1518712
+pp_prof: decode n 2048 | us: since_last_exit 0 pre_loop 9892 loop 1527754
+pf11_prof: reset 33 us build_graph 732 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 48336 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 847 alloc 49497 (realloc 1 sync 48337 reserve 843)
+pp_prof: n 2048 reused 0 | us: since_last 1376 apply 381 build+alloc 51120 set_inputs 5295 compute 1482927
+pp_prof: decode n 2048 | us: since_last_exit 423 pre_loop 933 loop 1539754
+0.35.941.883 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4096, progress = 0.26, t =   3.08 s / 1330.16 tokens per second
+pf11_prof: reset 49 us build_graph 1057 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 49778 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1242 alloc 50935 (realloc 1 sync 49778 reserve 769)
+pp_prof: n 2048 reused 0 | us: since_last 1495 apply 400 build+alloc 53299 set_inputs 5854 compute 1229643
+pp_prof: decode n 2048 | us: since_last_exit 468 pre_loop 992 loop 1289221
+0.37.232.578 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   6144, progress = 0.39, t =   4.37 s / 1405.94 tokens per second
+pf11_prof: reset 28 us build_graph 867 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 46321 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 924 alloc 47424 (realloc 1 sync 46321 reserve 771)
+pp_prof: n 2048 reused 0 | us: since_last 1847 apply 568 build+alloc 49256 set_inputs 6370 compute 1241550
+pp_prof: decode n 2048 | us: since_last_exit 586 pre_loop 1232 loop 1297770
+0.38.532.170 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   8192, progress = 0.52, t =   5.67 s / 1444.89 tokens per second
+pf11_prof: reset 27 us build_graph 823 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 46849 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1187 alloc 48084 (realloc 1 sync 46850 reserve 840)
+pp_prof: n 2048 reused 0 | us: since_last 1910 apply 549 build+alloc 50134 set_inputs 6891 compute 1249641
+pp_prof: decode n 2048 | us: since_last_exit 631 pre_loop 1249 loop 1307239
+0.39.841.286 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  10240, progress = 0.66, t =   6.98 s / 1467.31 tokens per second
+pf11_prof: reset 36 us build_graph 747 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 48071 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 978 alloc 49155 (realloc 1 sync 48071 reserve 750)
+pp_prof: n 2048 reused 0 | us: since_last 1583 apply 425 build+alloc 50929 set_inputs 7399 compute 1284910
+pp_prof: decode n 2048 | us: since_last_exit 489 pre_loop 1066 loop 1343722
+0.41.186.601 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  12288, progress = 0.79, t =   8.32 s / 1476.21 tokens per second
+pf11_prof: reset 28 us build_graph 730 us n_nodes 5068
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 847 alloc 369 (realloc 0 sync 0 reserve 0)
+pp_prof: n 1292 reused 0 | us: since_last 1481 apply 347 build+alloc 1985 set_inputs 3843 compute 1039458
+pp_prof: decode n 1292 | us: since_last_exit 621 pre_loop 796 loop 1045688
+0.42.233.721 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  13580, progress = 0.87, t =   9.37 s / 1449.13 tokens per second
+pf11_prof: reset 28 us build_graph 704 us n_nodes 5068
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 834 alloc 1099 (realloc 1 sync 4 reserve 767)
+pp_prof: n 2044 reused 0 | us: since_last 54845 apply 401 build+alloc 2684 set_inputs 8710 compute 1312488
+pp_prof: decode n 2044 | us: since_last_exit 53914 pre_loop 872 loop 1324307
+0.43.612.771 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  15624, progress = 1.00, t =  10.75 s / 1453.36 tokens per second
+pf11_prof: sched n_nodes 5566 n_splits 2 | us: split 2396 alloc 1145 (realloc 1 sync 4 reserve 823)
+0.43.901.583 I slot print_timing: id  0 | task 0 | prompt eval time =   11037.90 ms / 15628 tokens (    0.71 ms per token,  1415.85 tokens per second)
+0.43.901.587 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.43.901.587 I slot print_timing: id  0 | task 0 |       total time =   11037.90 ms / 15629 tokens
+0.43.901.591 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.43.901.591 I slot print_timing: id  0 | task 0 |   graph reallocs =          5    /     0        (same size) / (changed size)
+0.43.902.145 I slot      release: id  0 | task 0 | stop processing: n_tokens = 15628, truncated = 0
+0.43.917.190 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+0.43.917.241 I slot launch_slot_: id  0 | task 10 | processing task, is_child = 0
+pf11_prof: reset 1 us build_graph 533 us n_nodes 4964
+pf11_prof: sched n_nodes 4964 n_splits 58 | us: split 760 alloc 976 (realloc 1 sync 3 reserve 684)
+pp_prof: n 2048 reused 0 | us: since_last 321888 apply 304 build+alloc 2288 set_inputs 5939 compute 1295898
+pp_prof: decode n 2048 | us: since_last_exit 312264 pre_loop 9597 loop 1304446
+pf11_prof: reset 27 us build_graph 719 us n_nodes 5068
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1180 alloc 1353 (realloc 1 sync 3 reserve 975)
+pp_prof: n 2048 reused 0 | us: since_last 1383 apply 365 build+alloc 3294 set_inputs 5443 compute 1227472
+pp_prof: decode n 2048 | us: since_last_exit 361 pre_loop 1001 loop 1236602
+pf11_prof: reset 35 us build_graph 764 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 50354 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 871 alloc 51479 (realloc 1 sync 50354 reserve 783)
+pp_prof: n 2048 reused 0 | us: since_last 1361 apply 346 build+alloc 53159 set_inputs 5802 compute 1232064
+pp_prof: decode n 2048 | us: since_last_exit 465 pre_loop 863 loop 1291394
+0.47.769.772 I slot print_timing: id  0 | task 10 | prompt processing, n_tokens =   6144, progress = 0.39, t =   3.85 s / 1594.81 tokens per second
+pf11_prof: reset 30 us build_graph 883 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 46916 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1301 alloc 48172 (realloc 1 sync 46916 reserve 863)
+pp_prof: n 2048 reused 0 | us: since_last 1422 apply 357 build+alloc 50402 set_inputs 6446 compute 1238886
+pp_prof: decode n 2048 | us: since_last_exit 504 pre_loop 893 loop 1296119
+0.49.067.294 I slot print_timing: id  0 | task 10 | prompt processing, n_tokens =   8192, progress = 0.52, t =   5.15 s / 1590.68 tokens per second
+pf11_prof: reset 58 us build_graph 829 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 48148 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 868 alloc 50008 (realloc 1 sync 48148 reserve 1266)
+pp_prof: n 2048 reused 0 | us: since_last 1421 apply 655 build+alloc 51777 set_inputs 6918 compute 1246821
+pp_prof: decode n 2048 | us: since_last_exit 478 pre_loop 911 loop 1306202
+0.50.374.880 I slot print_timing: id  0 | task 10 | prompt processing, n_tokens =  10240, progress = 0.66, t =   6.46 s / 1585.73 tokens per second
+pf11_prof: reset 36 us build_graph 758 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 48249 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1188 alloc 49515 (realloc 1 sync 48249 reserve 861)
+pp_prof: n 2048 reused 0 | us: since_last 1413 apply 376 build+alloc 51511 set_inputs 7474 compute 1276388
+pp_prof: decode n 2048 | us: since_last_exit 473 pre_loop 906 loop 1335769
+0.51.712.038 I slot print_timing: id  0 | task 10 | prompt processing, n_tokens =  12288, progress = 0.79, t =   7.79 s / 1576.45 tokens per second
+pf11_prof: reset 42 us build_graph 995 us n_nodes 5068
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1192 alloc 423 (realloc 0 sync 0 reserve 0)
+pp_prof: n 1292 reused 0 | us: since_last 1090 apply 250 build+alloc 2674 set_inputs 3893 compute 1042915
+pp_prof: decode n 1292 | us: since_last_exit 425 pre_loop 642 loop 1049800
+0.52.763.038 I slot print_timing: id  0 | task 10 | prompt processing, n_tokens =  13580, progress = 0.87, t =   8.85 s / 1535.21 tokens per second
+pf11_prof: reset 23 us build_graph 669 us n_nodes 5068
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 831 alloc 1046 (realloc 1 sync 4 reserve 732)
+pp_prof: n 2044 reused 0 | us: since_last 55732 apply 392 build+alloc 2589 set_inputs 8257 compute 1314243
+pp_prof: decode n 2044 | us: since_last_exit 54811 pre_loop 848 loop 1325502
+0.54.144.079 I slot print_timing: id  0 | task 10 | prompt processing, n_tokens =  15624, progress = 1.00, t =  10.23 s / 1527.75 tokens per second
+pf11_prof: sched n_nodes 5566 n_splits 2 | us: split 2662 alloc 1255 (realloc 1 sync 4 reserve 893)
+0.54.265.716 I slot print_timing: id  0 | task 10 | prompt eval time =   10348.46 ms / 15628 tokens (    0.66 ms per token,  1510.18 tokens per second)
+0.54.265.719 I slot print_timing: id  0 | task 10 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.54.265.720 I slot print_timing: id  0 | task 10 |       total time =   10348.46 ms / 15629 tokens
+0.54.265.721 I slot print_timing: id  0 | task 10 |    graphs reused =          1
+0.54.265.722 I slot print_timing: id  0 | task 10 |   graph reallocs =         10    /     0        (same size) / (changed size)
+0.54.266.192 I slot      release: id  0 | task 10 | stop processing: n_tokens = 15628, truncated = 0
+0.54.270.845 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 15628, t_last = 27997386404
+0.54.270.883 I slot launch_slot_: id  0 | task 20 | processing task, is_child = 0
+pf11_prof: reset 2 us build_graph 560 us n_nodes 4964
+pf11_prof: sched n_nodes 4964 n_splits 58 | us: split 793 alloc 1047 (realloc 1 sync 3 reserve 738)
+pp_prof: n 2048 reused 0 | us: since_last 144032 apply 315 build+alloc 2422 set_inputs 6442 compute 1198278
+pp_prof: decode n 2048 | us: since_last_exit 134551 pre_loop 9456 loop 1207482
+pf11_prof: reset 31 us build_graph 831 us n_nodes 5068
+pf11_prof: sync_all per backend us: CUDA0 51193 CPU 0
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 894 alloc 52343 (realloc 1 sync 51193 reserve 836)
+pp_prof: n 184 reused 0 | us: since_last 560 apply 48 build+alloc 54110 set_inputs 86 compute 758766
+pp_prof: decode n 184 | us: since_last_exit 312 pre_loop 218 loop 813041
+pf11_prof: reset 24 us build_graph 698 us n_nodes 5068
+pf11_prof: sched n_nodes 5068 n_splits 58 | us: split 1097 alloc 1222 (realloc 1 sync 3 reserve 847)
+pp_prof: n 2044 reused 0 | us: since_last 34597 apply 339 build+alloc 3057 set_inputs 5335 compute 1272324
+pp_prof: decode n 2044 | us: since_last_exit 33758 pre_loop 804 loop 1281079
+0.57.624.787 I slot print_timing: id  0 | task 20 | prompt processing, n_tokens =   4276, progress = 1.00, t =   3.35 s / 1274.95 tokens per second
+pf11_prof: sched n_nodes 5566 n_splits 2 | us: split 2366 alloc 1715 (realloc 1 sync 4 reserve 1384)
+0.57.771.617 I slot print_timing: id  0 | task 20 | prompt eval time =    3500.72 ms /  4280 tokens (    0.82 ms per token,  1222.61 tokens per second)
+0.57.771.620 I slot print_timing: id  0 | task 20 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.57.771.620 I slot print_timing: id  0 | task 20 |       total time =    3500.72 ms /  4281 tokens
+0.57.771.621 I slot print_timing: id  0 | task 20 |    graphs reused =          1
+0.57.771.621 I slot print_timing: id  0 | task 20 |   graph reallocs =         11    /     0        (same size) / (changed size)
+0.57.771.761 I slot      release: id  0 | task 20 | stop processing: n_tokens = 4280, truncated = 0
+0.57.776.004 I srv    operator(): operator(): cleaning up before exit...
