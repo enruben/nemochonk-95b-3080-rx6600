@@ -792,3 +792,13 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
 - Temperatura de la 3080 en agent.sh (LACT): 290 W y ventilador automático: núcleo 87, punto caliente 104, VRAM
   102 °C. 260 W + curva (45:35 %, 60:55 %, 70:75 %, 78:90 %, 84:100 %; 3340 rpm máx.): 80 / 95 / 93 °C, misma
   velocidad. Queda puesto 260 W + curva. La RX sigue en 97-98 °C en esta prueba.
+
+## 2026-12-30 01:05 — KV en q8_0 (`-ctk q8_0 -ctv q8_0`) a 65K: RECHAZADO (sin ganancia)
+
+- agent.sh, decodificación a 48K / 52K / 57K / 61K: R19-KVQ8 (caché 4500) 87,8 / 87,2 / 85,2 / 86,8; R19-KVQ8-C4800
+  89,1 / 88,5 / 88,4 / 88,5 y 87,5 / 87,3 / 86,9 / 86,3; control R18-C65K-R20 87,3 / 87,9 / 87,2 / 87,6. Todo AGENT_OK.
+- Libera 290 MiB de VRAM (9515 frente a 9805 MiB) pero 300 MiB más de caché no mueven la decodificación (ruido), y con
+  la atención dispersa ya no se lee el KV entero. Cambia la numérica sin dar nada: no se adopta. (Queda como
+  reserva de 290 MiB de VRAM si algún día hacen falta.)
+- De paso: el control R18-C65K-R20 da ahora 1212-1215 tok/s de prefill de lo nuevo a 48K, igual que R=21 (1210):
+  el "−4-5 %" de R=20 de la tanda anterior era calentamiento de la primera corrida, no coste de R=20.
