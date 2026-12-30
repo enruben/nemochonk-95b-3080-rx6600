@@ -3,9 +3,9 @@
 #   pi-nemochonk [opciones de pi...]   arranca el motor si no responde, abre pi y al salir para el motor
 #   pi-nemochonk start | stop | status | log
 # Mientras el motor está en marcha tiene el lock de medidas (/tmp/inference-hillclimb.lock): las medidas esperan.
-# Variables: NEMO_CFG (config de configs/, por defecto R25-C65K-DEC6; si cambia el contexto, cambia contextWindow en
+# Variables: NEMO_CFG (config de configs/, por defecto R26-C65K-S70; si cambia el contexto, cambia contextWindow en
 # ~/.pi/agent/models.json), NEMO_WAIT=1 (esperar si hay una medida en marcha), NEMO_KEEP=1 (no parar el motor al salir de pi).
-W="$(dirname "$(readlink -f "$0")")"; C=${NEMO_CFG:-R25-C65K-DEC6}; U=http://127.0.0.1:8089
+W="$(dirname "$(readlink -f "$0")")"; C=${NEMO_CFG:-R26-C65K-S70}; U=http://127.0.0.1:8089
 OPPI="$HOME/.pi/agent/oppi/extension/oppi.ts"; LOG="$W/logs/srv-pi.log"; OWN="$W/pi.pid"
 up() { curl -sf -m 2 $U/health > /dev/null 2>&1; }
 mine() { [ -f "$OWN" ] && [ -f "$W/srv.pid" ] && [ "$(cat "$OWN")" = "$(cat "$W/srv.pid")" ] && kill -0 "$(cat "$OWN")" 2>/dev/null; }

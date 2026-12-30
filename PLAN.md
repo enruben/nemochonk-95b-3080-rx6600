@@ -1050,3 +1050,41 @@ emisión/latencia: cada instrucción extra se paga).
 - Margen que queda (medido): expertos MoE, pasada 1 + pasada 2 ≈ 1,9 ms por token frente a ~0,67 de suelo por bytes;
   es latencia de lanzamientos pequeños (8 expertos, 4096 filas), no formato ni ancho de banda. Siguiente: dec7,
   ejecutar ramas independientes a la vez (enrutados ∥ compartido).
+
+## 2026-12-30 tarde — Decodificación 7: ramas independientes a la vez: NEGATIVO (cota ≤ 0,25 ms, sin implementar)
+
+- Microbanco con kernels reales (`~/.cache/nemochonk-scratch/dec7/pairbench.cpp`), serie / concurrente en dos streams, µs:
+  up enrutados ∥ up compartido 41,2-43,3 / 37,6-39,4; down ∥ down 39,5-40,8 / 34,2-37,0; pasada 1 ∥ bloque q,k,v,gate
+  101-109 / 95-105. Ahorro ~4 µs por par: cada kernel ya llena todas las SM; el límite es latencia y emisión por SM con
+  ocupación llena, no SM ni ancho de banda ociosos. Cota por token 0,13-0,23 ms, menos lo que se coma la espera a subidas.
+- El mecanismo existe (grafo CUDA con ramas por captura multi-stream; `GGML_CUDA_GRAPH_OPT=1` ya lo usa en la bifurcación
+  de attn_norm). Dependencias reales: la pasada 1 de la capa L solo lee streams de L−1.
+
+## 2026-12-30 tarde — Decodificación 8: reparto de fallos subida / cálculo en host → R26-S70 (ACEPTADA, ganancia pequeña)
+
+- Perfil R25-DEC6: esperas de la 3080 1,22-1,30 ms por token: subidas 0,96-1,00, host 0,21-0,33; concentradas en L3-L10
+  (0,75 ms) y L25 (0,11), capas con acierto 38-48 % (media 70 %). Por token: 280 búsquedas, ~31 subidos (59 MiB), ~52
+  calculados en RX/CPU (~100 MiB). serve-fn de CPU 3,1-3,4 ms.
+- Barrido en caliente de `GGML_CUDA_MOE_SHARE_PM` (ms/token; base 10,17-10,34): 300 ‰ 10,715; 600 10,121; 650 10,080
+  (esperas iguales 0,51 / 0,53); **700 9,904-10,061** (subidas 0,32-0,35, host 0,60-0,72; acierto igual 69,6 %); 750
+  10,085; 850 10,340. Por capa (mandos nuevos `GGML_CUDA_MOE_SHARE_PM_L<n>`, `GGML_CUDA_MOE_UP_MAX(_L<n>)`, rama
+  nemochonk-dec8 cbe259a, sin fusionar): sin ganancia sobre 700 global. UP_MAX=2 10,064.
+- T2 runq, 3 pares (R25-DEC6 / D8-S70, binario int sin cambios): C 99,05 / 96,89 / 99,55; A 99,48 / 99,50 / 100,39
+  (+1,3 %, dentro de la dispersión de C; A más estable). Prefill igual.
+- gate 4 C A C A (R25-DEC6 / R26-S70): sesión 99,6 / 102,0 / 100,9 / 100,3 (empate a 16K); prefill sin cambio; GATE_OK;
+  VRAM 9703 MiB; MemAvailable mín. 4039-4148 MiB. agent.sh R26-C65K-S70: AGENT_OK; decodificación a 48-61K 94,1-94,3
+  (R25: 91,9-93,7), respuesta larga a 61K 89,7 (86,8); relectura 41,6 s; RX 95 °C.
+- Numérica (200 puntos de forzado de tokens sobre texto real): C contra C mismo top-1 198/200, Δlogprob +0,0023 ±
+  0,0042; C contra A 198/200, −0,0063 ± 0,0049 (1,4 σ): dentro del ruido que ya pone el estado de la caché.
+- Ruta de host: hilos 6 / 8 / 12 / 16 → 10,991 / 10,399 / 10,108 / 10,137 (10 actual: 10,13-10,19); afinidad 10,256;
+  reparto 800 ‰ 10,350. `LLAMA_MOE_RX_PROF`: la CPU tarda 130-200 µs por llamada y espera a la RX 1-5 µs: la CPU es la
+  ruta crítica; la RX se lleva 0,5-1,4 de ~2,8 expertos de host por llamada.
+- AVISO: el forzado de tokens con cache_prompt guarda un checkpoint SSM de 54 MiB por petición (~32 retenidos):
+  MemAvailable bajó a 1999 MiB y memwatch paró el servidor. Usar `--ctx-checkpoints` bajo en esas herramientas.
+
+## 2026-12-30 tarde — Decodificación 9: más expertos de L3-L10 en la RX: NEGATIVO en T0 (≤ 0,1 ms)
+
+- Simulador `~/.cache/nemochonk-scratch/dec9/t0.py` (cuadra con el servidor: acierto 67,8 / 69,6 %, espera de host
+  predicha 0,612 frente a 0,616 ms). Espera de host por token: lista actual 0,612; +250 MiB de fijados de L3-L10 0,578;
+  +500 0,550; +1000 0,508; misma capacidad elegida por valor 0,705 (saca fríos y la CPU los lee de mmap). La RX tiene
+  ~850 MiB libres con el escritorio. Listas generadas en ese directorio (rx-add500.txt), sin probar en servidor.

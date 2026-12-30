@@ -84,7 +84,7 @@ Both GPUs run in the same llama.cpp process, with the CUDA and Vulkan backends s
 3. Start the reference configuration:
 
 ```bash
-./runq.sh R25-DEC6         # benchmark the reference configuration (16K context)
+./runq.sh R26-S70          # benchmark the reference configuration (16K context)
 ./pi-nemochonk             # start the 65K-context server and open the pi coding agent on it
 ```
 
@@ -97,7 +97,7 @@ other hardware needs its own expert lists and cache sizes.
 
 | Path | Contents |
 |---|---|
-| `best-config.json` | The reference configuration (`R25-DEC6`) |
+| `best-config.json` | The reference configuration (`R26-S70`) |
 | `configs/` | One JSON per experiment, accepted or not |
 | `PLAN.md` | Log of every experiment with numbers, verdict and reason (Spanish) |
 | `THEORY.md` | Theoretical ceilings and hardware measurements (Spanish) |
