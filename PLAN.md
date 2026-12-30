@@ -1008,3 +1008,45 @@ Perfilador habilitado: `nsight-compute` + `options nvidia NVreg_RestrictProfilin
 - Sale de aquí la ronda dec5: recodificar sin pérdida las densas iq3_s (645 MB; valores {1,3,…,15} × escala 1+2·sc) a
   nibbles tipo iq4_xs (proxy medido 33,0 → 25,7 µs; +~200 MB de VRAM; −0,4 ms estimados). Datos y scripts en
   `~/.cache/nemochonk-scratch/dec4/`.
+
+## 2026-12-30 tarde — Decodificación 6 (kernel mat-vec IQ, rama nemochonk-dec6 a20d8fb, fusionada en nemochonk-int): ACEPTADA → R25-DEC6
+
+Diseños salidos de leer el kernel con los informes ncu (`~/.cache/nemochonk-scratch/dec6/DESIGNS.md`). Lección de la
+ronda: en este kernel solo gana QUITAR instrucciones por peso; tocar cargas, ocupación o prefetch no (equilibrio
+emisión/latencia: cada instrucción extra se paga).
+
+- ACEPTADAS (bit a bit: `*_CHECK` en el grafo real, FIT 102k + grupo 65k + SIGNS 94k comparaciones, 0 diferencias):
+  - `GGML_CUDA_MMVQ_SIGNS=1`: signos por multiplicación (máscara 4 bits → 4 bytes) y Σ s·g·u = dp4a(g^m,u) − dp4a(m,u), para
+    iq2_xxs / iq2_xs / iq2_s / iq3_xxs / iq3_s. Microbanco: up −8 a −12,5 %, down −2 a −7 %, densas −5 a −14 %.
+  - `GGML_CUDA_MMVQ_PACK=1`: up de expertos K=768, 4 filas × 24 lanes en 3 pasadas de 32 (antes 4 de 24): −3 a −7 % sola.
+  - `GGML_CUDA_MMVQ_FIT=1`: nwarps a la medida de K, selectivo (2 warps en K=1536; 3 en K=3072 solo sin small_k): −7 a −19 %
+    en attn_output, −5 a −8 % en grupos iq3; en iq2_s 9216×3072 no gana (25,04 → 25,22 µs).
+  - T1 (mismo servidor, base R24-DEC3): C 10,681 / 10,706 ms; las tres 10,317 / 10,341 (−0,36 ms); sin PACK 10,432.
+  - T2 runq (D6-C / D6-SFP): C 95,29 / 95,22 / 94,53; A 99,31 / 98,88 / 97,92 / 98,95 (+3,8 %); prefill igual (1421-1463).
+  - gate 4 C A C A (R24-DEC3 / R25-DEC6, binario int): sesión 96,7 / 99,8 / 96,2 / 101,5 (+4,4 %); prefill 4K (2.º) 1739 /
+    1718 / 1724 / 1740; 8K 1703 / 1753 / 1760 / 1762; 15,3K 1698 / 1656 / 1652 / 1661. Todas GATE_OK; VRAM 9703 MiB;
+    MemAvailable mín. 4051-4299 MiB; RX 83-90 °C. (El prefill a 4K vuelve a 1720-1740: la caída de esta mañana tras
+    el reinicio era transitoria, no el −50 mV de la RX.)
+  - agent.sh R25-C65K-DEC6: AGENT_OK; decodificación a 56-61K 92,0-93,1 (R24: 90,5-90,8); relectura de 61K 41,4 s; VRAM
+    9775 MiB; RX 95 °C; MemAvailable mín. 4688 MiB.
+- RECHAZADOS en microbanco (todos bit a bit): bloque de 3 warps en iq2_s denso (el warp ocioso en la barrera no consume
+  emisión; con 3 warps suben long_scoreboard 1,67 → 2,13 y lg_throttle 0,49 → 0,90); cargas alineadas a 4 (lsu 38 → 29 %
+  pero +14 % de instrucciones: +3 a +8 % de tiempo); anillo de prefetch en registros (120-152 registros, ocupación 28 %:
+  down 22,65 → 23,06, densa 24,19 → 25,45 µs). Desglose SASS iq3_xxs up tras SIGNS v1 (~155 instrucciones por 32 pesos):
+  signos ~60, dirección de rejilla ~28, cargas 24, escala/float ~12, DP4A 8.
+
+## 2026-12-30 tarde — Decodificación 5: recodificar densas iq3_s a nibbles (rama nemochonk-dec5, SIN fusionar): RECHAZADA
+
+- `LLAMA_RECODE_IQ3S4=attn_`: exacta (CPU 130 tensores y CUDA n=1, 2, 4, 64, 512: 0 diferencias). Microbanco agrupado
+  −10 a −34 % (9216×3072: 27,49 → 22,67 µs), pero T2: 100,4 / 99,0 frente a 98,95 / 99,31 / 98,88 / 97,92 (+0,7 %, ruido)
+  por +118 MiB de VRAM. HPROF: el lanzamiento fundido q/k/v/gate no cambia (46,2 → 46,4 µs): mueve 24 MB a ~528 GB/s, ya
+  cerca del ancho de banda, y el formato nuevo lleva 23 % más bytes. Solo gana attn_output (0,451 → 0,427 ms).
+  LECCIÓN: el microbanco de lanzamientos sueltos sobrestima (van limitados por latencia); las densas agrupadas ya no
+  tienen margen.
+- iq2 → formato aritmético de 3 bits: rechazado sin prototipo por cota superior medida. Expertos (8 de 32, con
+  SIGNS+FIT+PACK), µs up / down: iq2_xxs 22,4 / 19,0; iq2_s 25,3 / 22,8; iq4_xs 24,9 / 24,0; q4_0 27,5 / 25,0. Con
+  descodificación trivial no van más rápido: los kernels de expertos no están limitados por descodificar.
+- T0: quitar 200 MiB a la caché de expertos: +5,2 MiB/token de fallos (cfgsim), ≈0,05-0,1 ms (~1,1 µs/MiB).
+- Margen que queda (medido): expertos MoE, pasada 1 + pasada 2 ≈ 1,9 ms por token frente a ~0,67 de suelo por bytes;
+  es latencia de lanzamientos pequeños (8 expertos, 4096 filas), no formato ni ancho de banda. Siguiente: dec7,
+  ejecutar ramas independientes a la vez (enrutados ∥ compartido).

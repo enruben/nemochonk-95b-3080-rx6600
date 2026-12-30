@@ -19,10 +19,13 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 
 | Decodificación 3: cola del up de expertos fundida + argmax rápido | ACEPTADA (`R24-DEC3` = best-config; `R24-C65K-DEC3` para `pi-nemochonk`) | decodificación −0,22 ms por token (+2,2-2,7 %), bit a bit idéntico; a 48-61K 90,3-90,8 tok/s |
 
+| Decodificación 6: signos por multiplicación, lanes llenos en el up, nwarps a medida | ACEPTADA (`R25-DEC6` = best-config; `R25-C65K-DEC6` para `pi-nemochonk`) | decodificación −0,36 ms por token (+3,8-4,4 %), bit a bit; runq 98-99 tok/s; a 56-61K 92-93 |
+| Kernel STREAM, 3 warps en iq2_s, cargas alineadas, anillo en registros, iq3_s → nibbles, iq2 → 3 bits | rechazadas | más lentas o en el ruido: ver PLAN.md, entradas dec4, dec5 y dec6 |
+
 Meseta declarada a las 07:00 (tres seguidas sin candidata): ver "STATUS 2026-12-30" al final de PLAN.md para las
 palancas que quedan y su coste.
 
-Motor: rama `nemochonk-int` en 3596a9e (pf10, kv2, dec y dec3 fusionadas). Commits solo en local (sin push). 3080 a 260 W +
+Motor: rama `nemochonk-int` en a20d8fb (pf10, kv2, dec, dec3 y dec6 fusionadas). Commits solo en local (sin push). 3080 a 260 W +
 curva de ventilador (LACT), puesta para la noche: pendiente de decidir contigo. La RX va a −50 mV (LACT) y sigue en 95 °C en agent.sh.
 
 ## Dónde estamos
@@ -77,7 +80,13 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 30-12 11:40: `configs/R24-DEC3.json`** (= best-config.json; GATE_OK) = R22-EMBD +
+- **MEJOR desde el 30-12 tarde: `configs/R25-DEC6.json`** (= best-config.json; GATE_OK) = R24-DEC3 +
+  `GGML_CUDA_MMVQ_SIGNS=1 GGML_CUDA_MMVQ_FIT=1 GGML_CUDA_MMVQ_PACK=1`: sesión de gate 99,8-101,5 frente a 96,2-96,7;
+  runq 97,9-99,3 frente a 94,5-95,3. Con 65K: `configs/R25-C65K-DEC6.json` (AGENT_OK; la de `pi-nemochonk`).
+  Control: R24-DEC3. Hay perfilador: `ncu` funciona sin root. Qué limita ahora: los expertos MoE (pasadas 1 y 2,
+  ~1,9 ms frente a ~0,67 de suelo) por latencia de lanzamientos pequeños; las densas agrupadas ya van a ~528 GB/s.
+  En el kernel mat-vec IQ solo gana quitar instrucciones por peso. No fiarse del microbanco de lanzamientos sueltos.
+- Anterior desde el 30-12 11:40: `configs/R24-DEC3.json` (= best-config.json; GATE_OK) = R22-EMBD +
   `GGML_CUDA_MMVQ_EPI=1 GGML_CUDA_ARGMAX_FAST=1`: sesión de gate 97,7-98,0 frente a 95,5-96,2; runq 95,5-95,9 frente a
   91,8-94,5. Con 65K: `configs/R24-C65K-DEC3.json` (AGENT_OK; la que usa `pi-nemochonk`). Control: D3-C o R22-EMBD.
   Lo que queda está en el kernel mat-vec IQ2/IQ3 (327-380 GB/s frente a ~650 de q8_0): ver PLAN.md, entrada dec3.
