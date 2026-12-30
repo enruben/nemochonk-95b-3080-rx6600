@@ -894,7 +894,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   sin ganancia. Cambiar aciertos/fallos (share o tamaño por capa, precarga predictiva) cambiaría la salida porque
   CPU/RX y 3080 no dan el mismo número (deducido, no medido). Precarga a búfer aparte: no hay VRAM (15 MiB libres).
 
-## 2026-12-30 07:40 — Subidas de fallos por el motor de copia (`GGML_CUDA_CACHE_FILL_DMA`): RECHAZADO (más lento)
+## 2026-12-30 06:50 — Subidas de fallos por el motor de copia (`GGML_CUDA_CACHE_FILL_DMA`): RECHAZADO (más lento)
 
 - El cuelgue no era por filas que cruzan tramos de registro (0 de 272 782 filas partidas; una copia que cruza dos
   `cudaHostRegister` devuelve error 1 al instante, no cuelga). Con `CUDA_DEVICE_MAX_CONNECTIONS=32` el mismo binario
@@ -907,7 +907,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   conocer los fallos en el host antes (calcularlos en CPU a partir de los ids): rediseño, no hecho.
 - Parche (apagado por defecto, no fusionado): `~/.cache/nemochonk-scratch/up/fill-dma-fixed.patch`.
 
-## 2026-12-30 08:30 — Host entre ubatches de prefill: NEGATIVO (no eran 80 ms de GPU parada)
+## 2026-12-30 07:00 — Host entre ubatches de prefill: NEGATIVO (no eran 80 ms de GPU parada)
 
 - Instrumentación `LLAMA_PF11_PROF` (rama nemochonk-pf11, no fusionada). Por ubatch de 2048 (16K / 12-56K / 52-56K):
   build_graph 0,8 ms; split 1,0; gallocr_reserve 0,7-0,8; set_inputs 6,0 / 10,1 / 15-19; y `sync_all` dentro de alloc
@@ -917,7 +917,7 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   (taparía ese 0,5-1,2 %).
 - Sin verificar: si durante esos ~45 ms de cola la 3080 calcula o espera a la RX.
 
-## STATUS 2026-12-30 08:30 — meseta (tres palancas seguidas sin candidata)
+## STATUS 2026-12-30 07:00 — meseta (tres palancas seguidas sin candidata)
 
 | Métrica | Línea base (29-12 noche) | Ahora | Techo práctico | Cómo se mide |
 |---|---|---|---|---|
@@ -935,3 +935,9 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   ≤0,3 ms por token); (4) cómputo de decodificación en la 3080: fusionar o ensanchar kernels (lo más caro, el mayor
   margen: 9,9 ms frente a un suelo de 4,2); (5) reordenar el grafo de prefill para leer lo no fijado con antelación
   exacta (invasivo).
+
+## 2026-12-30 07:25 — `LLAMA_PREFILL_PIPE=1` (R23-PIPE = R22-EMBD + la variable): NO ADOPTADA (dentro del ruido)
+
+- lpc 0,0000 en los 6. gate 4 C A C A, prefill 4K / 4K / 8K / 15,3K: C 1576 / 1731 / 1770 / 1660 y 1580 / 1732 /
+  1774 / 1666; A 1577 / 1727 / 1773 / 1675 y 1586 / 1740 / 1772 / 1670 (+0,0-0,6 %). GATE_OK las cuatro, 9735 MiB.
+  Es exacta y no hace daño, pero no se mide ganancia: no entra. best-config.json sigue siendo R22-EMBD.

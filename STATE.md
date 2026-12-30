@@ -17,7 +17,7 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 | Subidas por el motor de copia (DMA) | rechazada | +0,1-0,2 ms por token (más lento) |
 | Host entre ubatches de prefill | negativo | la GPU solo para 0,5-1,2 %; no había 80 ms |
 
-Meseta declarada a las 08:30 (tres seguidas sin candidata): ver "STATUS 2026-12-30" al final de PLAN.md para las
+Meseta declarada a las 07:00 (tres seguidas sin candidata): ver "STATUS 2026-12-30" al final de PLAN.md para las
 palancas que quedan y su coste.
 
 Motor: rama `nemochonk-int` en 3ef5207 (pf10, kv2 y dec fusionadas). Commits solo en local (sin push). 3080 a 260 W +
