@@ -12,9 +12,9 @@ Actualizado: 2026-12-28, inicio de la Ronda 2. PLAN.md es el registro completo; 
 | Prefill 10 a 65K (con búfer) | rechazada | sin ganancia y 9853 MiB (límite 9830) |
 | Lectura adelantada sola a 65K | no adoptada | empate |
 | kv2 en la config de 16K | no adoptada | +1 % y pierde la igualdad |
-| Decodificación (host, huecos, esperas) | en curso al escribir esto | ver el final de PLAN.md |
+| Tabla de embeddings leída al arrancar | ACEPTADA (`R22-EMBD` = best-config; `R22-C65K-EMBD` para `pi-nemochonk`) | decodificación +2,5 % en servidor recién arrancado (94 tok/s), bit a bit idéntico |
 
-Motor: rama `nemochonk-int` en 6744203 (pf10 y kv2 fusionadas). Commits solo en local (sin push). 3080 a 260 W +
+Motor: rama `nemochonk-int` en 3ef5207 (pf10, kv2 y dec fusionadas). Commits solo en local (sin push). 3080 a 260 W +
 curva de ventilador (LACT), puesta para la noche: pendiente de decidir contigo. La RX sigue en 95-98 °C en agent.sh.
 
 ## Dónde estamos
@@ -69,7 +69,9 @@ camino rápido de CPU, fondo RX, MOE_FIRST, prefill con RX, enrutado sesgado (ap
 - **Modelo del perfil de velocidad: IQ2_S** (`NEMO_QUANT=IQ2_S` en start.sh; decisión del 29-12: +17 % de velocidad
   por +1,4 % de PPL y −0,9 puntos de tareas). IQ3_XXS queda como perfil de calidad. Listas de IQ2_S:
   `traces/cold-IQ2_S-R21.txt`, `traces/rx-IQ2_S-R21.txt` (tools/quantlists.py, con trazas de IQ3_XXS).
-- **MEJOR desde el 30-12 03:15: `configs/R19-PF10.json`** (= best-config.json; GATE_OK) = R17-PF9 +
+- **MEJOR desde el 30-12 08:10: `configs/R22-EMBD.json`** (= best-config.json; GATE_OK) = R19-PF10 + `LLAMA_EMBD_POPULATE=1`
+  (decodificación 94 tok/s recién arrancado). Con 65K: `configs/R22-C65K-EMBD.json` (= R20-C65K-KV2 + lo mismo).
+- Anterior desde el 30-12 03:15: `configs/R19-PF10.json` (GATE_OK) = R17-PF9 +
   `LLAMA_PF8_STAGE=3 LLAMA_PF8_STAGE_MIB=64 LLAMA_PF10_PREFETCH=16`: prefill 1573-1774 en gate (+4,9 %),
   decodificación sin cambio, bit a bit idéntico, VRAM 9735 MiB. A 65K no se usa (sin ganancia y 9853 MiB).
   Con 65K de contexto (la que usa `pi-nemochonk` desde el 30-12 05:40): `configs/R20-C65K-KV2.json` = R18-C65K-R20 +

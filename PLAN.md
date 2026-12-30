@@ -857,3 +857,20 @@ S1 = 3080 sola + fondo RX; S0 = sin RX; A = reparto A.
   de los turnos 2-14: 42,1 s en ambas. Empate → no se adopta. VRAM 9805 en todas, AGENT_OK.
 - Nota: este control dio 1366-1384 a 48-61K, más que en la tanda de validación (1286-1311): la deriva entre tandas
   es de ±5 %; comparar solo dentro de la misma tanda.
+
+## 2026-12-30 08:10 — Tabla de embeddings leída al arrancar (`LLAMA_EMBD_POPULATE=1`) ACEPTADA → R22-EMBD / R22-C65K-EMBD
+
+- Rama nemochonk-dec (3ef5207), fusionada en nemochonk-int. Perfil del hueco entre grafos (`LLAMA_GAP_PROF=1`): el
+  único tramo de CPU del grafo de decodificación es el GET_ROWS de `token_embd` (BF16, 1536 MiB, mmap); la primera
+  vez que sale cada token desde el arranque hay un fallo de página mayor de 4-16 ms (3-17 % de los tokens; el 100 %
+  de las filas no residentes eran de tokens no vistos: `LLAMA_EMBD_PROBE=1`). La variable lee la tabla entera con
+  MADV_POPULATE_READ en un hilo durante el calentamiento (0,3-0,8 s). No fija memoria ni cambia el cálculo.
+- Hueco en la GPU: 0,365-0,474 → 0,130-0,137 ms por token. runq C A C A: 91,47 / 94,79 / 92,72 / 94,06 (+2,5 %;
+  −0,38 y −0,15 ms). lpc 0,0000 en los 6; 4 respuestas de ~200 tokens a temperatura 0 idénticas. gate 10 GATE_OK,
+  VRAM 9735 MiB. Con el binario integrado: gate 4 GATE_OK (1586 / 1739 / 1712 / 1699; sesión 91,5-97,6).
+- Es ganancia de servidor recién arrancado (el fallo es del primer uso de cada token) y la caché de páginas
+  sobrevive entre procesos: en agent.sh a 65K, C y A seguidas, sin diferencia (decodificación media 87,5 y 86,7;
+  AGENT_OK, 9805 MiB). Se adopta en las dos configs porque es exacta y gratis.
+- Corrección del perfil del 30-12: el host dentro de decode() (0,64-1,2 ms) se solapa con la GPU; en el camino
+  crítico solo queda el hueco (~0,13 ms, de los que se podrían sacar ~0,05). Rechazado: `LLAMA_DEC_CPU_THREADS=1`.
+- Lo siguiente en decodificación: espera a subidas de fallos (0,78-0,81 ms) y el cómputo (10,5 ms de tramo de grafo).
